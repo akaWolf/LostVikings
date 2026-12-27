@@ -65,9 +65,6 @@ thread_local const int*      v2_tls_par_view = nullptr;         // v2_render_fun
 static void v2_vga_bg_readout(uint8_t* buf, int fbw, int x0, int y0, int rows, const uint8_t* bg, uint32_t crtc, uint8_t pan, bool par_on);   // below (the background VGA)
 static void v2_render_tile_masked(uint8_t* buf, const uint8_t* tgfx_base, const uint8_t* gs_base, uint16_t tile_entry, int screen_x, int screen_y);   // below (the masked tile engine; used by the display list's V2_CMD_FGTILE)
 
-// (The passes took the DS as a pointer from a helper that fell back on the original's DS at ds_val when the
-// game's own image was missing; it never is, and the passes' ds_val parameters — the original's call sites pass
-// them — select nothing.)
 static inline const GameState& v2_render_state() { return v2_tls_state ? *v2_tls_state : g_game; }
 // The engine whose frame, pages and shadow VGA the functions of this file work on: the engine of the state this
 // thread's passes render.
@@ -821,7 +818,7 @@ static void v2_draw_parallax_pass(const GameState& g, uint8_t* buf, uint16_t pri
 static void v2_draw_parallax(const GameState& g, uint8_t* buf) { v2_draw_parallax_pass(g, buf, 0); }
 // v2_render_funcs.h (for the presentation camera): one parallax pass alone into the thread's out buffer —
 // prio 0 = the layer under the tiles, 1 = its priority-1 cells over the sprites
-void v2_draw_parallax_layer(uint16_t ds_val, int prio) {
+void v2_draw_parallax_layer(int prio) {
     V2Frame& frame = v2_render_eng().frame;
     if (!myDrawInfo_v2) return;
     const GameState& g = v2_render_state();
@@ -829,7 +826,7 @@ void v2_draw_parallax_layer(uint16_t ds_val, int prio) {
     v2_draw_parallax_pass(g, buf, prio ? 0x2000 : 0);
 }
 
-void v2_draw_tiles(uint16_t ds_val) {
+void v2_draw_tiles() {
     V2Frame& frame = v2_render_eng().frame;
     V2Pages& pages = v2_render_eng().pages;
     V2Video& video = v2_render_eng().video;
@@ -872,8 +869,8 @@ void v2_draw_tiles(uint16_t ds_val) {
         const int _dt_dbg = ++dt_dbg_n;
         if (_dt_dbg <= 5 || _dt_dbg % 200 == 0) {
             v2_log(Log::Render,
-              "V2-DRAWT-DBG[%d]: ds=%04X fs_seg=%04X tgfx_seg=%04X 25CF=%02X 25AD=%04X 25C9=%04X\n",
-              _dt_dbg, ds_val, fs_seg, tgfx_seg,
+              "V2-DRAWT-DBG[%d]: fs_seg=%04X tgfx_seg=%04X 25CF=%02X 25AD=%04X 25C9=%04X\n",
+              _dt_dbg, fs_seg, tgfx_seg,
               g.level_flags_b(),
               g.level(),
               g.level_load());
@@ -1137,7 +1134,7 @@ static inline void v2_put_pixel(uint8_t* buf, int sx, int sy, uint8_t color) {
     }
 }
 
-static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj = -1);
+static void v2_draw_sprites_impl(int late_gate, int only_obj = -1);
 
 // ----------------------------------------------------------------------------
 // The display list (v2_render_funcs.h V2DrawList): every object the sprite layers of the
@@ -1354,8 +1351,8 @@ static void v2_draw_sprite_obj(uint8_t* buf, const GameState& g,
 }
 
 // the early layer opens the sub-frame's display list; the presenter never records
-void v2_draw_sprites(uint16_t ds_val) { if (!v2_tls_presenter) v2_render_eng().pages.frame_draws.n = 0; v2_draw_sprites_impl(ds_val, 0); }
-void v2_draw_sprites_late(uint16_t ds_val) { v2_draw_sprites_impl(ds_val, 1); }
+void v2_draw_sprites() { if (!v2_tls_presenter) v2_render_eng().pages.frame_draws.n = 0; v2_draw_sprites_impl(0); }
+void v2_draw_sprites_late() { v2_draw_sprites_impl(1); }
 
 // The presenter: the list's commands in order, command i at world (pos_x[i], pos_y[i]).
 // A glyph cell of the text plane at screen (sx0, sy0): the sub_1E16D engine's pixel mapping
@@ -2087,7 +2084,7 @@ void v2_page_list_draw(uint16_t page, const V2DrawCmd& cmd0) {
 // tiles, the UI — into the engine's frame.render_buf, and the list becomes the flip's display list
 // (the engine's pages.frame_draws) for the presenter. Called by the sub_16775 mirror before it publishes;
 // the layer gates admit it outside a frame (blocking loops flip without a frame).
-void v2_compose_page(uint16_t ds_val, uint16_t page) {
+void v2_compose_page(uint16_t page) {
     const GameState& g = v2_render_state();
     V2Frame& frame = g.eng.frame;
     V2Pages& pages = g.eng.pages;
@@ -2103,7 +2100,7 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
     }
     v2_tls_ui_cells_from_page = true;                     // the text cells are the page's glyph commands
 #ifndef V2_ONLY
-    v2_draw_tiles(ds_val);
+    v2_draw_tiles();
 #else
     // The game build paints no pixels here (2026-09-15): the presenter composes every frame it
     // shows from the snapshot this flip publishes (compose.cpp). What v2_draw_tiles decided at
@@ -2145,16 +2142,16 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
         // part, none here)
         v2_tls_fg_from_page = true;
         v2_draw_list(L, nullptr, nullptr, -1);
-        v2_draw_flagged_tiles(ds_val);
+        v2_draw_flagged_tiles();
         v2_tls_fg_from_page = false;
     } else {
         // a level with the console parallax layer: its priority pass sits between the sprites
         // and the flagged tiles / glyphs (a console rule with no original to match)
         v2_draw_list(L, nullptr, nullptr, 0);     // the page's sprites, in their order
-        v2_draw_flagged_tiles(ds_val);            // the parallax priority pass + the map's flagged tiles
+        v2_draw_flagged_tiles();            // the parallax priority pass + the map's flagged tiles
         v2_draw_list(L, nullptr, nullptr, 1);     // sub_1E0C7: the page's glyph cells over those
     }
-    v2_draw_ui(ds_val);                       // the CJK overlay only (v2_tls_ui_cells_from_page)
+    v2_draw_ui();                       // the CJK overlay only (v2_tls_ui_cells_from_page)
 #endif
     v2_drawlist_copy(pages.frame_draws, L);      // the flip's list for the presenter (records + arena)
     v2_strip_record(g);                       // ... and the strip sprites past the engine's window (v2_render_funcs.h, the strip sprites)
@@ -2214,7 +2211,7 @@ void v2_strip_record(const GameState& g) {
 // viewport (ds:0x9168/0x916A) and scan its cells in the render map (FS) for
 // bit0 (seg003 eip 0x634: TEST word fs:[si],1) — set means this sub-frame's
 // sub_1c8f1 repaints the cell, so the sprite must be repainted over it.
-static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
+static void v2_draw_sprites_impl(int late_gate, int only_obj) {
     V2Frame& frame = v2_render_eng().frame;
     V2Pages& pages = v2_render_eng().pages;
     // debug (V2_SPR_TRACE range): the layer's entry with its gates — a pass that draws nothing
@@ -2340,7 +2337,7 @@ static void v2_render_tile_masked(uint8_t* buf, const uint8_t* tgfx_base,
     }
 }
 
-void v2_draw_flagged_tiles(uint16_t ds_val) {
+void v2_draw_flagged_tiles() {
     V2Frame& frame = v2_render_eng().frame;
     V2Pages& pages = v2_render_eng().pages;
     if (!v2_tls_presenter && !frame.vm_in_frame && !frame.compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
@@ -2438,7 +2435,7 @@ void v2_draw_flagged_tiles(uint16_t ds_val) {
 //   2 strips × 4 rows/strip = 8 rows. 2 bytes/row × 4 planes = 8 pixels wide.
 //   Strip 0 → rows 0-3, Strip 1 → rows 4-7 (0x158 = 4 VGA rows apart).
 // ============================================================================
-void v2_draw_ui(uint16_t ds_val) {
+void v2_draw_ui() {
     V2Frame& frame = v2_render_eng().frame;
     V2Video& video = v2_render_eng().video;
     if (!v2_tls_presenter && !frame.vm_in_frame && !frame.compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
@@ -2620,7 +2617,7 @@ static inline void v2_hud_pixel(V2Frame& frame, int x, int y, uint8_t color) {
 // Format: [plane0: plane_size bytes][plane1][plane2][plane3]
 // Each plane byte at offset i → VGA offset i, plane p.
 // ============================================================================
-void v2_draw_hud_background(uint16_t ds_val, uint16_t chunk_seg, uint16_t plane_size) {
+void v2_draw_hud_background(uint16_t chunk_seg, uint16_t plane_size) {
     V2Frame& frame = v2_render_eng().frame;
     if (!frame.vm_in_frame) return;
 
@@ -2699,7 +2696,7 @@ void v2_draw_viewport_chunk(uint16_t chunk_seg, uint16_t plane_size) {
 //   col%4 → section {0→plane3(off 0), 1→plane0(off 56), 2→plane1(off 112), 3→plane2(off 168)}
 //   byte = col/4, color = data[section_off + row*8 + byte]
 // ============================================================================
-void v2_draw_hud_portrait(uint16_t ds_val, uint16_t viking_di, uint16_t portrait_si) {
+void v2_draw_hud_portrait(uint16_t viking_di, uint16_t portrait_si) {
     V2Frame& frame = v2_render_eng().frame;
     // Interludes: the LVX scenes spawn the viking trio with the HUD
     // machinery off ([25CF] bit0 = 0) — a combination the canon never has
@@ -2737,7 +2734,7 @@ void v2_draw_hud_portrait(uint16_t ds_val, uint16_t viking_di, uint16_t portrait
     }
 }
 
-void v2_draw_hud_item(uint16_t ds_val, uint16_t slot_di, uint16_t item_ax) {
+void v2_draw_hud_item(uint16_t slot_di, uint16_t item_ax) {
     V2Frame& frame = v2_render_eng().frame;
     // Interludes: the LVX scenes spawn the viking trio with the HUD
     // machinery off ([25CF] bit0 = 0) — a combination the canon never has
@@ -2797,7 +2794,7 @@ void v2_draw_hud_item(uint16_t ds_val, uint16_t slot_di, uint16_t item_ax) {
 // Uses scatter-write pattern: each entry is (si_offset, vga_offset, plane).
 // Word writes cover 2 adjacent VGA bytes in the same plane.
 // ============================================================================
-void v2_draw_hud_selector(uint16_t ds_val, uint16_t slot_di) {
+void v2_draw_hud_selector(uint16_t slot_di) {
     V2Frame& frame = v2_render_eng().frame;
     // Interludes: same HUD-off gate as the portrait/item/healthbar
     // painters (dead branch on canonical data — see the note there).
@@ -2861,7 +2858,7 @@ void v2_draw_hud_selector(uint16_t ds_val, uint16_t slot_di) {
 //   VGA offset → hud_x = (off % 86)*4 + 1, hud_y = off / 86.
 //   (first plane written is plane 1, not plane 3)
 // ============================================================================
-void v2_draw_hud_healthbar(uint16_t ds_val, uint16_t health_ax, uint16_t viking_bx, uint16_t pos_di) {
+void v2_draw_hud_healthbar(uint16_t health_ax, uint16_t viking_bx, uint16_t pos_di) {
     V2Frame& frame = v2_render_eng().frame;
     // Interludes: the LVX scenes spawn the viking trio with the HUD
     // machinery off ([25CF] bit0 = 0) — a combination the canon never has

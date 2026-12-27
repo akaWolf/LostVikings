@@ -291,8 +291,8 @@ int main(int argc, char* argv[]) {
 
     v2_load_static_data();        // the program's image (engine/memory.h v2_exe_image)
     v2_twin_arm();                // V2_TWIN: a second engine follows the game's (engine/loop.cpp)
-    v2_game_entry(g_game, 0);
-    v2_twin_entry(0);
+    v2_game_entry(g_game);
+    v2_twin_entry();
     // --debug shadow_ds[0x202] write happens inside v2_startup() (called from
     // v2_game_entry above). g_debug_mode parsed from argv at top of main.
 

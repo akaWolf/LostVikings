@@ -1671,16 +1671,15 @@ void v2_mark_dirty_bottom_166bc(GameState& g) {
 
 // v2 full frame render helper — callable from anywhere in game loop.
 // Reads from shadow DS/tilemap/sprites — no real DS dependency.
-// v2_current_ds_val: engine/memory.cpp
 
 void v2_do_render(GameState& g) {
     V2CoopExecGuard _coop_render(g.eng.coop, 0xFFFF);   // co-op: rendering is never on behalf of an object (the op 41 wait loop renders from inside the talker's execution)
-    v2_draw_tiles(v2_current_ds_val);
+    v2_draw_tiles();
     v2_pixwatch_stage("p1-tiles");
-    v2_draw_sprites(v2_current_ds_val);
+    v2_draw_sprites();
     v2_pixwatch_stage("p1-sprites");
     v2_glyph_flush_1e0c7(g);                // CALLF sub_1E0C7 (DS side effects before UI render)
-    v2_draw_ui(v2_current_ds_val);
+    v2_draw_ui();
 
     v2_probe_render_count();                // the first five passes, then every 120th up to 3600
 }
@@ -1753,7 +1752,7 @@ void v2_page_flip_16775(GameState& g) {
     // sprite list, flagged tiles, UI (v2_render_funcs.h, the page lists). Composed here, at the
     // orig's publish point, in both builds — the flips of the blocking loops included.
     v2_probe_pagelist_flip(g);              // V2_PAGELIST_TRACE=<hex slot>: the slot's words at the flip
-    v2_compose_page(v2_current_ds_val, g.word(0x92F9));
+    v2_compose_page(g.word(0x92F9));
     // VGA buffer swap (equivalent of page flip)
     v2_swap_render_buf(g);
 }

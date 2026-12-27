@@ -365,18 +365,18 @@ void compose_map(const Snap& cur, const int16_t* pos_x, const int16_t* pos_y, co
     v2_tls_par = &cur.par;                                                    // and its parallax layer
     v2_tls_tile_ovr = cur.tile_ovr_valid ? cur.tile_ovr : nullptr; v2_tls_ui_cells_from_page = cur.tile_ovr_valid; v2_tls_vga_bg = cur.vga;
     v2_tls_text_items = cur.text; v2_tls_lang = &cur.lang;                    // its text items and its language bank
-    v2_draw_tiles(0);
+    v2_draw_tiles();
     if (!cur.par.on) {   // the exact page: every command in the passes' order (v2_render_funcs.h V2_CMD_FGTILE)
         v2_tls_fg_from_page = true;
         v2_draw_list(cur.draws, pos_x, pos_y, -1);   // the flip's own commands, in its order, at the given positions
-        v2_draw_flagged_tiles(0);
+        v2_draw_flagged_tiles();
         v2_tls_fg_from_page = false;
     } else {                 // the console parallax layer's priority pass between the sprites and the rest
         v2_draw_list(cur.draws, pos_x, pos_y, 0);
-        v2_draw_flagged_tiles(0);
+        v2_draw_flagged_tiles();
         v2_draw_list(cur.draws, pos_x, pos_y, 1);
     }
-    v2_draw_ui(0);
+    v2_draw_ui();
     v2_tls_text_items = nullptr; v2_tls_lang = nullptr;
     v2_tls_tile_ovr = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_vga_bg = nullptr;
     v2_tls_presenter = false; v2_tls_view_rows = 0; v2_tls_tgfx = nullptr; v2_tls_gsm = nullptr; v2_tls_par = nullptr;
@@ -398,7 +398,7 @@ void compose_page(const Snap& cur, GameState& work, uint8_t* out, uint8_t* hud) 
     work.copy_of(cur.state);
     const int savew = v2_fbw;
     v2_tls_state = &work; v2_tls_out = out; v2_fbw = 320; v2_tls_presenter = true; v2_tls_view_rows = cur.rows; v2_tls_ui_cells_from_page = true; v2_tls_text_items = cur.text; v2_tls_lang = &cur.lang;
-    v2_draw_ui(0);   // the CJK overlay only (the cells are the page's glyph commands, already in the picture)
+    v2_draw_ui();   // the CJK overlay only (the cells are the page's glyph commands, already in the picture)
     v2_tls_text_items = nullptr; v2_tls_lang = nullptr; v2_tls_ui_cells_from_page = false; v2_tls_presenter = false; v2_tls_view_rows = 0; v2_tls_out = nullptr; v2_tls_state = nullptr;
     v2_fbw = savew;
 }
@@ -478,7 +478,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
         v2_tls_par_view = pv;
         v2_tls_out = s_par0; v2_tls_cov = nullptr; v2_fbw = W + 8; v2_clip_h = clip_h + 8; v2_tls_kx_lead = 0; v2_tls_kx_margin = 0; v2_tls_rows_max = PAR_H;
         memset(s_par0, 0, (size_t)(W + 8) * (size_t)(clip_h + 8));
-        v2_draw_parallax_layer(0, 0);
+        v2_draw_parallax_layer(0);
         layers->par0 = V2PresentLayer{ s_par0, nullptr, W + 8, clip_h + 8, W + 8, par_dx, par_dy };
         v2_tls_par_view = nullptr;
     }
@@ -487,7 +487,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
     //    with coverage over the parallax layer (index 0 uncovered, v2_tls_par_separate)
     v2_tls_out = s_bg; v2_tls_cov = par ? s_bg_cov : nullptr; v2_fbw = LW; v2_tls_kx_lead = M; v2_tls_kx_margin = M; v2_tls_rows_max = LAYER_H; v2_tls_par_separate = par;
     if (par) memset(s_bg_cov, 0, (size_t)LW * (size_t)(rows + 2 * M));
-    v2_draw_tiles(0);
+    v2_draw_tiles();
     const int bg_dx = (int)((long)(Vr[0] - M) * k - ck[0]), bg_dy = (int)((long)(Vr[1] - M) * k - ck[1]);   // the layer's (0, 0) is the world point (Vr - M)
     layers->bg = V2PresentLayer{ s_bg, par ? s_bg_cov : nullptr, LW, rows + 2 * M, LW, bg_dx, bg_dy };
     // 2. the commands: each alone in a bitmap of its extent, at its own device position, in the
@@ -537,7 +537,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
         v2_tls_par_view = pv;
         v2_tls_out = s_par1; v2_tls_cov = s_par1_cov; v2_fbw = W + 8; v2_clip_h = clip_h + 8; v2_tls_kx_lead = 0; v2_tls_kx_margin = 0; v2_tls_rows_max = PAR_H;
         memset(s_par1, 0, (size_t)(W + 8) * (size_t)(clip_h + 8)); memset(s_par1_cov, 0, (size_t)(W + 8) * (size_t)(clip_h + 8));
-        v2_draw_parallax_layer(0, 1);
+        v2_draw_parallax_layer(1);
         layers->par1 = V2PresentLayer{ s_par1, s_par1_cov, W + 8, clip_h + 8, W + 8, par_dx, par_dy };
         if (!cov_any(s_par1_cov, (size_t)(W + 8) * (size_t)(clip_h + 8))) layers->par1.px = nullptr;
         v2_tls_par_view = nullptr;
@@ -545,7 +545,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
         //     pass), around the logical camera with the tile layer's margins, coverage
         v2_tls_out = s_prio; v2_tls_cov = s_prio_cov; v2_fbw = LW; v2_tls_kx_lead = M; v2_tls_kx_margin = M; v2_tls_rows_max = LAYER_H; v2_clip_h = clip_h + 2 * M;
         memset(s_prio, 0, (size_t)LW * (size_t)(rows + 2 * M)); memset(s_prio_cov, 0, (size_t)LW * (size_t)(rows + 2 * M));
-        v2_draw_flagged_tiles(0);
+        v2_draw_flagged_tiles();
         layers->prio = V2PresentLayer{ s_prio, s_prio_cov, LW, rows + 2 * M, LW, bg_dx, bg_dy };
         if (!cov_any(s_prio_cov, (size_t)LW * (size_t)(rows + 2 * M))) layers->prio.px = nullptr;   // nothing painted: no layer
         for (int i = 0; i < nD; i++) {
@@ -561,7 +561,7 @@ void compose_layers(const Snap& cur, const int* dev_x, const int* dev_y, const u
     memset(s_ui, 0, (size_t)W * 240); memset(s_ui_cov, 0, (size_t)W * 240);
     v2_tls_out = s_ui; v2_tls_cov = s_ui_cov; v2_fbw = W; v2_clip_h = clip_h;
     v2_tls_text_items = cur.text;
-    v2_draw_ui(0);
+    v2_draw_ui();
     v2_tls_text_items = nullptr;
     layers->ui = V2PresentLayer{ s_ui, s_ui_cov, W, clip_h, W, 0, 0 };
     if (!cov_any(s_ui_cov, (size_t)W * (size_t)clip_h)) layers->ui.px = nullptr;   // no text this frame: no layer

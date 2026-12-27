@@ -262,23 +262,23 @@ UNIT_TEST(engine_a_dead_vikings_player_gets_a_free_one) {
         w.eng.coop.p[1].active = seconds;
     };
     { World w; world(w, 1 << 0, 0xFFFF);                            // one player: Erik is dead, Baleog comes
-      v2_phase_post_flip1(w.g, 0);
+      v2_phase_post_flip1(w.g);
       CHECK_EQ(w.g.active_viking(), 2); }
     v2_coop_set_players(2);
     { World w; world(w, 0, 2);                                      // everybody lives: nothing changes hands
-      v2_phase_post_flip1(w.g, 0);
+      v2_phase_post_flip1(w.g);
       CHECK_EQ(w.g.active_viking(), 0);
       CHECK_EQ(w.eng.coop.p[0].active, 0); CHECK_EQ(w.eng.coop.p[1].active, 2); }
     { World w; world(w, 1 << 0, 2);                                 // Erik is dead, Baleog is the second player's: Olaf
-      v2_phase_post_flip1(w.g, 0);
+      v2_phase_post_flip1(w.g);
       CHECK_EQ(w.g.active_viking(), 4);
       CHECK_EQ(w.eng.coop.p[0].active, 4); CHECK_EQ(w.eng.coop.p[1].active, 2); }
     { World w; world(w, 1 << 0 | 1 << 4, 2);                        // nobody is free: the first player looks on
-      v2_phase_post_flip1(w.g, 0);
+      v2_phase_post_flip1(w.g);
       CHECK_EQ(w.g.active_viking(), 2);
       CHECK_EQ(w.eng.coop.p[0].active, 0xFFFF); CHECK_EQ(w.eng.coop.p[1].active, 2); }
     { World w; world(w, 1 << 2, 2);                                 // the second player's Baleog is dead: Olaf
-      v2_phase_post_flip1(w.g, 0);
+      v2_phase_post_flip1(w.g);
       CHECK_EQ(w.g.active_viking(), 0);
       CHECK_EQ(w.eng.coop.p[0].active, 0); CHECK_EQ(w.eng.coop.p[1].active, 4); }
     v2_coop_set_players(1);

@@ -55,19 +55,19 @@ void v2_fntest_call_hudvga(int which, uint8_t* shadow, uint16_t ax,
         v2_hud_full_reinit_117ad(w);
         break;
     case 1:
-        v2_draw_hud_healthbar(v2_current_ds_val, ax, bx, di);
+        v2_draw_hud_healthbar(ax, bx, di);
         v2_vga_healthbar_117d0(w, ax, bx, di);
         break;
     case 2:
-        v2_draw_hud_item(v2_current_ds_val, di, ax);
+        v2_draw_hud_item(di, ax);
         v2_vga_hud_item_1183d(w, di, ax);
         break;
     case 3:
-        v2_draw_hud_selector(v2_current_ds_val, di);
+        v2_draw_hud_selector(di);
         v2_vga_selector_118ad(w, di);
         break;
     case 4:
-        v2_draw_hud_portrait(v2_current_ds_val, di, si);
+        v2_draw_hud_portrait(di, si);
         v2_vga_portrait_11aa4(w, si, di);
         break;
     case 5: v2_hud_reset_1200a(w); break;

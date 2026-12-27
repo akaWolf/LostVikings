@@ -62,7 +62,7 @@ void v2_load_chunk_10cd8(GameState& g, uint16_t ax, uint16_t di) {
     if (plane_size == 0) return;              // rep movsb with cx = 0: nothing is copied
     v2_probe_chunk_blit(g, ax, di, plane_size, chunk_seg);   // V2_FLIP_DUMP: every raw picture chunk the game shows
     if (di == 0) {
-        v2_draw_hud_background(v2_current_ds_val, chunk_seg, plane_size);
+        v2_draw_hud_background(chunk_seg, plane_size);
     } else {
         v2_draw_viewport_chunk(chunk_seg, plane_size);
     }
@@ -461,7 +461,7 @@ static void v2_level_init_render_115d2(GameState& g) {
     // (unit sub_115d2 finding: all four SF blocks missed this pair.)
     // Shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
     // (v2_masked_tile_1c939 per word, orig interleaved order).
-    v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_draw_flagged_tiles();
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
     v2_dirty_tile_scan_1c8f1(g, 0xFFFE);
 
@@ -491,7 +491,7 @@ static void v2_level_init_render_115d2(GameState& g) {
     // (unit sub_115d2 finding: all four SF blocks missed this pair.)
     // Shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
     // (v2_masked_tile_1c939 per word, orig interleaved order).
-    v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_draw_flagged_tiles();
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
     v2_dirty_tile_scan_1c8f1(g, 0xFFFE);
 
@@ -534,7 +534,7 @@ static void v2_level_init_render_115d2(GameState& g) {
     // (unit sub_115d2 finding: all four SF blocks missed this pair.)
     // Shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
     // (v2_masked_tile_1c939 per word, orig interleaved order).
-    v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_draw_flagged_tiles();
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
     v2_dirty_tile_scan_1c8f1(g, 0xFFFE);
     // sub_16775: PAGE FLIP 4
@@ -557,7 +557,7 @@ static void v2_level_init_render_115d2(GameState& g) {
     // (unit sub_115d2 finding: all four SF blocks missed this pair.)
     // Shadow-VGA of the 1C8F1 draw half lives INSIDE the scan below
     // (v2_masked_tile_1c939 per word, orig interleaved order).
-    v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_draw_flagged_tiles();
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
     v2_dirty_tile_scan_1c8f1(g, 0xFFFE);
     v2_page_flip_16775(g); // PAGE FLIP 5 (tail jmp sub_16775 at eip 0x1677)

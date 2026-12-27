@@ -235,7 +235,6 @@ void v2_far_loading(uint16_t seg, uint16_t off, uint32_t n, const GameState& g);
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
-extern uint16_t v2_current_ds_val;
 #ifndef V2_ONLY
 extern uint8_t v2_vm_shadow_ds[V2_DS_IMAGE_SIZE];   // the segment and the bytes behind it (v2_gamestate.h)
 #endif

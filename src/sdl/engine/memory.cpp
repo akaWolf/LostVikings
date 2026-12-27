@@ -18,7 +18,6 @@
 #include "v2_render_funcs.h"
 #include "engine/words.h"
 
-uint16_t v2_current_ds_val; // DS segment value for rendering calls
 
 // ============================================================================
 // V2 VM shadow state — complete copy of DS region used by animation VM.

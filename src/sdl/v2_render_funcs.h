@@ -105,12 +105,12 @@ extern thread_local const int*      v2_tls_par_view;
 // =====================================================================================================================
 // The render passes
 // =====================================================================================================================
-void v2_draw_tiles(uint16_t ds_val);
-void v2_draw_sprites(uint16_t ds_val);
-void v2_draw_flagged_tiles(uint16_t ds_val);
-void v2_draw_ui(uint16_t ds_val);
-void v2_draw_parallax_layer(uint16_t ds_val, int prio);   // prio 0 = under the tiles, 1 = the priority-1 cells over the sprites
-void v2_draw_hud_background(uint16_t ds_val, uint16_t chunk_seg, uint16_t plane_size);
+void v2_draw_tiles();
+void v2_draw_sprites();
+void v2_draw_flagged_tiles();
+void v2_draw_ui();
+void v2_draw_parallax_layer(int prio);   // prio 0 = under the tiles, 1 = the priority-1 cells over the sprites
+void v2_draw_hud_background(uint16_t chunk_seg, uint16_t plane_size);
 void v2_draw_viewport_chunk(uint16_t chunk_seg, uint16_t plane_size);
 // Second (late) sprite layer at the orig sub_1dd9c point: repaints ONLY the
 // objects orig's sub_1dd9c would draw — force flag ds:0x9568, pending redraw
@@ -119,13 +119,13 @@ void v2_draw_viewport_chunk(uint16_t chunk_seg, uint16_t plane_size);
 // sub_1c8f1). Everything else keeps its early-layer (sub_1de05-point) pixels
 // — that is exactly what the orig page shows (the lift kept the
 // pre-165aa position on scroll frames while flames took the post-update one).
-void v2_draw_sprites_late(uint16_t ds_val);
+void v2_draw_sprites_late();
 // Refresh static intro/menu chunk_bg backup from the current frame.render_buf (call after
 // op_13/0x11 menu activation to capture cleared+moved state as new static background).
-void v2_draw_hud_item(uint16_t ds_val, uint16_t slot_di, uint16_t item_ax);
-void v2_draw_hud_portrait(uint16_t ds_val, uint16_t viking_di, uint16_t portrait_si);
-void v2_draw_hud_selector(uint16_t ds_val, uint16_t slot_di);
-void v2_draw_hud_healthbar(uint16_t ds_val, uint16_t health_ax, uint16_t viking_bx, uint16_t pos_di);
+void v2_draw_hud_item(uint16_t slot_di, uint16_t item_ax);
+void v2_draw_hud_portrait(uint16_t viking_di, uint16_t portrait_si);
+void v2_draw_hud_selector(uint16_t slot_di);
+void v2_draw_hud_healthbar(uint16_t health_ax, uint16_t viking_bx, uint16_t pos_di);
 
 // =====================================================================================================================
 // The display list
@@ -343,7 +343,7 @@ extern thread_local bool v2_tls_ui_cells_from_page;
 // these and never looks at the game's list; nullptr there = no items.
 struct V2TextItem;
 extern thread_local const V2TextItem* v2_tls_text_items;
-void v2_compose_page(uint16_t ds_val, uint16_t page);
+void v2_compose_page(uint16_t page);
 // debug: V2_PAGELIST_TRACE=<hex slot> — every page-list event of that slot (erase / draw /
 // clear) and its record at each flip's composition, plus the DS fields the pass mirrors
 // saw ([114D]/[114E], CUR/OLD, sprite offset, the page words) — lines "V2-PL f<frame> ..."

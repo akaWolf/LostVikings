@@ -307,7 +307,7 @@ static bool v2_cmd_turn(GameState& g) {
         if (g.level_flags_b() & LEVELF_TEXT_STAYS) {                                // 01A2:2765 test byte_2AAAF, 0E0h
             v2_page_flip_16775(g); v2_swap_render_buf(g);             // 01A2:276C sub_16775
             v2_vsync_wait_10130(g);                // 01A2:276F sub_10130
-            v2_draw_ui(v2_current_ds_val);                     // m2c port: v2_draw_ui (was inline before sub_1E0C7)
+            v2_draw_ui();                     // m2c port: v2_draw_ui (was inline before sub_1E0C7)
             v2_glyph_flush_1e0c7(g);               // 01A2:2772 sub_1E0C7
         }
         // loc_12777 (gameplay path)
@@ -316,29 +316,29 @@ static bool v2_cmd_turn(GameState& g) {
         // m2c port: v2_draw_tiles + v2_draw_sprites + v2_draw_ui BEFORE sub_1DE05
         // (eip 01A2:277D in orig — inline insertion). Without these, the engine's frame.render_buf
         // never gets full clear → dialog text pixels accumulate across cmd dispatches.
-        v2_draw_tiles(v2_current_ds_val);
+        v2_draw_tiles();
         v2_pixwatch_stage("p4-tiles");
-        v2_draw_sprites(v2_current_ds_val);
+        v2_draw_sprites();
         v2_pixwatch_stage("p4-sprites");
-        v2_draw_ui(v2_current_ds_val);
+        v2_draw_ui();
         v2_bg_latch_1de05(g);                                  // 01A2:277D sub_1DE05
         v2_page_rotate_165aa(g);                               // 01A2:2782 sub_165aa (bit-exact, no sub_16661)
         v2_late_sprites_1dd9c(g);                              // 01A2:2785 sub_1DD9C
-        v2_draw_flagged_tiles(v2_current_ds_val);              // m2c port: v2_draw_flagged_tiles BEFORE sub_1c8f1
+        v2_draw_flagged_tiles();              // m2c port: v2_draw_flagged_tiles BEFORE sub_1c8f1
         v2_dirty_tile_scan_1c8f1(g, 0xFFFE);                   // 01A2:278D sub_1C8F1(ax=FFFE)
-        v2_draw_ui(v2_current_ds_val);                         // m2c port: v2_draw_ui BEFORE sub_1E0C7
+        v2_draw_ui();                         // m2c port: v2_draw_ui BEFORE sub_1E0C7
         v2_glyph_flush_1e0c7(g);                               // 01A2:2792 sub_1E0C7
         // ---- second sub-frame ----
         v2_page_flip_16775(g); v2_swap_render_buf(g);                 // 01A2:2797 sub_16775
         v2_vsync_wait_10130(g);                                       // 01A2:279A sub_10130
-        v2_draw_tiles(v2_current_ds_val);                      // m2c port: full redraw #2 before sub_1DE05
-        v2_draw_sprites(v2_current_ds_val);
-        v2_draw_ui(v2_current_ds_val);
+        v2_draw_tiles();                      // m2c port: full redraw #2 before sub_1DE05
+        v2_draw_sprites();
+        v2_draw_ui();
         v2_bg_latch_1de05(g);                                  // 01A2:279D sub_1DE05
         // №53: orig 01A2:27A2 calls ONLY sub_165aa (no sub_16661/sub_1406d)
         v2_page_rotate_165aa(g);                               // 01A2:27A2 sub_165aa
         v2_late_sprites_1dd9c(g);                              // 01A2:27A5 sub_1DD9C
-        v2_draw_flagged_tiles(v2_current_ds_val);              // m2c port: before sub_1c8f1
+        v2_draw_flagged_tiles();              // m2c port: before sub_1c8f1
         v2_dirty_tile_scan_1c8f1(g, 0xFFFE);                   // 01A2:27AD sub_1C8F1(ax=FFFE)
         v2_page_flip_16775(g); v2_swap_render_buf(g);           // 01A2:27B2 sub_16775
         v2_vsync_wait_10130(g);                                // 01A2:27B5 sub_10130
@@ -393,9 +393,9 @@ static bool v2_cmd_turn(GameState& g) {
     // only per page-flip in orig, but cmd dispatch rate is bounded and this
     // path runs only when cmd queue is non-empty.
     // ============================================================================
-    v2_draw_tiles(v2_current_ds_val);
-    v2_draw_sprites(v2_current_ds_val);
-    v2_draw_ui(v2_current_ds_val);
+    v2_draw_tiles();
+    v2_draw_sprites();
+    v2_draw_ui();
     v2_glyph_flush_1e0c7(g);
     return true;
 }

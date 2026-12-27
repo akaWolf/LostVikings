@@ -217,8 +217,7 @@ static void v2_frame_hooks(GameState& g) {
 }
 
 // The frame's head, 001Eh..0036h: the original's calls in its order. Where one of them blocks, it turns its loop itself.
-static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
-    (void)ds_val;
+static void v2_game_loop_pre_vm(GameState& g) {
     v2_host_service(g);                     // UX stage 3: menu pause / options / debug tools (v2_ui_service)
     g.eng.input_main_read = true;           // UX stage 8 tails: the lockstep's image points (snapshot / apply) sit on this read only
     v2_read_input_12352_iter(g);            // 001E call sub_12352
@@ -311,14 +310,13 @@ void v2_game_loop_post_render(GameState& g, bool include_anim_queue) {
 // (This function was the whole frame once, called every frame — v2_run_animation_vm — and kept a copy of that
 // frame behind its level-load branch; the branch was taken on its only call in either build, the copy never ran.)
 // ============================================================================
-void v2_game_entry(GameState& g, uint16_t ds_val) {
+void v2_game_entry(GameState& g) {
     if (!myDrawInfo_v2) return;
     g.eng.frame.vm_in_frame = true;
 
     v2_vm_init_table();
 
     v2_vm_check_state(g);
-    v2_current_ds_val = ds_val;
 
     // One-time startup: load ds_static.bin + sub_12948..sub_108b8.
     v2_startup(g);
@@ -346,9 +344,8 @@ void v2_game_entry(GameState& g, uint16_t ds_val) {
 // The phases of a frame.
 // ============================================================================
 
-void v2_phase_frame_begin(GameState& g, uint16_t ds_val) {
+void v2_phase_frame_begin(GameState& g) {
     if (!myDrawInfo_v2) return;
-    (void)ds_val;
     v2_watch_clock(V2_AT_FRAME);            // 001E: the port's clock steps here; in test mode the original stands until it has
     v2_watch_frame_begin(V2_FRAME_BEGIN_ENTRY);
     v2_frame_step(g.eng);                   // the frame counter's step (engine/loop.h: the game thread's word and the other threads' copy)
@@ -365,7 +362,6 @@ void v2_phase_frame_begin(GameState& g, uint16_t ds_val) {
     g.eng.frame.vm_in_frame = true;
     v2_vm_init_table();
     v2_vm_check_state(g);
-    v2_current_ds_val = ds_val;
 
     // Level change detection — only for initial load.
     // Subsequent level transitions are driven by v2_phase_frame_end's end-of-frame check
@@ -383,23 +379,23 @@ void v2_phase_frame_begin(GameState& g, uint16_t ds_val) {
     // values at orig+v2 mirror sites. INT 9 ISR replication semantically complete.
 }
 
-void v2_phase_pre_vm(GameState& g, uint16_t ds_val) {
+void v2_phase_pre_vm(GameState& g) {
     if (!g.eng.frame_active) return;
-    v2_game_loop_pre_vm(g, ds_val);
+    v2_game_loop_pre_vm(g);
     v2_hw_wp_drain(); // read HW watchpoint samples
     v2_watch_at(V2_AT_HEAD);
 }
-void v2_phase_vm(GameState& g, uint16_t ds_val) {
+void v2_phase_vm(GameState& g) {
     if (!g.eng.frame_active) return;
     v2_vm_pass_14207(g);                    // 0039 call sub_14207
 }
 
-void v2_phase_post_vm(GameState& g, uint16_t ds_val) {
+void v2_phase_post_vm(GameState& g) {
     if (!g.eng.frame_active) return;
     v2_game_loop_post_vm(g);
 }
 
-void v2_phase_render1(GameState& g, uint16_t ds_val) {
+void v2_phase_render1(GameState& g) {
     if (!g.eng.frame_active) return;
     // Debug: trace sub-sprite Y inputs for transition frame
     // sub_111a1 clears 0x44D..0x204D. Sub-sprite Y at 0x77F is in this range.
@@ -421,12 +417,12 @@ void v2_phase_render1(GameState& g, uint16_t ds_val) {
     // v2_do_render() helper used to be called but it ALSO invokes v2_glyph_flush_1e0c7,
     // which gets called again 6 lines below — caused 0x98DC throttle to advance
     // 1 ahead of orig per game tick (orig calls sub_1e0c7 ONCE per pass at eip 0x006C).
-    v2_draw_tiles(v2_current_ds_val);
+    v2_draw_tiles();
     v2_pixwatch_stage("p2a-tiles");
     // Early sprite layer — orig sub_1de05 point: moving objects are erased and
     // repainted here, BEFORE the sub_165aa/16661 anim-state updates. (Static
     // objects' page pixels also correspond to this state.)
-    v2_draw_sprites(v2_current_ds_val);
+    v2_draw_sprites();
     v2_pixwatch_stage("p2a-sprites");
     // sub_165aa + sub_16661 + sub_1406d
     v2_game_loop_post_render(g);
@@ -434,20 +430,20 @@ void v2_phase_render1(GameState& g, uint16_t ds_val) {
     // v2_late_sprites_1dd9c is the full orig loop (gate → VGA pixels via the
     // shadow-VGA type engines → DEC → sub_1cd7d OR3 per object, orig call order).
     v2_late_sprites_1dd9c(g);
-    v2_draw_sprites_late(v2_current_ds_val);
+    v2_draw_sprites_late();
     v2_pixwatch_stage("p2a-sprites-late");
 
     // sub_1C8F1: flagged tiles
-    v2_dirty_tile_scan_1c8f1(g, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_dirty_tile_scan_1c8f1(g, 0xFFFE); v2_draw_flagged_tiles();
     // sub_1E0C7: UI
     v2_glyph_flush_1e0c7(g);
-    v2_draw_ui(v2_current_ds_val);
+    v2_draw_ui();
     // sub_16775: page flip 1
     v2_page_flip_16775(g);
     v2_watch_at(V2_AT_RENDER1);
 }
 
-void v2_phase_post_flip1(GameState& g, uint16_t ds_val) {
+void v2_phase_post_flip1(GameState& g) {
     if (!g.eng.frame_active) return;
     v2_viking_death_next_12e16(g);          // 0074 call sub_12E16
     v2_coop_death(g);                       // UX stage 8: the other players' dead vikings, and the free one for player 1 (inert with one player)
@@ -459,7 +455,7 @@ void v2_phase_post_flip1(GameState& g, uint16_t ds_val) {
     v2_watch_at(V2_AT_POST_FLIP1);
 }
 
-void v2_phase_render2(GameState& g, uint16_t ds_val) {
+void v2_phase_render2(GameState& g) {
     if (!g.eng.frame_active) return;
     // Mirrors orig pass 2 (eip 0x0086..0x00A6).
     // sub_1DE05 (render 2)
@@ -469,28 +465,28 @@ void v2_phase_render2(GameState& g, uint16_t ds_val) {
     // For 60fps animation parity v2 must redraw tiles+sprites at this intermediate
     // position too. Without this, render2/render3 show same buffer as render1
     // (effective 20fps animation).
-    v2_draw_tiles(v2_current_ds_val);
+    v2_draw_tiles();
     v2_pixwatch_stage("p2b-tiles");
     // Early sprite layer (orig sub_1de05 point) — see render1 note.
-    v2_draw_sprites(v2_current_ds_val);
+    v2_draw_sprites();
     v2_pixwatch_stage("p2b-sprites");
     // sub_165aa + sub_16661 + sub_1406d
     v2_game_loop_post_render(g);
     // Late sprite layer (orig sub_1dd9c point, gate before DEC) — render1 note.
     v2_late_sprites_1dd9c(g);
-    v2_draw_sprites_late(v2_current_ds_val);
+    v2_draw_sprites_late();
     v2_pixwatch_stage("p2b-sprites-late");
     // sub_1C8F1
-    v2_dirty_tile_scan_1c8f1(g, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_dirty_tile_scan_1c8f1(g, 0xFFFE); v2_draw_flagged_tiles();
     // sub_1E0C7
     v2_glyph_flush_1e0c7(g);
-    v2_draw_ui(v2_current_ds_val);
+    v2_draw_ui();
     // sub_16775: page flip 2
     v2_page_flip_16775(g);
     v2_watch_at(V2_AT_RENDER2);
 }
 
-void v2_phase_post_flip2(GameState& g, uint16_t ds_val) {
+void v2_phase_post_flip2(GameState& g) {
     if (!g.eng.frame_active) return;
     // orig block 7 (eips 0xA9-0xB8): sub_10753 → sub_13c0c → sub_12fd0 →
     // sub_11792 → sub_101be → sub_10130. v2 mirrors in same order.
@@ -518,17 +514,17 @@ void v2_phase_post_flip2(GameState& g, uint16_t ds_val) {
     v2_watch_at(V2_AT_POST_FLIP2);
 }
 
-void v2_phase_render3(GameState& g, uint16_t ds_val) {
+void v2_phase_render3(GameState& g) {
     if (!g.eng.frame_active) return;
     // Mirrors orig pass 3 (eip 0x00BB..0x00D8).
     // sub_1DE05 (render 3)
     v2_bg_latch_1de05(g);
     // 3-PASS SUB-FRAME 3: orig renders to 3rd VGA page with sub-sprite positions
     // updated by post_flip2's sub_12fd0 (delta_type2 = 1/3 of remaining delta).
-    v2_draw_tiles(v2_current_ds_val);
+    v2_draw_tiles();
     v2_pixwatch_stage("r3-tiles");
     // Early sprite layer (orig sub_1de05 point) — see render1 note.
-    v2_draw_sprites(v2_current_ds_val);
+    v2_draw_sprites();
     v2_pixwatch_stage("r3-sprites");
     // sub_165aa + sub_16661 (NO sub_1406d — orig block 8 eips 0xC0/0xC3 only,
     // unlike blocks 4/6 which also call sub_1406d at eip 0x5C/0x91).
@@ -536,14 +532,14 @@ void v2_phase_render3(GameState& g, uint16_t ds_val) {
     v2_pixwatch_stage("r3-post_render");
     // Late sprite layer (orig sub_1dd9c point, gate before DEC) — render1 note.
     v2_late_sprites_1dd9c(g);
-    v2_draw_sprites_late(v2_current_ds_val);
+    v2_draw_sprites_late();
     v2_pixwatch_stage("r3-1DD9C");
     // sub_1C8F1 (flagged tiles)
-    v2_dirty_tile_scan_1c8f1(g, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_dirty_tile_scan_1c8f1(g, 0xFFFE); v2_draw_flagged_tiles();
     v2_pixwatch_stage("r3-flagged");
     // sub_1E0C7 (UI)
     v2_glyph_flush_1e0c7(g);
-    v2_draw_ui(v2_current_ds_val);
+    v2_draw_ui();
     v2_pixwatch_stage("r3-ui");
     // sub_16775 (page flip 3)
     v2_page_flip_16775(g);
@@ -555,8 +551,7 @@ void v2_phase_render3(GameState& g, uint16_t ds_val) {
 
 // №59 (M2): orig eips 0xDB..0xE1 — word_30C14=0 + sub_108c8, BEFORE sub_1086f with
 // its loc_108a5 flip/vsync tail: the audio-tick mirror lands in orig call order.
-void v2_phase_audio_tick(GameState& g, uint16_t ds_val) {
-    (void)ds_val;
+void v2_phase_audio_tick(GameState& g) {
     if (!g.eng.frame_active) return;
     g.counter_8734(0);   // word_30C14 = 0 (eip 0x00DB)
     // sub_108c8 (eip 0x00E1): sound crossfade — ALT+S/M toggles + SDL
@@ -567,14 +562,14 @@ void v2_phase_audio_tick(GameState& g, uint16_t ds_val) {
 
 // orig block 9 tail (eips 0xE4-0xE7). (№59: the 0xDB/0xE1 pair, word_30C14=0 + sub_108c8, is the phase of its own above. NO
 // sub_10130 in this block: the original does not call it in this phase.)
-void v2_phase_post_flip3(GameState& g, uint16_t ds_val) {
+void v2_phase_post_flip3(GameState& g) {
     if (!g.eng.frame_active) return;
     v2_host_frame_limit(g);                 // the run's frame budget: the run ends here, after the third flip of frame N
     v2_quit_keys_10350(g);                  // 00E4 call sub_10350: F10, Alt+X, Alt+Q
     v2_cmd_loop_1086f(g);                   // 00E7 call sub_1086F: the commands of a dialogue
 }
 
-void v2_phase_frame_end(GameState& g, uint16_t ds_val) {
+void v2_phase_frame_end(GameState& g) {
     if (!g.eng.frame_active) return;
     g.eng.frame_active = false;
     v2_host_frame_hash(g);                  // UX stage 8 step 3: the lockstep's proof (engine/host.h)
@@ -865,15 +860,15 @@ static void v2_inventory_open(GameState& g) {
         sub.spr_dirty(2);                                                        // 1BD7 mov word ptr [di+114Dh], 2
     }
     v2_vsync_wait_10130(g);                                                      // 1BDD call sub_10130
-    v2_draw_tiles(v2_current_ds_val);                                            // the port's own, as in the translation
-    v2_draw_sprites(v2_current_ds_val);
-    v2_draw_ui(v2_current_ds_val);
+    v2_draw_tiles();                                            // the port's own, as in the translation
+    v2_draw_sprites();
+    v2_draw_ui();
     v2_bg_latch_1de05(g);                                                        // 1BE0 call sub_1DE05
     v2_game_loop_post_render(g);                                                 // 1BE5 call sub_165AA, 1BE8 call sub_16661, 1BEB call sub_1406D
     v2_late_sprites_1dd9c(g);                                                    // 1BEE call sub_1DD9C
-    v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_draw_flagged_tiles();
     v2_dirty_tile_scan_1c8f1(g, 0xFFFE);                                         // 1BF6 call sub_1C8F1: ax = 0FFFEh
-    v2_draw_ui(v2_current_ds_val);
+    v2_draw_ui();
     v2_glyph_flush_1e0c7(g);                                                     // 1BFB call sub_1E0C7
     v2_page_flip_16775(g);                                                       // 1C00 call sub_16775
     {
@@ -1037,7 +1032,7 @@ static void v2_prompt_begin(GameState& g) {
     g.quit_active(1);                                                                            // 04A7 mov word_28923, 1: the cursor on "no"
     g.glyph_dirty_b(1);                                                                          // 04AD mov byte_31A4B, 1
     g.eng.video.dac[9] = 0x3F; g.eng.video.dac[10] = 0x3F; g.eng.video.dac[11] = 0x3F;           // 04B4..04B9 OUT 3C9h, 3Fh three times: the text's colour white again (the index stands at 3 since the head's OUT 3C8h)
-    v2_draw_ui(v2_current_ds_val);                                                               // the port's own, as in the translation
+    v2_draw_ui();                                                               // the port's own, as in the translation
     v2_glyph_flush_1e0c7(g);                                                                     // 04BB call sub_1E0C7
     v2_page_flip_16775(g);                                                                       // 04C0 call sub_16775
 }
@@ -1076,15 +1071,15 @@ static void v2_prompt_close(GameState& g) {
     g.ui_throttle(0);                                                                            // 0505 mov word_31DBC, 0
     for (int pass = 0; pass < 2; pass++) {                                                       // 050B..0528, 052B..0548
         v2_vsync_wait_10130(g);                                                                  // call sub_10130
-        v2_draw_tiles(v2_current_ds_val);                                                        // the port's own, as in the translation
-        v2_draw_sprites(v2_current_ds_val);
-        v2_draw_ui(v2_current_ds_val);
+        v2_draw_tiles();                                                        // the port's own, as in the translation
+        v2_draw_sprites();
+        v2_draw_ui();
         v2_bg_latch_1de05(g);                                                                    // call sub_1DE05
         v2_page_rotate_165aa(g);                                                                 // call sub_165AA (№53: no sub_16661, no sub_1406D here)
         v2_late_sprites_1dd9c(g);                                                                // call sub_1DD9C
-        v2_draw_flagged_tiles(v2_current_ds_val);
+        v2_draw_flagged_tiles();
         v2_dirty_tile_scan_1c8f1(g, 0xFFFE);                                                     // call sub_1C8F1: ax = 0FFFEh
-        v2_draw_ui(v2_current_ds_val);
+        v2_draw_ui();
         v2_glyph_flush_1e0c7(g);                                                                 // call sub_1E0C7
         v2_page_flip_16775(g);                                                                   // call sub_16775
     }
@@ -1192,7 +1187,7 @@ static const char* v2_phase_name(int phase) {
 }
 
 // one phase on the game thread: the hang detector's marks, the dispatch
-static void v2_run_phase(GameState& g, int phase, uint16_t ds) {
+static void v2_run_phase(GameState& g, int phase) {
         // Track for hang detector
         v2_current_phase.store(phase, std::memory_order_relaxed);
         if (phase == V2_PHASE_RENDER1) v2_last_render_sub.store(1, std::memory_order_relaxed);   // the sub-frame the flips report (v2_flip_subframe)
@@ -1201,18 +1196,18 @@ static void v2_run_phase(GameState& g, int phase, uint16_t ds) {
         else if (phase == V2_PHASE_FRAME_BEGIN) v2_last_render_sub.store(0, std::memory_order_relaxed);   // a flip before render1 is the frame's start (see v2_flip_subframe)
         v2_last_progress_ms.store(SDL_GetTicks(), std::memory_order_relaxed);
         switch (phase) {
-            case V2_PHASE_FRAME_BEGIN:  v2_phase_frame_begin(g, ds); break;
-            case V2_PHASE_PRE_VM:       v2_phase_pre_vm(g, ds); break;
-            case V2_PHASE_VM:           v2_phase_vm(g, ds); break;
-            case V2_PHASE_POST_VM:      v2_phase_post_vm(g, ds); break;
-            case V2_PHASE_RENDER1:      v2_phase_render1(g, ds); break;
-            case V2_PHASE_POST_FLIP1:   v2_phase_post_flip1(g, ds); break;
-            case V2_PHASE_RENDER2:      v2_phase_render2(g, ds); break;
-            case V2_PHASE_POST_FLIP2:   v2_phase_post_flip2(g, ds); break;
-            case V2_PHASE_RENDER3:      v2_phase_render3(g, ds); break;
-            case V2_PHASE_AUDIO_TICK:   { v2_phase_audio_tick(g, ds); break; }
-            case V2_PHASE_POST_FLIP3:   v2_phase_post_flip3(g, ds); break;
-            case V2_PHASE_FRAME_END:    v2_phase_frame_end(g, ds); break;
+            case V2_PHASE_FRAME_BEGIN:  v2_phase_frame_begin(g); break;
+            case V2_PHASE_PRE_VM:       v2_phase_pre_vm(g); break;
+            case V2_PHASE_VM:           v2_phase_vm(g); break;
+            case V2_PHASE_POST_VM:      v2_phase_post_vm(g); break;
+            case V2_PHASE_RENDER1:      v2_phase_render1(g); break;
+            case V2_PHASE_POST_FLIP1:   v2_phase_post_flip1(g); break;
+            case V2_PHASE_RENDER2:      v2_phase_render2(g); break;
+            case V2_PHASE_POST_FLIP2:   v2_phase_post_flip2(g); break;
+            case V2_PHASE_RENDER3:      v2_phase_render3(g); break;
+            case V2_PHASE_AUDIO_TICK:   { v2_phase_audio_tick(g); break; }
+            case V2_PHASE_POST_FLIP3:   v2_phase_post_flip3(g); break;
+            case V2_PHASE_FRAME_END:    v2_phase_frame_end(g); break;
         }
 
         // Phase done — clear current_phase to signal "idle"
@@ -1229,11 +1224,10 @@ static const int v2_frame_phases[V2_PHASE_COUNT] = {
 // Test mode: the whole game from its start on — the original stands behind its own one-time start (seg000 0015h) and is
 // met at every place from there (verify/meet.h). Nothing here keeps a pace: the waits of the two programs do.
 static void v2_game_thread_func() {
-    const uint16_t ds = v2_current_ds_val;
     v2_meet_join();
-    v2_game_entry(g_game, ds);
+    v2_game_entry(g_game);
     while (!need_quit)
-        for (int phase : v2_frame_phases) v2_run_phase(g_game, phase, ds);
+        for (int phase : v2_frame_phases) v2_run_phase(g_game, phase);
     v2_meet_close();                         // the window is closed: the original is not held any more
 }
 #else
@@ -1409,12 +1403,12 @@ void v2_twin_compare(const char* at) {
 }
 // one game frame of the twin: the twelve phases in the original's order, the passes of this thread rendering the
 // twin's state for their length (v2_render_funcs.h v2_tls_state)
-void v2_twin_frame(uint16_t ds) {
+void v2_twin_frame() {
     V2Twin& t = *g_twin;
     v2_tls_state = &t.g;
-    v2_phase_frame_begin(t.g, ds); v2_phase_pre_vm(t.g, ds); v2_phase_vm(t.g, ds); v2_phase_post_vm(t.g, ds);
-    v2_phase_render1(t.g, ds); v2_phase_post_flip1(t.g, ds); v2_phase_render2(t.g, ds); v2_phase_post_flip2(t.g, ds);
-    v2_phase_render3(t.g, ds); v2_phase_audio_tick(t.g, ds); v2_phase_post_flip3(t.g, ds); v2_phase_frame_end(t.g, ds);
+    v2_phase_frame_begin(t.g); v2_phase_pre_vm(t.g); v2_phase_vm(t.g); v2_phase_post_vm(t.g);
+    v2_phase_render1(t.g); v2_phase_post_flip1(t.g); v2_phase_render2(t.g); v2_phase_post_flip2(t.g);
+    v2_phase_render3(t.g); v2_phase_audio_tick(t.g); v2_phase_post_flip3(t.g); v2_phase_frame_end(t.g);
     v2_tls_state = nullptr;
     t.frames++;
     // debug: V2_TWIN_POKE=<n> — after the twin's n-th frame one bit of its DS is turned (the camera's X, ds:0044h):
@@ -1438,17 +1432,16 @@ void v2_twin_arm(void) {
     v2_log_out(Log::Game, "V2-TWIN: armed — a second engine follows the game's\n");
 }
 // After the game's entry (the startup, the first level's load): the twin's, and the first comparison.
-void v2_twin_entry(uint16_t ds_val) {
+void v2_twin_entry() {
     if (!g_twin) return;
     v2_tls_state = &g_twin->g;
-    v2_game_entry(g_twin->g, ds_val);
+    v2_game_entry(g_twin->g);
     v2_tls_state = nullptr;
     v2_twin_compare("the entry");
     v2_log_out(Log::Game, "V2-TWIN: the entry — the twin stands where the game stands\n");
 }
 
 static void v2_game_thread_func() {
-    const uint16_t ds = 0;
     uint32_t frame_target_ms = SDL_GetTicks();
     const uint32_t FRAME_PERIOD_MS = V2_FRAME_BUDGET_MS;   // v2_timing.h
     // FPS instrumentation (formerly in v2_main.cpp): the work time per frame, the slow-frame
@@ -1463,11 +1456,11 @@ static void v2_game_thread_func() {
         uint32_t phase_ms[V2_PHASE_COUNT] = {0};
         for (int i = 0; i < V2_PHASE_COUNT; i++) {
             const uint32_t t = SDL_GetTicks();
-            v2_run_phase(g_game, v2_frame_phases[i], ds);
+            v2_run_phase(g_game, v2_frame_phases[i]);
             phase_ms[i] = SDL_GetTicks() - t;
             if (v2_frame_phases[i] == V2_PHASE_RENDER1) v2_frame_delay_note_render1();
         }
-        if (g_twin) v2_twin_frame(ds);        // V2_TWIN: the second engine's frame, and the comparison
+        if (g_twin) v2_twin_frame();        // V2_TWIN: the second engine's frame, and the comparison
         if (SDL_GetTicks() - frame_start_ms > 30)
             v2_log(Log::Loop, "FPS-PHASE: FB=%u PV=%u VM=%u PoV=%u R1=%u PF1=%u R2=%u PF2=%u R3=%u AT=%u PF3=%u FE=%u total=%u\n",
                     phase_ms[0], phase_ms[1], phase_ms[2], phase_ms[3], phase_ms[4], phase_ms[5],

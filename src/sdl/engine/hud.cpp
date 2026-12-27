@@ -204,11 +204,11 @@ static void v2_hud_sel_sync_1205b(GameState& g) {
         uint16_t base = (uint16_t)(vk * 4);          // slot base +0/+4/+8
         if (g.word(cur_off) != g.word(prev_off)) {
             uint16_t old_di = (uint16_t)((g.word(prev_off) + base) * 2);
-            v2_draw_hud_item(v2_current_ds_val, old_di, g.word((uint16_t)(old_di + (DS_HUD_ITEMS))));
+            v2_draw_hud_item(old_di, g.word((uint16_t)(old_di + (DS_HUD_ITEMS))));
             v2_vga_hud_item_1183d(g, old_di, g.word((uint16_t)(old_di + (DS_HUD_ITEMS))));
             g.hud_sel_prev_at((uint16_t)(vk * 2), g.word(cur_off));
             uint16_t new_di = (uint16_t)((g.word(cur_off) + base) * 2);
-            v2_draw_hud_selector(v2_current_ds_val, new_di);
+            v2_draw_hud_selector(new_di);
             v2_vga_selector_118ad(g, new_di);
         }
     }
@@ -232,21 +232,20 @@ void v2_hud_update_11792(GameState& g) {
 // Returns the clobbered DI.
 static uint16_t v2_hud_selectors_120d1(GameState& g) {
     v2_cc_v2_hit(4);   // M1 call-parity CC_120D1
-    uint16_t dsv = v2_current_ds_val;
     // viking 1: word_288fa (0x41A) = word_288f4 (0x414)
     uint16_t v1 = g.hud_sel(0);
     g.hud_sel_prev(0, v1);
-    v2_draw_hud_selector(dsv, v1 * 2);
+    v2_draw_hud_selector(v1 * 2);
     v2_vga_selector_118ad(g, v1 * 2);
     // viking 2: word_288fc (0x41C) = word_288f6 (0x416)
     uint16_t v2v = g.hud_sel(1);
     g.hud_sel_prev(1, v2v);
-    v2_draw_hud_selector(dsv, (v2v + 4) * 2);
+    v2_draw_hud_selector((v2v + 4) * 2);
     v2_vga_selector_118ad(g, (v2v + 4) * 2);
     // viking 3: word_288fe (0x41E) = word_288f8 (0x418)
     uint16_t v3 = g.hud_sel(2);
     g.hud_sel_prev(2, v3);
-    v2_draw_hud_selector(dsv, (v3 + 8) * 2);
+    v2_draw_hud_selector((v3 + 8) * 2);
     v2_vga_selector_118ad(g, (v3 + 8) * 2);
     return (uint16_t)((v3 + 8) * 2);
 }
@@ -267,7 +266,7 @@ void v2_hud_item_sync_12199(GameState& g) {
         uint16_t item = g.word((uint16_t)(di2 + (DS_HUD_ITEMS)));           // 219C mov ax, [di+3E4h]
         if (item != g.word((uint16_t)(di2 + (DS_HUD_ITEMS_PREV)))) {        // 21A0 cmp ax, [di+3FCh] / 21A4 jz loc_121B0
             g.hud_items_prev_at((uint16_t)(di2), item);                     // 21A6 mov [di+3FCh], ax
-            v2_draw_hud_item(v2_current_ds_val, di2, item);
+            v2_draw_hud_item(di2, item);
             v2_vga_hud_item_1183d(g, di2, item);                            // 21AA call sub_1183D
             di2 = v2_hud_selectors_120d1(g);   // orig DI-clobber inherited    21AD call sub_120D1
         }
@@ -287,7 +286,7 @@ static void v2_hud_status_120ff(GameState& g) {
         if (g_v2_coop_players > 1 && !dead) ax = (v2_coop_owner(g.eng.coop, (uint16_t)(vk * 2)) >= 0) ? 0 : 1;
         g.hud_status(vk, ax);
         if (ax != prev) {
-            v2_draw_hud_healthbar(v2_current_ds_val, ax, vk, vk);
+            v2_draw_hud_healthbar(ax, vk, vk);
             v2_vga_healthbar_117d0(g, ax, vk, vk);
         }
     }
@@ -299,7 +298,7 @@ static void v2_hud_items_full_1201d(GameState& g) {
     for (uint16_t di = 0; di < 0x18; di += 2) {
         uint16_t item = g.word((uint16_t)(di + DS_HUD_ITEMS));
         g.hud_items_prev_at((uint16_t)(di), item);
-        v2_draw_hud_item(v2_current_ds_val, di, item);
+        v2_draw_hud_item(di, item);
         v2_vga_hud_item_1183d(g, di, item);
     }
 }
@@ -459,7 +458,7 @@ static void v2_portrait_sync_11b0b(GameState& g) {
         uint16_t portrait_si = health;                                         // re-read [0x15AD+2k]
         if (shield != 0) portrait_si += 4;                                     // CMP word,0; ADD si,4
         // orig v2 hook + CALL sub_11AA4 (VGA portrait render → the engine's frame.hud_buf)
-        v2_draw_hud_portrait(v2_current_ds_val, vk * 2, portrait_si);
+        v2_draw_hud_portrait(vk * 2, portrait_si);
         v2_vga_portrait_11aa4(g, portrait_si, vk * 2);
         g.shield_shown(vk, shield);
         g.health_shown(vk, health);
@@ -555,7 +554,7 @@ static void v2_item_take_next_121f6(GameState& g, uint16_t di_in) {
     uint16_t di3 = g.hud_draw_di();
     uint16_t ax3 = g.word((uint16_t)(di3 + (DS_HUD_SEL)));
     di3 = (uint16_t)(((di3 << 1) + ax3) << 1);
-    v2_draw_hud_item(v2_current_ds_val, di3, 0);
+    v2_draw_hud_item(di3, 0);
     v2_vga_hud_item_1183d(g, di3, 0);
     uint16_t si_v = (uint16_t)(saved >> 1);
     di3 = (uint16_t)((di3 >> 2) & 0xFFFE);
@@ -579,7 +578,7 @@ static bool v2_item_place_11f93(GameState& g) {
             return true;                                   // STC
         }
         if (g.sfx_mute_lob() == 0) fx::play_sfx_no_audit(g, 4);
-        v2_draw_hud_item(v2_current_ds_val, 0x18, 0x17);
+        v2_draw_hud_item(0x18, 0x17);
         v2_vga_hud_item_1183d(g, 0x18, 0x17);
     } else {
         if (g.sfx_mute_lob() == 0) fx::play_sfx_no_audit(g, 2);
@@ -591,7 +590,7 @@ static bool v2_item_place_11f93(GameState& g) {
         uint16_t si2 = (uint16_t)(si << 1);
         di2 = (uint16_t)(di2 + si2); si2 >>= 1; di2 <<= 1;
         if (g.word((uint16_t)(di2 + (DS_HUD_ITEMS))) == 0) {
-            v2_draw_hud_item(v2_current_ds_val, di2, 0);
+            v2_draw_hud_item(di2, 0);
             v2_vga_hud_item_1183d(g, di2, 0);
             uint16_t ax2 = g.quit_active() & 3;
             g.hud_sel_at((uint16_t)(si2), ax2);
@@ -679,7 +678,7 @@ bool v2_pause_items_11cbb(GameState& g) {
         if (new_input & INPUT_LEFT) {
             // Left: find prev category via sub_12250 (seg000 3732-3761)
             // Orig: MOV di, word_28923; SHL di, 1; MOV ax, 0; CALL sub_1183d (clear current)
-            v2_draw_hud_item(v2_current_ds_val, g.quit_active() << 1, 0);
+            v2_draw_hud_item(g.quit_active() << 1, 0);
             v2_vga_hud_item_1183d(g, g.quit_active() << 1, 0);
             g.quit_blink(0x11);
             uint16_t di_cat = g.quit_active() >> 2;
@@ -698,7 +697,7 @@ bool v2_pause_items_11cbb(GameState& g) {
         } else if (new_input & INPUT_RIGHT) {
             // Right: find next category via sub_12250 (seg000 3765-3795)
             // Orig: MOV di, word_28923; SHL di, 1; MOV ax, 0; CALL sub_1183d (clear current)
-            v2_draw_hud_item(v2_current_ds_val, g.quit_active() << 1, 0);
+            v2_draw_hud_item(g.quit_active() << 1, 0);
             v2_vga_hud_item_1183d(g, g.quit_active() << 1, 0);
             g.quit_blink(0x11);
             uint16_t di_cat = g.quit_active() >> 2;
@@ -770,7 +769,7 @@ bool v2_pause_items_11cbb(GameState& g) {
         auto erase_old_slot = [&]() {
             uint16_t old_di = g.quit_active() << 1;
             uint16_t old_ax = g.hud_blink_field();
-            v2_draw_hud_item(v2_current_ds_val, old_di, old_ax);
+            v2_draw_hud_item(old_di, old_ax);
             v2_vga_hud_item_1183d(g, old_di, old_ax);
         };
         // Retarget the blink item to the (possibly moved) cursor slot and
@@ -853,7 +852,7 @@ void v2_selector_blink_11c52(GameState& g) {
         if ((cnt & 0x0F) == 0) {
             uint16_t di = g.quit_active() << 1;
             uint16_t ax = (cnt & 0x10) ? g.hud_blink_field() : 0;
-            v2_draw_hud_item(v2_current_ds_val, di, ax);  // sub_1183d mirror
+            v2_draw_hud_item(di, ax);  // sub_1183d mirror
             v2_vga_hud_item_1183d(g, di, ax);
             // Orig 3675/3684: CALL sub_120D1 after sub_1183d in BOTH blink
             // branches (SET/CLEAR) — the 16x16 item draw overdraws the
@@ -869,11 +868,11 @@ void v2_selector_blink_11c52(GameState& g) {
             uint16_t di = g.quit_active() << 1;
             if (cnt & 0x10) {
                 // loc_11cb1: HUD selector render via sub_118ad
-                v2_draw_hud_selector(v2_current_ds_val, di);
+                v2_draw_hud_selector(di);
                 v2_vga_selector_118ad(g, di);
             } else {
                 // loc_11ca3: HUD item render via sub_1183d (ax=word_28921)
-                v2_draw_hud_item(v2_current_ds_val, di, g.hud_blink_field());
+                v2_draw_hud_item(di, g.hud_blink_field());
                 v2_vga_hud_item_1183d(g, di, g.hud_blink_field());
             }
         }

@@ -30,8 +30,8 @@ void v2_game_thread_start();   // launch v2 thread (called once at startup)
 void v2_game_thread_stop();    // stop v2 thread
 // The twin of the game build (V2_TWIN=1, engine/loop.cpp): armed before the game's entry, entered after it.
 void v2_twin_arm(void);
-void v2_twin_entry(uint16_t ds_val);
-void v2_game_entry(GameState& g, uint16_t ds_val);   // the mirror's entry: the one-time init chain and the first level's load (the original's 0000h..001Dh)
+void v2_twin_entry();
+void v2_game_entry(GameState& g);   // the mirror's entry: the one-time init chain and the first level's load (the original's 0000h..001Dh)
 
 // (The game-frame counter — bumped at a frame's top and once per iteration of a blocking loop, the replays' frame
 // coordinate — is the engine's game_frame: engine/engine.h.)
@@ -66,7 +66,7 @@ int v2_flip_subframe(void);
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_vsync_wait_10130(GameState& g);   // sub_10130: VGA vsync wait.
-void v2_phase_post_flip1(GameState& g, uint16_t ds_val);   // the frame behind its first flip, 0074h..0083h (tests/unit/test_engine.cpp)
+void v2_phase_post_flip1(GameState& g);   // the frame behind its first flip, 0074h..0083h (tests/unit/test_engine.cpp)
 // sub_10138: what the frame's flags, ds:334h, ask for is answered — at the top of a frame (002Ah) and behind every command
 // of a dialogue (08A0h): nothing; the wait for a button (loc_10169); the load of the level ds:25C9h (loc_10151).
 void v2_frame_flags_10138(GameState& g);
