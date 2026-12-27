@@ -78,3 +78,14 @@ one repeat twice (3900, 3920), M held without ALT does nothing (4010) and switch
 when ALT comes for a frame (4050). The port's keyboard used to fill the byte from the key's state
 before every read — a held key switched at every frame. The end state carries ds:0304h = 1 and
 ds:0302h = 1.
+
+## synth_quit_yes (4500 frames, scripted)
+The question whether to give up, asked by F10 (sub_10350, sub_103CA) and answered with yes: the cursor goes to
+"yes" at frame 4150, Return leaves for DOS through loc_10E35 at 4201. The run ends there, before its budget, and
+the end state is the one the program leaves: the driver shut down (sub_1754C), the VGA's flag ds:92FFh at 0, and
+the shade of the palette still on — sub_14590 takes it back behind the other answer only.
+
+## synth_giveup_yes (4600 frames, scripted)
+The same question asked by Esc (sub_1041C, sub_1047C) on the first level and answered with yes at frame 4050: flag
+2 of ds:334h, which the next look of sub_10138 at the flags answers with the load of level 25h, the shore. The run
+goes on there to its budget. No other replay answers it with yes.
