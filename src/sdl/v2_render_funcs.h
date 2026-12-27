@@ -94,6 +94,7 @@ extern thread_local const uint8_t*  v2_tls_fs;
 // presenter still paints the flips before.
 extern thread_local const uint8_t*  v2_tls_tgfx;
 extern thread_local const uint8_t*  v2_tls_gsm;
+constexpr uint32_t V2_SNAP_FS_SIZE   = 0x10000;   // the render map: a cell's offset is sixteen bits
 constexpr uint32_t V2_SNAP_TGFX_SIZE = 0x10000;   // a tile word's graphics offset is its top ten bits: any place of the 64 KB
 constexpr uint32_t V2_SNAP_GSM_SIZE  = 0x2000;    // its mask stands at the offset >> 3
 // The level's tile graphics and mask table as the passes take them, from the given state (nullptr: no level's segments).
@@ -147,8 +148,6 @@ void v2_draw_viewport_chunk(uint16_t chunk_seg, uint16_t plane_size);
 // — that is exactly what the orig page shows (the lift kept the
 // pre-165aa position on scroll frames while flames took the post-update one).
 void v2_draw_sprites_late(uint16_t ds_val);
-// Single-tile redraw for dirty-rect (sub_1de05 inner loop) — exact orig sub_1689e equivalent
-void v2_draw_single_tile(uint16_t ds_val, uint16_t fs_offset, int abs_row, int abs_col);
 // Refresh static intro/menu chunk_bg backup from the current frame.render_buf (call after
 // op_13/0x11 menu activation to capture cleared+moved state as new static background).
 void v2_chunk_bg_update_from_render();
@@ -464,6 +463,10 @@ struct V2Frame {
     // When false (seg000 hooks), rendering calls are skipped.
     bool vm_in_frame = false;
     bool compose_at_flip = false;    // true while v2_compose_page runs: the layer gates admit it outside a frame (blocking loops)
+    // The segments a pass of the game thread paints from — the render map, the tile graphics, the masks — as the
+    // original addresses them: from the segment on, its allocation and behind that what lies there (engine/memory.h
+    // v2_far_read; a segment that lies whole in one buffer is read in place). Filled by the pass that asks.
+    uint8_t fs_window[V2_SNAP_FS_SIZE], tgfx_window[V2_SNAP_TGFX_SIZE], gsm_window[V2_SNAP_GSM_SIZE];
 };
 
 // The arena of a page's list holds each image ONCE. Records that painted the same bytes — an object repainted

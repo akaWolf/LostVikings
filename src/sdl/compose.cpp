@@ -95,14 +95,13 @@
 
 
 namespace {
-constexpr uint32_t FS_SIZE = 0x10000;
 constexpr int V2_SMOOTH_MAX_STEP = 48;       // px per sub-frame beyond which a slot is not interpolated
 constexpr double SAME_SUBFRAME_MS = 4.0;     // flips closer than this are one sub-frame (the later wins)
 
 struct Snap {
     V2GsEvac fields;            // the state as it stood at this flip: a copy of the game's fields,
     GameState state{fields};    //   and the state over them — what the passes and this file read of the flip
-    uint8_t fs[FS_SIZE];
+    uint8_t fs[V2_SNAP_FS_SIZE];   // the render map's segment, as the original addresses it (engine/memory.h v2_far_read)
     V2DrawList draws;           // the sub-frame's display list (v2_render_funcs.h): what the sprite layers drew, in order
     V2DrawList strip;           // the strip sprites of the flip (v2_render_funcs.h): the active sprites near the engine's window, whole
     uint16_t tile_ovr[32768];   // the shown page's tile words (v2_render_funcs.h page lists; index = render-map word)
@@ -181,7 +180,8 @@ void fill(Snap& snap, const GameState& g) {
     v2_ail_interp_lock();
     snap.state.copy_of(g);
     v2_ail_interp_unlock();
-    memcpy(snap.fs, g.eng.mem.fs, FS_SIZE);
+    if (!g.eng.mem.reg_fs) memset(snap.fs, 0, sizeof snap.fs);       // no level has been started: no render map
+    else if (const uint8_t* fs = v2_far_read(g.eng.mem.reg_fs, 0, sizeof snap.fs, snap.fs, g); fs != snap.fs) memcpy(snap.fs, fs, sizeof snap.fs);
     v2_drawlist_copy(snap.draws, g.eng.pages.frame_draws);   // the flip's display list (records + the used arena)
     v2_drawlist_copy(snap.strip, g.eng.pages.frame_strip);   // the strip sprites (records + the used arena)
     snap.tile_ovr_valid = (g.eng.pages.tile_override != nullptr);   // the page lists: the composed page's tile words

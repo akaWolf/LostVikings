@@ -9,6 +9,7 @@ void v2_vga_tile_1689e(GameState& g, uint16_t tile_word, uint16_t di_vga);
 void v2_dirty_tile_scan_1c8f1(GameState& g, uint16_t ax_mask);
 void v2_glyph_flush_1e0c7(GameState& g);   // sub_1E0C7 (seg003): UI glyph rendering.
 void v2_bg_latch_1de05(GameState& g);
+bool v2_sprite_visible_1cdef(const GameState& g, int16_t slot);   // sub_1CDEF (seg003): is a marked cell under the sprite
 void v2_late_sprites_1dd9c(GameState& g);
 void v2_vga_band_16ded(GameState& g);
 void v2_vga_scroll_col_left_16e75(GameState& g);

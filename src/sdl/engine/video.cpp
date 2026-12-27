@@ -836,7 +836,7 @@ void v2_bg_latch_1de05(GameState& g) {
 // any covered tile is marked (bit 0; orig returns NZ; ZF → caller skips).
 // Width/height start at strips/8+1 and lose one tile when the position is
 // tile-aligned (orig 36344-36351: TEST cx,7 / TEST dx,7 → DEC).
-static bool v2_sprite_visible_1cdef(GameState& g, int16_t slot) {
+bool v2_sprite_visible_1cdef(const GameState& g, int16_t slot) {
     int16_t px = (int16_t)g.obj_at((uint16_t)slot).spr_x();   // 36338 [di+64Dh]
     int16_t py = (int16_t)g.obj_at((uint16_t)slot).spr_y();   // 36339 [di+74Dh]
     int16_t height = (int16_t)((g.obj_at((uint16_t)slot).spr_strips() >> 3) + 1); // 36340-36342

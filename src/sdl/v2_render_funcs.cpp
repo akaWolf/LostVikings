@@ -30,6 +30,7 @@
 #include "debug/dumps.h"
 #include "debug/vars.h"
 #include "engine/tile_words.h"
+#include "engine/video.h"    // the mirror of sub_1CDEF: the late layer's gate
 #include "engine/words.h"
 
 // V2 is fully independent of myDrawInfo / orig drawBuffer.
@@ -1031,8 +1032,10 @@ void v2_draw_tiles(uint16_t ds_val) {
     // A presenter's pass paints from the flip's own copies — its FS snapshot (UX stage 9) and its tile graphics:
     // the flip's, not the level the game has reached — and resolves no segment of the game's: the resolution
     // reads the game's DS and the flags of its segments, which a level's load rewrites.
-    uint8_t* fs_base = v2_tls_presenter ? (uint8_t*)v2_tls_fs : v2_resolve_segment(fs_seg, g);
-    uint8_t* tgfx_base = v2_tls_presenter ? (uint8_t*)v2_tls_tgfx : v2_resolve_segment(tgfx_seg, g);
+    // The game thread's own pass has them as the original addresses them (V2Frame::fs_window): the render map where
+    // FS stands (engine/memory.h reg_fs), the graphics where ds:2E5Fh says.
+    const uint8_t* fs_base = v2_tls_presenter ? v2_tls_fs : v2_far_read(g.eng.mem.reg_fs, 0, sizeof frame.fs_window, frame.fs_window, g);
+    const uint8_t* tgfx_base = v2_tls_presenter ? v2_tls_tgfx : v2_far_read(tgfx_seg, 0, sizeof frame.tgfx_window, frame.tgfx_window, g);
 #else
     uint8_t* fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
     uint8_t* tgfx_base = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
@@ -1142,7 +1145,7 @@ void v2_draw_tiles(uint16_t ds_val) {
             const RenderWord cell{tile_entry};
             const bool hflip = cell.hflip(), vflip = cell.vflip();
 
-            uint8_t* tile = tgfx_base + cell.image();
+            const uint8_t* tile = tgfx_base + cell.image();
 
             // Decode tile: 4 planes × 8 rows × 2 bytes
             // Normal pixel order per row:
@@ -1201,85 +1204,6 @@ void v2_draw_tiles(uint16_t ds_val) {
             if (spare < 0) spare = 0;
             if (spare > v2_tls_kx_margin) spare = v2_tls_kx_margin;
             v2_vga_bg_readout(buf, v2_fbw, v2_tls_kx_lead, v2_tls_kx_lead, rows_v + spare, bg, crtc, pan, par_on);
-        }
-    }
-}
-
-// ============================================================================
-// v2_draw_single_tile: Render ONE tile at (abs_row, abs_col) in the engine's frame.render_buf.
-//
-// Mirrors orig sub_1689e called from sub_1de05 dirty-rect inner loop.
-// Used to erase sprite trails on intro levels (where v2_draw_tiles is skipped):
-// when sprite moves, sub_1de05 marks tiles under old position dirty, then this
-// function redraws each dirty tile's content → erases the sprite pixels.
-//
-// fs_offset = byte offset in FS shadow where tile entry resides
-// abs_row, abs_col = absolute tilemap coordinates (used for screen position)
-// ============================================================================
-void v2_draw_single_tile(uint16_t ds_val, uint16_t fs_offset, int abs_row, int abs_col) {
-    V2Frame& frame = v2_render_eng().frame;
-#ifdef V2_RENDER_FROM_SHADOW
-    if (!frame.vm_in_frame) return;
-#endif
-    if (!v2_m2c_base) return;
-    const GameState& g = v2_render_state();
-    uint16_t fs_seg = g.seg_fs();
-    uint16_t tgfx_seg = g.seg_tilegfx();
-    if (!fs_seg || !tgfx_seg) return;
-#ifdef V2_RENDER_FROM_SHADOW
-    uint8_t* fs_base = v2_resolve_segment(fs_seg, g);
-    uint8_t* tgfx_base = v2_resolve_segment(tgfx_seg, g);
-    if (v2_tls_fs) fs_base = (uint8_t*)v2_tls_fs;   // UX stage 9: the presenter's FS snapshot
-    if (v2_tls_tgfx) tgfx_base = (uint8_t*)v2_tls_tgfx;   // and its tile graphics: the flip's, not the level the game has reached
-#else
-    uint8_t* fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
-    uint8_t* tgfx_base = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
-#endif
-    uint16_t scroll_x = g.scroll_row();
-    uint16_t scroll_y = g.scroll_col();
-    // Mirrors orig set_display_memory_addr (sub_16775) — apply x_some/y_some shake.
-    // №60: dw-exact shake fold (see v2_effective_camera).
-    V2Camera cam = v2_effective_camera(g);
-    int pix_off_x = cam.pix_off_x, pix_off_y = cam.pix_off_y;
-    int extra_tile_x = cam.tile_shift_x, extra_tile_y = cam.tile_shift_y;
-
-    // Convert absolute tilemap coords → visible viewport position (with shake-aware tile shift)
-    int visible_row = abs_row - (int)scroll_x - extra_tile_y;
-    int visible_col = abs_col - (int)scroll_y - extra_tile_x;
-    if (visible_row < 0 || visible_row >= 25) return;
-    if (visible_col < 0 || visible_col >= v2_fb_cols()) return;
-
-    if ((uint32_t)fs_offset + 1 >= 0x6000) return;
-    const RenderWord cell{ld16u(fs_base + fs_offset)};
-    const bool hflip = cell.hflip(), vflip = cell.vflip();
-    uint8_t* tile = tgfx_base + cell.image();
-
-    int screen_x = visible_col * 8 - pix_off_x;
-    int screen_y = visible_row * 8 - pix_off_y;
-    uint8_t* buf = frame.render_buf;
-
-    for (int row = 0; row < 8; row++) {
-        int src_row = vflip ? (7 - row) : row;
-        int sy = screen_y + row;
-        if (sy < 0) continue;
-        if (sy >= 240) break;
-        uint8_t pixels[8];
-        for (int plane = 0; plane < 4; plane++) {
-            uint8_t b0 = tile[plane * 16 + src_row * 2];
-            uint8_t b1 = tile[plane * 16 + src_row * 2 + 1];
-            if (!hflip) {
-                pixels[plane + 0] = b0;
-                pixels[plane + 4] = b1;
-            } else {
-                pixels[(3 - plane) + 4] = b0;
-                pixels[(3 - plane) + 0] = b1;
-            }
-        }
-        for (int px = 0; px < 8; px++) {
-            int sx = screen_x + px;
-            if (sx < 0) continue;
-            if (sx >= v2_fbw) break;
-            buf[sy * v2_fbw + sx] = pixels[px];
         }
     }
 }
@@ -1605,13 +1529,13 @@ static void v2_raster_glyph(uint8_t* buf, int sx0, int sy0, const uint64_t* dead
 // guards and the bases of v2_draw_flagged_tiles, from the given DS — the level's own segments
 // (v2_render_funcs.h v2_tile_bases: the flip's snapshot copies them from there)
 void v2_tile_bases(const GameState& g, const uint8_t** tgfx, const uint8_t** gs) {
-    V2FarMemory& mem = g.eng.mem;
     *tgfx = nullptr; *gs = nullptr;
     const uint16_t tgfx_seg = g.seg_tilegfx(), gs_seg = g.seg_gs();
     if (!(tgfx_seg && gs_seg && v2_m2c_base)) return;
 #ifdef V2_RENDER_FROM_SHADOW
-    *tgfx = v2_resolve_segment(tgfx_seg, g);
-    *gs = mem.gs_valid ? mem.gs : v2_m2c_base + ((uint32_t)gs_seg << 4);
+    V2Frame& frame = g.eng.frame;
+    *tgfx = v2_far_read(tgfx_seg, 0, sizeof frame.tgfx_window, frame.tgfx_window, g);
+    *gs = v2_far_read(gs_seg, 0, sizeof frame.gsm_window, frame.gsm_window, g);
 #else
     *tgfx = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
     *gs = v2_m2c_base + ((uint32_t)gs_seg << 4);
@@ -2525,10 +2449,8 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
                        : 4 * (int)g.obj_at((uint16_t)obj).spr_strips() * 9;
             if (t_sz < 1) t_sz = 1;
             if (t_sz > 4096) t_sz = 4096;
-            uint8_t* t_base = v2_resolve_segment(t_seg, g);
-            if (!t_base) t_base = v2_m2c_base + ((uint32_t)t_seg << 4);
             int t_h = 0;
-            for (int t_i = 0; t_i < t_sz; t_i++) t_h += t_base[(uint16_t)(t_off - 1 + t_i)];
+            for (int t_i = 0; t_i < t_sz; t_i++) t_h += v2_far_get(t_seg, (uint16_t)(t_off - 1 + t_i), g);
             int t_slot = 9;   // 9 = display buffer
             v2_objtrace(late_gate ? "v:late" : "v:early",
                         (int16_t)g.obj_at((uint16_t)obj).spr_x(),
@@ -2543,68 +2465,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
             int gate_code = 0;   // 1=force 2=rd 3=scan-hit (trace aid)
             if (g.sprite_force_b() != 0) { draw_it = true; gate_code = 1; }  // TEST ds:9568h
             else if (g.obj_at((uint16_t)obj).spr_dirty_lob() != 0) { draw_it = true; gate_code = 2; } // TEST byte [di+114Dh]
-            else {
-                // sub_1cdef: clip object's tile bbox to viewport, scan cells
-                // in the render map (FS) for bit0. Exact replica (seg003
-                // eips 0x5BF..0x647); the v2_late_sprites_1dd9c bounds mirror carries
-                // the same math for its DS effects.
-                int16_t cx = (int16_t)g.obj_at((uint16_t)obj).spr_x();
-                int16_t dxv = (int16_t)g.obj_at((uint16_t)obj).spr_y();
-                int16_t si_h = (int16_t)((g.obj_at((uint16_t)obj).spr_strips() >> 3) + 1);
-                int16_t bp_w = si_h;
-                if (!(cx & 7)) bp_w--;
-                if (!(dxv & 7)) si_h--;
-                cx >>= 3; dxv >>= 3;                                    // SAR — signed
-                int16_t ax_h = si_h;
-                int16_t si_off = 0;
-                bool visible = true;
-                int16_t vw = (int16_t)g.clip_limit_x();
-                if (cx < 0) { bp_w += cx; if (bp_w <= 0) visible = false; }
-                else {
-                    si_off += cx;
-                    if (cx >= vw) visible = false;
-                    else { int16_t ov = cx + bp_w - vw; if (ov > 0) bp_w -= ov; }
-                }
-                if (visible) {
-                    int16_t vh = (int16_t)g.clip_limit_y();
-                    if (dxv < 0) { ax_h += dxv; if (ax_h <= 0) visible = false; }
-                    else {
-                        if (dxv >= vh) visible = false;
-                        else {
-                            uint16_t bx = (uint16_t)dxv << 1;
-                            si_off += (int16_t)g.word((uint16_t)(bx - LUT_ROW_BASE));
-                            int16_t ov = dxv + ax_h - vh; if (ov > 0) ax_h -= ov;
-                        }
-                    }
-                }
-                if (visible) {
-                    uint16_t fs_seg = g.seg_fs();
-#ifdef V2_RENDER_FROM_SHADOW
-                    uint8_t* fs_base = v2_resolve_segment(fs_seg, g);
-                    if (!fs_base) fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
-#else
-                    uint8_t* fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
-#endif
-                    // loc_1ce58 (eips 0x628-0x643): dx = (vw - bp) doubled
-                    // (ADD dx,dx @0x62E) and si doubled (ADD si,si @0x630) —
-                    // si becomes the BYTE offset (row_base+col)*2, cells step
-                    // ADD si,2, row tail ADD si,dx. Below si_w stays in WORD
-                    // units with off = (si_w+col)*2 and si_w += bp+stride
-                    // per row — byte-for-byte the same addresses.
-                    uint16_t si_w = (uint16_t)si_off;
-                    int16_t stride = vw - bp_w;
-                    bool hit = false;
-                    for (int16_t row = 0; row < ax_h && !hit; row++) {
-                        for (int16_t col = 0; col < bp_w; col++) {
-                            uint16_t off = (uint16_t)(si_w + col) * 2u;
-                            if (ld16u(fs_base + off) & 1) { hit = true; break; }
-                        }
-                        si_w = (uint16_t)(si_w + bp_w + stride);
-                    }
-                    draw_it = hit;
-                    if (hit) gate_code = 3;
-                }
-            }
+            else if (v2_sprite_visible_1cdef(g, (int16_t)obj)) { draw_it = true; gate_code = 3; }   // call sub_1CDEF / jz (engine/video.cpp)
             // Gate-fact trace: slot*4096 + gate*256 + [114D] — logged for the
             // traced object whether it draws or not (v:gate = decision point).
             // d = the FS cell word of the object's first cell at scan time.
@@ -2612,15 +2473,12 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
                 int t_slot = 9;
                 int fs_word = -1;
                 {
-                    uint16_t fs_seg2 = g.seg_fs();
-                    uint8_t* fsb2 = v2_resolve_segment(fs_seg2, g);
-                    if (!fsb2) fsb2 = v2_m2c_base + ((uint32_t)fs_seg2 << 4);
                     int16_t oy2 = (int16_t)g.obj_at((uint16_t)obj).spr_y();
                     int16_t ox2 = (int16_t)g.obj_at((uint16_t)obj).spr_x();
                     uint16_t row2 = (uint16_t)((oy2 + 8) >> 3);
                     uint16_t rb2 = g.word((uint16_t)(row2 * 2 - LUT_ROW_BASE));
                     uint16_t moff2 = (uint16_t)((rb2 + (uint16_t)((ox2 + 8) >> 3)) * 2u);
-                    fs_word = ld16u(fsb2 + moff2);
+                    fs_word = v2_far_get16(g.eng.mem.reg_fs, moff2, g);
                 }
                 v2_objtrace("v:gate",
                             (int16_t)g.obj_at((uint16_t)obj).spr_x(),
@@ -2692,7 +2550,6 @@ static void v2_render_tile_masked(uint8_t* buf, const uint8_t* tgfx_base,
 void v2_draw_flagged_tiles(uint16_t ds_val) {
     V2Frame& frame = v2_render_eng().frame;
     V2Pages& pages = v2_render_eng().pages;
-    V2FarMemory& mem = v2_render_eng().mem;
 #ifdef V2_RENDER_FROM_SHADOW
     if (!v2_tls_presenter && !frame.vm_in_frame && !frame.compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
 #endif
@@ -2713,18 +2570,12 @@ void v2_draw_flagged_tiles(uint16_t ds_val) {
 
 #ifdef V2_RENDER_FROM_SHADOW
     // (a presenter's pass: the flip's own copies and nothing of the game's — the tile pass's note)
-    uint8_t* fs_base = v2_tls_presenter ? (uint8_t*)v2_tls_fs : v2_resolve_segment(fs_seg, g);
-    uint8_t* tgfx_base = v2_tls_presenter ? (uint8_t*)v2_tls_tgfx : v2_resolve_segment(tgfx_seg, g);
+    const uint8_t* fs_base = v2_tls_presenter ? v2_tls_fs : v2_far_read(g.eng.mem.reg_fs, 0, sizeof frame.fs_window, frame.fs_window, g);
+    const uint8_t *tgfx_base = nullptr, *gs_base = nullptr;
+    v2_fg_bases(g, &tgfx_base, &gs_base);
 #else
     uint8_t* fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
     uint8_t* tgfx_base = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
-#endif
-#ifdef V2_RENDER_FROM_SHADOW
-    uint8_t* gs_base = v2_tls_presenter ? (uint8_t*)v2_tls_gsm   // a presenter's pass: the masks of the flip it composes
-        : mem.gs_valid
-        ? mem.gs
-        : v2_m2c_base + ((uint32_t)gs_seg << 4);
-#else
     uint8_t* gs_base = v2_m2c_base + ((uint32_t)gs_seg << 4);
 #endif
     if (!fs_base || !tgfx_base || !gs_base) return;   // (a flip that carries no tile graphics: no tiles to repaint)
