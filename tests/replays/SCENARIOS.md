@@ -19,13 +19,13 @@ make -j$(nproc)                       # default build (orig + v2 mirror)
 Then verify it replays clean:
 
 ```sh
-HEADLESS=1 RELEASE=1 make -j$(nproc)
+TEST=1 HEADLESS=1 RELEASE=1 make -j$(nproc)
 ./tests/scenarios.sh                  # runs every replays/*.inp, reports PASS/FAIL
 ```
 
 A scenario PASSES when the headless replay produces no orig↔v2 divergence
-(PSNAP / audit / gameloop / trace / audio-sym). Render-pixel-only diffs are
-logged but non-critical (see HEADLESS_MODE_ANALYSIS.md).
+(the places the two come to, their worlds there, the script machines' instructions,
+the effects, the sound driver's stream, the picture — `tests/README.md`).
 
 ## Scenarios to record
 
@@ -61,7 +61,7 @@ M5 закрытие (VERIFICATION_GAPS_ANALYSIS): mode-0-ветки sub_11cbb с
 предметом — недостижимо синтетикой (стартовый инвентарь пуст). Запись:
 level 1, подбор предмета, TAB-инвентарь: стрелки по слотам (вкл. «в упор»),
 Action на предмете и пустом слоте, Exit, повторный вход. 55 транзишн-кадров.
-Первый прогон: PSNAP 0 диффов по всем фазам, CALLPAR 0, SFX 0 unmatched.
+Первый прогон: 0 расхождений по всем датчикам.
 
 ## synth_sound_keys (4500 frames, scripted)
 The original's sound hotkeys on the first level: ALT held from frame 3800, S and M tapped for one

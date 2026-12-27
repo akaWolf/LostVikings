@@ -235,11 +235,9 @@ void v2_glyph_list_clear_12816(GameState& g) {
 // sub_1086F (00E7h): the commands of a dialogue, one behind the other, until the queue is empty.
 //
 // A turn of it up to 0898: ONE command — or, with the queue drained (rd==wr), loc_108a5: both pointers reset (word_2A66F=0,
-// word_2B044=0) and one final flip; false then. In test mode the original signals every turn at its top (0873,
-// V2_PHASE_PRE_SUB_1086F), and the mirror takes one command a signal: the original's sub_10138 behind the command may
-// block in the wait, and the two worlds stay in visual sync. What follows the command — the read of the input and the
-// flags' answer — comes with the read's own signal (loop.cpp v2_run_input_update).
-bool v2_cmd_turn(GameState& g) {
+// word_2B044=0) and one final flip; false then.
+static bool v2_cmd_turn(GameState& g) {
+    v2_watch_at(V2_AT_COMMAND);
     uint16_t bx_read = g.cmd_read();
     uint16_t bx_write = g.cmd_write();
     if (bx_read == bx_write) {

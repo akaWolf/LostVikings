@@ -27,6 +27,7 @@
 #include "v2_gamestate.h"
 #include "v2_main.h"
 #include "v2_render_funcs.h"
+#include "engine/watch.h"
 #include "engine/words.h"
 
 // sub_1237f (seg000): Busy-wait delay loop. No DS writes.
@@ -138,6 +139,9 @@ static void v2_dos_exit_fatal(const std::string& text) {
     }
 #endif
     headless_golden_dump();                                // the DOS exits are clean exits (all builds), as at the quit sites
+#ifdef HEADLESS
+    v2_watch_final_reports();
+#endif
     v2_leave_running(0);                                   // INT 21h/4C00
 }
 void v2_fatal_box_at_exit(void) {                          // v2_main.cpp, after the presenter loop (the main thread)
@@ -182,6 +186,7 @@ void v2_port_fatal(const std::string& text) {
 // (app/leave.h v2_leave_running). The V2-QUIT line names the frame and the two bytes for the stands (tests/quit_chain_check.sh).
 // Never returns (the menu site keeps the fn-test isolator's guard before the call).
 void v2_quit_to_dos_10e35(GameState& g) {
+    v2_watch_at(V2_AT_QUIT);
     // 0E35 sub_16546: no INT 9 hook in the port — nothing to restore
     v2_ail_exit_1754c(g);                                                      // 0E38 sub_1754c
     // 0E3B..0E6F INT 21h/49 ×6: no DOS memory in the port
@@ -190,9 +195,13 @@ void v2_quit_to_dos_10e35(GameState& g) {
     v2_vga_mode_restore_1686f(g);                                              // 0E7A sub_1686f
     v2_dos_int24_restore_1292f(g);                                             // 0E7D sub_1292f
     if (v2_fntest_vm_soft) { v2_fntest_vm_soft = 3; return; }                  // a unit's case: the exit comes back to its runner
+    v2_watch_clock(V2_AT_DOS);                                                 // 0E80: the last meeting — in test mode the original stands there until the process has ended
     v2_log(Log::Game, "V2-QUIT: loc_10e35 at frame %d — the archive closed, [92FF] %02X -> %02X ([9300] %02X)\n",
             g.eng.game_frame, page_flag_before, g.vga_page_flag_b(), g.vga_mode_byte_b());
     headless_golden_dump();                                                    // direction V: a quit is a clean exit (all builds)
+#ifdef HEADLESS
+    v2_watch_final_reports();                                                  // ... and the run's reports, as behind the frame budget
+#endif
     fflush(stdout); fflush(stderr);
     v2_leave_running(0);                                                       // 0E80 INT 21h/4C00, the threads told first
 }
@@ -203,6 +212,7 @@ void v2_fatal_10dba(GameState& g, uint16_t msg_off, uint16_t code) {
         v2_fntest_fatal_msg = msg_off; v2_fntest_fatal_code = code;
         return;
     }
+    v2_watch_at(V2_AT_FATAL);
 #if defined(V2_ONLY) && !defined(HEADLESS)
     // Stop the device before the fatal dialog can wait for user input. This
     // also waits for an in-flight callback; fatal callers are not audio callbacks.
@@ -224,6 +234,7 @@ void v2_fatal_10dba(GameState& g, uint16_t msg_off, uint16_t code) {
         text += v2_dos_string(g, 0x2E45);                                      // 0E28
     }
     fputs(text.c_str(), stderr);                                               // the DOS console
+    v2_watch_clock(V2_AT_FATAL_DOS);                                           // 0E30: the last meeting, as at the quit
     v2_dos_exit_fatal(text);
 }
 // INT 21h's ax for the C library's errno of a failed open (3Dh), read (3Fh) and seek (42h) — DOS's
@@ -471,8 +482,7 @@ void v2_vm_init_shadow_early(uint16_t ds_val) {
     v2_current_ds_val = ds_val;
 #ifdef V2_ONLY
     // V2_ONLY: orig m2c main loop disabled, real DS not updated per-frame.
-    // Setting v2_vm_real_ds_ptr=nullptr disables ALL verify/compare paths
-    // (PSNAP, PRE-VM-CMP, POSTVM-HASH, ITEM-TRAP, replay_verify, etc).
+    // Setting v2_vm_real_ds_ptr=nullptr disables ALL verify/compare paths.
     v2_vm_real_ds_ptr = nullptr;
     v2_log_out(Log::Game, "V2: init_shadow_early: V2_ONLY mode — real DS verify disabled\n");
 #else

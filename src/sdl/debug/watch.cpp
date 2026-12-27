@@ -10,9 +10,7 @@
 #include "render.h"      // input_keys
 #include "verify/watch.h"   // test mode's parts of the points listened at here (and their stand-ins in the game)
 #ifndef V2_ONLY
-#include "verify/psnap.h"       // the final reports of test mode
-#include "verify/sfx_audit.h"
-#include "engine/words.h"
+#include "verify/sfx_audit.h"   // the final reports of test mode
 #endif
 
 namespace {
@@ -67,7 +65,6 @@ void v2_watch_level_loaded(GameState& g) {
     //       0x86DE word_30bbe, 0x03B6 word_28896, 0x03B8 word_28898 → MUST = 0
     //   (b) NOT cleared by orig — orig leaves stale, overwritten by next sub_12352:
     //       0x03BA word_2889a → orig value is whatever sub_12352 last computed
-    //       Compare v2 shadow vs real_ds for symmetry, NOT against expected=0.
     //   (c) m2c-port-specific SDL adapter held trackers:
     //       input_keys, input_keys_v2 → must be 0 (v2_load_level_11080 explicit sync)
     {
@@ -88,9 +85,6 @@ void v2_watch_level_loaded(GameState& g) {
                 }
             }
         }
-#ifndef V2_ONLY
-        v2_verify_level_loaded_input(g);   // test mode's part (b): verify/watch.cpp
-#endif
         uint16_t ik = input_keys.load(std::memory_order_relaxed);
         uint16_t ikv = input_keys_v2.load(std::memory_order_relaxed);
         if (ik != 0 || ikv != 0) {
@@ -104,15 +98,12 @@ void v2_watch_level_loaded(GameState& g) {
     }
 }
 
-// The run's final reports — before an _exit that passes the atexit handlers by. Test mode: the SFX audit, then the
-// opcode coverage, then the phase snapshots' summary with the judge's counts; the game: the opcode coverage (it has
-// no original to audit against or to compare with).
+// The run's final reports — before an _exit that passes the atexit handlers by. Test mode: the effects started, the
+// opcode coverage, the judge's counts; the game: the opcode coverage (it has no original to compare with).
 void v2_watch_final_reports(void) {
 #ifndef V2_ONLY
-    v2_audit_dump_final();
-#endif
+    v2_exit_reports();
+#else
     v2_dump_opcode_coverage();
-#ifndef V2_ONLY
-    v2_dump_psnap_summary();
 #endif
 }

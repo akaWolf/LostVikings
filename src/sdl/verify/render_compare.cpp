@@ -1,4 +1,4 @@
-// render_compare.cpp — the pixel compare of the final page (A2) and the palette probe.
+// render_compare.cpp — the pixel compare of the final page (A2) and the compare of the bytes a sprite is painted from.
 #include <cstdint>
 #include <cstring>
 #include <cstdio>
@@ -566,53 +566,3 @@ void v2_verify_sprite_stream(int16_t slot, uint16_t seg, uint16_t start, uint32_
         return;
     }
 }
-
-// Class-C palette probe: compare the orig-DAC shadow (drawPalette,
-// fed by the setPalette mirrors at every OUT 3C8/3C9 site incl. the negative-
-// range burst and the blank pass) against the v2 palette MODEL (full ds:0x8202
-// snapshot + the color-3 mirror from 0x7F0B — exactly what v2_swap_render_buf
-// publishes). Event-based: prints the first probe events with details, keeps
-// per-run totals for the coverage report. No frame-number triggers.
-uint64_t v2_pal_probe_frames = 0, v2_pal_probe_diverged = 0, v2_pal_probe_colors = 0;
-// (The viewport pixel diff itself is the long-standing A2 sensor
-// v2_verify_render_buf at the END of render3 — after both sides painted the
-// frame's final page. An extra POST_FLIP2-entry probe here was a duplicate at
-// the wrong point and was removed; classification aids live in A2 now.)
-#ifndef V2_ONLY
-// Compiled out in V2_ONLY — no orig-DAC producer (see call site).
-void v2_palette_probe(uint8_t* s) {
-    uint8_t dac[768];
-    v2_fetch_orig_dac(dac);
-    v2_pal_probe_frames++;
-    v2_judge_add(V2_JS_PALETTE);
-    // v2 model = the shadow DAC: maintained by the v2 mirrors of
-    // every orig OUT 3C8/3C9 site from shadow data — 1:1 with drawPalette's
-    // construction on the orig side. (The old "0x8202 snapshot + color-3
-    // mirror" model missed 10ffc bursts sourced from 0x7F02 under shade.)
-    int bad = 0; int first_idx = -1;
-    for (int i = 0; i < 256; i++) {
-        uint8_t r = (uint8_t)(g_engine.video.dac[i*3+0] << 2);
-        uint8_t g = (uint8_t)(g_engine.video.dac[i*3+1] << 2);
-        uint8_t b = (uint8_t)(g_engine.video.dac[i*3+2] << 2);
-        if (dac[i*3+0] != r || dac[i*3+1] != g || dac[i*3+2] != b) {
-            if (first_idx < 0) first_idx = i;
-            bad++;
-        }
-    }
-    if (bad) {
-        v2_pal_probe_diverged++;
-        v2_pal_probe_colors += (uint64_t)bad;
-        static int prints = 0;
-        if (prints < 20) {
-            prints++;
-            int i = first_idx;
-            fprintf(stderr, "V2-PAL-DIVERGE[POST_FLIP2]: colors=%d first idx=%02X "
-                    "dac=%02X%02X%02X v2=%02X%02X%02X (303DE=%04X 303E0=%04X)\n",
-                    bad, i, dac[i*3], dac[i*3+1], dac[i*3+2],
-                    (uint8_t)(g_engine.video.dac[i*3]<<2), (uint8_t)(g_engine.video.dac[i*3+1]<<2),
-                    (uint8_t)(g_engine.video.dac[i*3+2]<<2),
-                    v2gs(s).pal_req(), v2gs(s).pal_src_ptr());
-        }
-    }
-}
-#endif  // !V2_ONLY

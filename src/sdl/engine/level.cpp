@@ -435,22 +435,16 @@ static void v2_level_init_render_115d2(GameState& g) {
     v2_input_clear_12345(g);
     // sub_14207: VM execution — runs ONCE for the entire sub_115d2 call
     v2_vm_pass_14207(g);   // extracted exact sweep (live [372]/[376] re-reads)
-    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_VM);           // orig sub_115d2 eip 0x15D5 (after sub_14207)
     // sub_1386b..sub_13916: physics, collision, spawn.
-    // Flag the transition path so the MAIN_AFTER_* snap compares inside
-    // are skipped (they would pair against frame-head snaps of a different
-    // execution point); the T_SF* series around this call keeps the coverage.
-    g.eng.in_115d2_transition_render = true;
     v2_game_loop_post_vm(g);
-    g.eng.in_115d2_transition_render = false;
     // sub_12fc6: sub-sprite position delta type 0
     // MUST be called — updates sub-sprite X/Y from world position deltas.
     // Exact same function as in game loop RENDER1 phase.
     v2_subsprite_walk_12fc6(g);
-    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_POST_VM);      // eip 0x15E7: sub_1386b..sub_1064b + sub_12fc6 done
+    v2_watch_at(V2_AT_LOAD_POSED);
     // sub_16775: PAGE FLIP 1 (eip 0x15EA — one call only)
     v2_page_flip_16775(g);
-    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF1);
+    v2_watch_at(V2_AT_LOAD_FLIP1);
     v2_vsync_wait_10130(g); // sub_10130: VGA vsync wait
     // CALLF sub_1DE05
     v2_bg_latch_1de05(g);
@@ -474,7 +468,7 @@ static void v2_level_init_render_115d2(GameState& g) {
     // ====== SUB-FRAME 2: collision pass 2 + scroll apply 1 ======
     // sub_16775: PAGE FLIP 2
     v2_page_flip_16775(g);
-    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF2);          // eip 0x1608
+    v2_watch_at(V2_AT_LOAD_FLIP2);
     // sub_15530: collision detection pass 2 (ds:0x390 = 0xFFFF)
     v2_coll_sweep_15530(g);
     // sub_10704: apply pending scroll, step 1 (speed table 0x2B82) — consolidated into v2_scroll_step1_10704
@@ -504,7 +498,7 @@ static void v2_level_init_render_115d2(GameState& g) {
     // ====== SUB-FRAME 3: scroll apply 2 + viewport bounds + HUD ======
     // sub_16775: PAGE FLIP 3
     v2_page_flip_16775(g);
-    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF3);          // eip 0x162F = end of SF2
+    v2_watch_at(V2_AT_LOAD_FLIP3);
     // sub_10753: apply pending scroll, step 2 — lookup at ds:[si*2 + 0x2B80]
     v2_scroll_step2_10753(g); // sub_10753 (consolidated)
 
@@ -545,7 +539,7 @@ static void v2_level_init_render_115d2(GameState& g) {
     v2_dirty_tile_scan_1c8f1(g, 0xFFFE);
     // sub_16775: PAGE FLIP 4
     v2_page_flip_16775(g);
-    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF4);          // eip 0x1659 = end of SF3
+    v2_watch_at(V2_AT_LOAD_FLIP4);
     // After sub_115d2: 4th post-render block (eip 0x165C..0x1677)
     // sub_10130 (orig 2927): vsync wait — was MISSING in v2 SF4 (see SF3).
     v2_vsync_wait_10130(g);
@@ -567,11 +561,10 @@ static void v2_level_init_render_115d2(GameState& g) {
     // MOV ax, 0FFFEh; CALLF sub_1C8F1 — flagged tile FS update (clears bit 0)
     v2_dirty_tile_scan_1c8f1(g, 0xFFFE);
     v2_page_flip_16775(g); // PAGE FLIP 5 (tail jmp sub_16775 at eip 0x1677)
-    v2_watch_level_init_render(V2_LEVEL_INIT_AFTER_PF5);          // eip 0x1677: the SF4 final flush
+    v2_watch_at(V2_AT_LOAD_FLIP5);
 }
 
 void v2_load_level_11080(GameState& g) {
-    v2_watch_level_load_entry();
     // Clear game state variables (20+ words)
     g.transition(0); // word_2880F
     g.scroll_lock_x(0); // word_28874
@@ -600,6 +593,7 @@ void v2_load_level_11080(GameState& g) {
 
     // sub_10fa0: palette fade to black
     v2_pal_fade_seq_10fa0(g);
+    v2_watch_at(V2_AT_LOAD_DARK);
     // The old world's last flip was the fade-out's; every flip from here on (sub_115d2's five,
     // the fade-in's 71, the frame's own render1..3 — all under THIS frame's counter, since the
     // load runs inside PRE_VM and the loop returns to the VM of the same frame) shows the new
@@ -659,6 +653,7 @@ void v2_load_level_11080(GameState& g) {
 
     // sub_11204: load level data chunks (tile graphics, tilemap, etc.)
     v2_load_level_data(g);
+    v2_watch_at(V2_AT_LOAD_CHUNKS);
 
     // di passthrough chain — each function consumes part of spawn table extension:
     uint16_t di = v2_spawn_table_end_11383(g);       // find spawn table end
@@ -689,25 +684,25 @@ void v2_load_level_11080(GameState& g) {
     }
     // sub_173c7: init scroll tracking
     v2_scroll_init_173c7(g);
-    v2_watch_level_load_scroll_ready(g, new_level);
+    v2_watch_at(V2_AT_LOAD_MAP);
     // sub_11439: init word_3287C
     v2_render_flag_init_11439(g);
     // sub_13ba5: init permanent objects from spawn table
     v2_spawn_table_13ba5(g);
     // sub_13a0e: full viewport scan — create objects visible in initial viewport
     v2_spawn_visible_13a0e(g);
+    v2_watch_at(V2_AT_LOAD_OBJECTS);
 
     // CALL sub_115d2 (orig eip 0x1189): first game-loop frame (extracted —
-    // orig has it as a separate procedure; PSNAP T_SF1..T_SF4 compares listen
-    // at its points).
+    // orig has it as a separate procedure).
     v2_level_init_render_115d2(g);
-    v2_watch_level_load_first_frame(g);
     // UX stage 2: the parallax layer of this level (display lane; before the
     // fade-in so the first shown frame already carries it).
     v2_parallax_load(g);
     g.eng.pal_tick_acc = 0;   // UX stage 1 tail: the console palette-tick accumulator (LVX_PALTICK3)
     // CALL sub_10f5d (orig eip 0x118C): palette fade-in (extracted).
     v2_pal_fade_in_10f5d(g);
+    v2_watch_at(V2_AT_LOAD_LIT);
     // JMP sub_12345 (orig eip 0x118F, tail): input state clear (extracted).
     v2_input_clear_12345(g);
 

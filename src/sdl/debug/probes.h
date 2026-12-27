@@ -10,9 +10,7 @@
 struct V2VM;   // the script VM's state (engine/vm_gen.h): the probes of the opcode handlers take it by reference
 struct V2LvxEntry;   // an LVX slot's record (v2_lvx.h)
 
-// The per-address write ring of the instrumented diagnostic addresses, and the command-queue log's entry of the
-// original's side (the ADD word_2A66F sites).
-void v2_log_write_ring(uint16_t addr, uint16_t old_val, uint16_t new_val, bool is_shadow, const char* src);
+// The command-queue log's entry of the original's side (the ADD word_2A66F sites).
 void v2_cmdq_log_orig(int cmd, uint16_t wr_before, int step);
 
 // The ring of one object's draw decisions on both sides — the traced object's index (env
@@ -29,13 +27,6 @@ void v2_hw_wp_drain();
 // sides. Writers: orig sub_1dd9c head (gate path), orig type-2 renderer entry,
 // v2 draw_sprites layers. Dumped on the first hard events (event-based).
 struct V2ObjTrace { uint32_t seq; char tag[12]; int16_t a, b, c, d; };
-// Helper macros: instrument byte writes to ds:0x91A4 — the ALT key's byte of the state `st` (a GameState, or the
-// view of an image), with the write's line in the ring
-#define V2_WRITE_91A4_SHAD(st, val, src) do { \
-    uint8_t _v = (val); \
-    v2_log_write_ring(DS_KEY_ALT, (st).key_alt_b(), _v, true, src); \
-    (st).key_alt_b(_v); \
-} while(0)
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files
@@ -44,7 +35,6 @@ extern V2ObjTrace v2_objtrace_ring[256];
 extern uint32_t v2_objtrace_n;
 void v2_pixwatch_stage(const char* stage);
 void v2_trace_object_env_init();
-void v2_dump_write_ring(const char* reason);
 bool v2_chunk_trace_on();   // V2_CHUNK_TRACE names a file: the readers' loads are noted
 void v2_chunk_trace_note(char kind, uint16_t chunk_id, const uint8_t* dest, uint32_t size, void* ra, int32_t ds_off = -1);
 void v2_pl_trace_ds(const char* where, const GameState& g, int slot);
@@ -72,7 +62,6 @@ void v2_probe_gs_invariants(void);     // every frame: the page roles are a perm
 void v2_probe_flip_wait(GameState& g);   // V2_FLIPTRACE: every vsync wait with the counter it enters with
 void v2_probe_transition_entry(GameState& g, uint16_t buttons);   // the first ten level transitions
 void v2_probe_wait_begin(GameState& g);                           // V2_SNAP_WAIT: the frame the first wait for a button shows
-void v2_probe_cmdq_post_vm(void);   // V2_CMDQ_LOG=1: the command queue pointers of both worlds at the post-VM phase
 void v2_probe_loop_tick(const char* site);   // V2_DRAIN_LOG: a blocking loop's tick and its site
 void v2_probe_101be_viking_switch(GameState& g);   // the viking switch loop's call of sub_101be: the enable mask and the timers (first 300 passes)
 

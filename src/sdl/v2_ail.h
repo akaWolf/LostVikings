@@ -88,7 +88,7 @@ int v2_ail_orig_enabled();
 uint16_t v2_ail_orig_bridge(uint16_t handler_off, const uint16_t* args, int argc);
 uint16_t v2_ail_orig_last_dx();
 
-// FRAME_BEGIN barrier verify of the test build: AIL call parity + OPL stream parity of the two worlds
+// The check at a frame's top of the test build, where both programs stand: AIL call parity + OPL stream parity of the two worlds
 void v2_ail_parity_verify(int frame);
 
 // the timbre cache the game's driver was handed — a block of the state image ("AILC")

@@ -6,9 +6,6 @@
 #include <algorithm>
 #include "debug/coverage.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
-#ifndef V2_ONLY
-#include "verify/render_compare.h"   // the palette probe's counters of the report (test mode)
-#endif
 
 namespace {
 // Probe: count every op/cmd the INTERPRETER loops still execute when the
@@ -53,17 +50,6 @@ void v2_dump_opcode_coverage() {
                 (unsigned long long)v2_ch30c98_count[4], (unsigned long long)v2_ch30c98_count[5],
                 (unsigned long long)v2_ch30c98_count[6], (unsigned long long)v2_ch30c98_count[7]);
     }
-#ifndef V2_ONLY
-    // The probe is compiled out in V2_ONLY (no orig-DAC producer);
-    // printing "frames=0 diverged=0" there would read as a passed check.
-    {
-        fprintf(stderr, "PAL-PROBE (class C, task #12): frames=%llu diverged=%llu "
-                "color-slots=%llu\n",
-                (unsigned long long)v2_pal_probe_frames,
-                (unsigned long long)v2_pal_probe_diverged,
-                (unsigned long long)v2_pal_probe_colors);
-    }
-#endif
     // Main VM
     {
         int never = 0, executed = 0;

@@ -16,7 +16,6 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
-#include <unistd.h>   // _exit — a barrier-parked peer thread deadlocks exit()
 #include "app/log.h"
 #include "app/state_image.h"
 #include "v2_ail_interp.h"   // the sound driver's lock: its ticks write the DS and the carrier from the audio thread

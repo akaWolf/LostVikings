@@ -38,16 +38,5 @@ void v2_probe_glyph_list_clear(GameState& g) {
 
 // sub_1086f: a command is about to be dispatched.
 void v2_probe_cmd_loop(GameState& g, uint16_t bx_read, uint16_t bx_write, uint16_t cmd_type) {
-    // Also show the REAL-world queue pointers at this exact moment —
-    // detects real-side clobber/consumption while orig waits on the barrier.
-    {
-        uint16_t rwr = 0xDEAD, rrd = 0xDEAD;
-        if (v2_m2c_base && v2_current_ds_val) {
-            uint8_t* rds = v2_m2c_base + ((uint32_t)v2_current_ds_val << 4);
-            rwr = v2gs(rds).cmd_write();
-            rrd = v2gs(rds).cmd_read();
-        }
-        v2_log(Log::Probe, "V2-1086f[lv=%04X]: rd=%04X wr=%04X cmd=%d | real rd=%04X wr=%04X\n",
-                g.level(), bx_read, bx_write, cmd_type, rrd, rwr);
-    }
+    v2_log(Log::Probe, "V2-1086f[lv=%04X]: rd=%04X wr=%04X cmd=%d\n", g.level(), bx_read, bx_write, cmd_type);
 }

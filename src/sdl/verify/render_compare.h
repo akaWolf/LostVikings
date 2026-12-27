@@ -1,5 +1,5 @@
 // render_compare.h — what render_compare.cpp gives the other files: the pixel compare of the final page (A2) and the
-// palette probe.
+// compare of the bytes a sprite is painted from.
 #pragma once
 #include <cstdint>
 
@@ -16,7 +16,3 @@ void v2_verify_render_buf(int frame);
 // behind their sub_1406D of the same pass there, so the bytes are comparable. A difference ends a headless run:
 // "sprite-stream".
 void v2_verify_sprite_stream(int16_t slot, uint16_t seg, uint16_t start, uint32_t n, const uint8_t* mirror);
-extern uint64_t v2_pal_probe_frames, v2_pal_probe_diverged, v2_pal_probe_colors;
-#ifndef V2_ONLY
-void v2_palette_probe(uint8_t* s);
-#endif

@@ -18,7 +18,7 @@
 struct V2hRange { uint16_t start, end; };   // end inclusive
 
 // Build the skip bitmap + the dword-grid non-skip interval list. Called once
-// (idempotent) from verify/ds_verify.cpp with the v2_ds_skip_ranges table.
+// (idempotent) from engine/ds_hash.cpp with the v2_ds_skip_ranges table.
 void v2h_skip_build(const V2hRange* rs, int n);
 
 // Byte-granular skip predicate (the old v2_ds_hash_skip semantics; also used
@@ -28,6 +28,5 @@ bool v2h_ds_skip(uint32_t i);
 // Full-DS hash honoring the skip set (the old v2_ds_hash).
 uint32_t v2h_ds_hash(const uint8_t* ds);
 
-// Plain segment hash: h = h*131 + dword over [0, bytes) (the shared loop of
-// the old v2_es_hash / v2_fs_hash / v2_fs_hash_shadow bodies).
+// Plain segment hash: h = h*131 + dword over [0, bytes).
 uint32_t v2h_mem_hash(const uint8_t* p, uint32_t bytes);

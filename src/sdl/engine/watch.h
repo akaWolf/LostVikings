@@ -1,10 +1,10 @@
 // watch.h — what the engine tells whoever watches it run.
 //
-// The engine's phases say where they are, and that is all they know of it. Who listens:
-//   - test mode's verification layer (verify/watch.cpp): the compares with the original's side at that point, the
-//     judge's counters and the fault injection of the judge's own test. The game is built without that listener: a
-//     point it alone listens at (V2_WATCH below) is an empty inline function there, and what the point does in test
-//     mode is no part of the game's code;
+// The engine says where it is, and that is all it knows of it. Who listens:
+//   - test mode's verification layer (verify/): the meetings with the original's translation and what is compared at
+//     them, the traces of the script machines, the fault injection of the judge's own test. The game is built without
+//     those listeners: a point they alone listen at (V2_WATCH below) is an empty inline function there, and what the
+//     point does in test mode is no part of the game's code;
 //   - in every build, the game too: the mirror's own invariants (debug/watch.cpp).
 //
 // A point is named after the place in the engine that reports, never after what a listener does there — and never
@@ -23,88 +23,85 @@ struct GameState;   // the game's state (v2_gamestate.h): a point that reports o
 #define V2_WATCH_R(type, decl) inline type decl { return {}; }
 #endif
 
-// The steps of the frame's post-VM chain (v2_game_loop_post_vm; seg000 eips 0x3C..0x48), in the original's order.
-enum V2MainStep {
-    V2_MAIN_AFTER_1386B,    // sub_1386b: positions backed up, velocity applied
-    V2_MAIN_AFTER_1625D,    // sub_1625d: ground detection, Y snap
-    V2_MAIN_AFTER_15546,    // sub_15546: collision fields cleared, the collision VM run
-    V2_MAIN_AFTER_13916,    // sub_13916: collisions resolved
-    V2_MAIN_AFTER_1064B,    // sub_1064b: the camera followed
+// ---------------------------------------------------------------------------------------------------------------------
+// The places the engine passes where the original passes them
+// ---------------------------------------------------------------------------------------------------------------------
+// Test mode runs the game twice, as the original's translation and as this engine, each on a memory of its own. The two
+// meet at these places, in the order they come to them: whoever has brought the engine there, a frame's head or a loop
+// that waits for a key, it is the same place in the original's program. Both stand still, the worlds are compared whole,
+// both go on (verify/meet.h). The game has no original: there a place is an empty call.
+// The offset is the original's: the instruction it is about to run (segment 01A2h).
+enum V2Place {
+    V2_AT_STARTUP,          // 0015: the one-time start is run (0000..0012), no level is loaded
+    // a frame
+    V2_AT_FRAME,            // 001E: its top, the one before it closed
+    V2_AT_INPUT,            // 237E: sub_12352 has read the input — at every call of it, wherever it is made
+    V2_AT_HEAD,             // 0039: its head is run, the objects' scripts are next
+    V2_AT_VM_PASS,          // 424B: sub_14207 has run them — a frame's pass, or the ones around a level's load
+    V2_AT_VELOCITY,         // 003F (15DB in a level's first frame): behind sub_1386B
+    V2_AT_GROUND,           // 0042 (15DE): behind sub_1625D
+    V2_AT_COLLISIONS,       // 0045 (15E1): behind sub_15546
+    V2_AT_RESOLVED,         // 0048 (15E4): behind sub_13916
+    V2_AT_CAMERA,           // 004B (15E7): behind sub_1064B
+    V2_AT_RENDER1,          // 0074: the first picture is shown
+    V2_AT_POST_FLIP1,       // 0086
+    V2_AT_RENDER2,          // 00A9: the second
+    V2_AT_POST_FLIP2,       // 00BB
+    V2_AT_RENDER3,          // 00DB: the third
+    V2_AT_AUDIO,            // 00E4: the music's fade is stepped (sub_108C8)
+    // the loops that wait for a key
+    V2_AT_COMMAND,          // 0873: a turn of a dialogue's commands (sub_1086F) — the last one finds the queue empty
+    V2_AT_WAIT_TURN,        // 016C: a turn of the wait for a button (sub_10138), the input read
+    V2_AT_INVENTORY,        // 1C1F: the inventory stands open (sub_11BA5)
+    V2_AT_INVENTORY_TURN,   // 1C22: a turn of it, the input read
+    V2_AT_QUESTION,         // 04A1: the question whether to give up, its box printed (sub_104A1)
+    V2_AT_QUESTION_TURN,    // 04E6: a turn of it, the input read
+    V2_AT_QUESTION_GONE,    // 0554: it is answered and gone
+    // a level's load (sub_11080)
+    V2_AT_LOAD_DARK,        // 1100: the old picture is faded out
+    V2_AT_LOAD_CHUNKS,      // 1159: the level's chunks are read (sub_11204)
+    V2_AT_LOAD_MAP,         // 1180: the render map is built (sub_173C7)
+    V2_AT_LOAD_OBJECTS,     // 1189: the objects in view are made; its first frame is next (sub_115D2)
+    V2_AT_LOAD_POSED,       // 15EA: they have run and moved (sub_14207..sub_12FC6)
+    V2_AT_LOAD_FLIP1,       // 15ED
+    V2_AT_LOAD_FLIP2,       // 160B
+    V2_AT_LOAD_FLIP3,       // 1632
+    V2_AT_LOAD_FLIP4,       // 165C
+    V2_AT_LOAD_FLIP5,       // the end of sub_115D2
+    V2_AT_LOAD_LIT,         // 118F: the new picture is faded in
+    // the way out to DOS
+    V2_AT_QUIT,             // 0E35: loc_10E35
+    V2_AT_DOS,              // 0E80: everything is put back, INT 21h/4Ch is next
+    V2_AT_FATAL,            // 0DBA: sub_10DBA, the fatal exit
+    V2_AT_FATAL_DOS,        // 0E30: its texts are printed, INT 21h/4Ch is next
+    V2_PLACES
 };
-V2_WATCH(void v2_watch_main_step(GameState& g, V2MainStep step))
+// The engine is at the place.
+V2_WATCH(void v2_watch_at(V2Place at))
+// The same where the port's clock steps — a frame's top, a turn of a loop that waits: what reaches the game from outside
+// between two instructions of the original, the sound driver's timer and the keyboard, comes in the port at these
+// places, and in test mode to both worlds at once. The original stands until the step is done.
+V2_WATCH(void v2_watch_clock(V2Place at))
+V2_WATCH(void v2_watch_clock_done(void))
+// The hang detector's question (engine/loop.cpp): does the engine stand at a place and wait for the original?
+V2_WATCH_R(bool, v2_watch_waits(void))
 
-// The level transition of the frame's head (v2_game_loop_pre_vm, sub_10138's bit-1 path): around the VM pass over
-// the old level and the load of the new one (sub_14207, then JMP sub_11080).
-enum V2TransitionPoint { V2_TRANSITION_BEFORE_VM, V2_TRANSITION_AFTER_VM, V2_TRANSITION_AFTER_11080 };
-V2_WATCH(void v2_watch_transition(GameState& g, V2TransitionPoint at))
-
-// A phase of the frame at its entry (v2_phase_*, each called at the original's matching eip; the frame's end — once
-// the frame is closed), and a frame phase done (v2_run_phase; frame_end: it was the frame's last).
-enum V2PhaseAt {
-    V2_AT_PRE_VM, V2_AT_VM, V2_AT_POST_VM, V2_AT_RENDER1, V2_AT_POST_FLIP1, V2_AT_RENDER2, V2_AT_POST_FLIP2,
-    V2_AT_RENDER3, V2_AT_FRAME_END,
-};
-V2_WATCH(void v2_watch_phase_entry(V2PhaseAt at))
-V2_WATCH(void v2_watch_phase_done(const char* phase_name, bool frame_end))
-
-// The way out to DOS (V2_PHASE_QUIT): the original stands at loc_10E35, the mirror has run what led there.
-V2_WATCH(void v2_watch_quit(void))
-
-// The end of v2_phase_pre_vm, when both sides have run their pre-VM functions.
-V2_WATCH(void v2_watch_pre_vm_end(void))
-
-// The VM phase (v2_phase_vm): before its pass over the objects and after it.
-V2_WATCH(void v2_watch_vm_begin(void))
-V2_WATCH(void v2_watch_vm_end(void))
-
+// ---------------------------------------------------------------------------------------------------------------------
+// The script machines
+// ---------------------------------------------------------------------------------------------------------------------
 // The world-script VM (engine/vm_core.cpp v2_vm_execute_object; the generated executors' G_PRE / G_POST,
-// engine/vm_gen.h). An object's pass is entered — the object has code, nothing of it has run; it begins: ds:42h
-// names the object, its animation update is still ahead. And one
-// instruction: before it runs, and after — what a listener took before it travels to the end in V2WatchStep (the
-// engine carries the token, the listener keeps no state of its own between the two ends).
-struct V2WatchStep { uint32_t ds_hash = 0, obj_hash = 0; };
-V2_WATCH(void v2_watch_vm_object_entry(GameState& g, uint16_t obj))
-V2_WATCH(void v2_watch_vm_object_begin(GameState& g, uint16_t obj, int slot))
-V2_WATCH_R(V2WatchStep, v2_watch_vm_step_begin(GameState& g, uint16_t obj))
-V2_WATCH(void v2_watch_vm_step_end(const V2WatchStep& before, GameState& g, uint16_t obj, int slot, uint8_t opcode,
-                                   uint16_t pc_before, uint16_t pc_after, uint16_t acc_before, uint16_t acc_after,
-                                   uint16_t es))
+// engine/vm_gen.h): an object's pass begins — ds:42h names the object, its animation update is still ahead —, and an
+// instruction has run.
+V2_WATCH(void v2_watch_vm_object_begin(GameState& g, uint16_t obj))
+V2_WATCH(void v2_watch_vm_step_end(GameState& g, uint16_t obj, uint8_t opcode, uint16_t pc_before, uint16_t pc_after,
+                                   uint16_t acc_before, uint16_t acc_after))
 
-// The collision VM (engine/vm_collision.cpp v2_run_collision_vm): one instruction — before it runs, and after;
-// what a listener took before it travels to the end in V2WatchCollStep.
-struct V2WatchCollStep { uint16_t pre[8] = {}; };
-V2_WATCH_R(V2WatchCollStep, v2_watch_coll_step_begin(GameState& g))
-V2_WATCH(void v2_watch_coll_step_end(const V2WatchCollStep& before, GameState& g, uint16_t obj, uint8_t opcode,
-                                     uint16_t pc_before, uint16_t pc_after))
+// The collision VM (engine/vm_collision.cpp v2_run_collision_vm): an instruction has run.
+V2_WATCH(void v2_watch_coll_step_end(GameState& g, uint16_t obj, uint8_t opcode, uint16_t pc_before, uint16_t pc_after))
 
-// The frame state is reset (engine/vm_core.cpp v2_vm_frame_update: at every frame's begin, and in the init path's
-// full frame).
-V2_WATCH(void v2_watch_vm_frame_update(void))
-
-// The post-VM phase (v2_phase_post_vm): at its entry, before the post-VM chain (v2_game_loop_post_vm) and after it.
-enum V2PostVmPoint { V2_POST_VM_ENTRY, V2_POST_VM_BEFORE_CHAIN, V2_POST_VM_AFTER_CHAIN };
-V2_WATCH(void v2_watch_post_vm(V2PostVmPoint at, uint16_t ds_val))
-
-// The ends of three phases: v2_phase_post_flip1 (after sub_10130's vsync wait), v2_phase_render3 (after the third
-// page flip) and v2_phase_post_flip3.
-V2_WATCH(void v2_watch_post_flip1_end(void))
-V2_WATCH(void v2_watch_render3_end(void))
-V2_WATCH(void v2_watch_post_flip3_end(void))
-
-// The first frame of a freshly loaded level (v2_level_init_render_115d2, the mirror of sub_115d2): after its VM pass,
-// after the post-VM chain with sub_12fc6, and after each of its five page flips.
-enum V2LevelInitPoint {
-    V2_LEVEL_INIT_AFTER_VM, V2_LEVEL_INIT_AFTER_POST_VM, V2_LEVEL_INIT_AFTER_PF1, V2_LEVEL_INIT_AFTER_PF2,
-    V2_LEVEL_INIT_AFTER_PF3, V2_LEVEL_INIT_AFTER_PF4, V2_LEVEL_INIT_AFTER_PF5,
-};
-V2_WATCH(void v2_watch_level_init_render(V2LevelInitPoint at))
-
-// The level load (v2_load_level_11080, the mirror of sub_11080): at its entry, after sub_173c7 set the scroll
-// tracking up, and after the first frame (sub_115d2).
-V2_WATCH(void v2_watch_level_load_entry(void))
-V2_WATCH(void v2_watch_level_load_scroll_ready(GameState& g, uint16_t new_level))
-V2_WATCH(void v2_watch_level_load_first_frame(GameState& g))
-
+// ---------------------------------------------------------------------------------------------------------------------
+// The picture and the sound
+// ---------------------------------------------------------------------------------------------------------------------
 // The strip bytes a sprite's type handler is about to paint from (engine/video.cpp v2_sprite_strips): the n bytes
 // from seg:start, as gathered for the sub-sprite slot.
 V2_WATCH(void v2_watch_sprite_strips(int16_t slot, uint16_t seg, uint16_t start, uint32_t n, const uint8_t* strips))
@@ -118,7 +115,7 @@ V2_WATCH(void v2_watch_sfx_start(uint16_t seq, uint16_t obj))
 // mode's verification listens at the same point, it is called first.
 // ---------------------------------------------------------------------------------------------------------------------
 
-// The frame's begin (v2_phase_frame_begin; the original's thread is parked on the FRAME_BEGIN signal): at its entry,
+// The frame's begin (v2_phase_frame_begin; in test mode the original stands at the frame's top): at its entry,
 // once the frame is counted (the engine's game_frame is this frame's), before and after the sequencer's pump, and after
 // the special keys' snapshot.
 enum V2FrameBeginPoint {

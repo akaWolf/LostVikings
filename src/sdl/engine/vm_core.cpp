@@ -64,9 +64,6 @@ extern "C" uint32_t v2_fntest_game_ds_linear(void) { return 0; }
 // VM's `acc` — engine/vm_gen.h. A VM over the main shadow and one over a replay's or a unit's image each have
 // their own.)
 
-// (The per-opcode execution trace for verification — the per-slot ring v2_vm_trace — is test mode's listener's:
-// verify/vm_trace.cpp, written at v2_watch_vm_step_end.)
-
 // Per-object detailed trace: set v2_trace_object to object index (0,2,4,...) to log every opcode.
 // Set to 0xFFFF to disable. Traces to stderr with PC, opcode, accumulator, key DS reads.
 uint16_t v2_trace_object = 0xFFFF;   // extern in engine/vm_gen.h (G_POST)
@@ -102,15 +99,13 @@ void v2_vm_pass_14207(GameState& g) {
         }
         si += 2;                                                               // 4242 add si, 2
     } while ((int16_t)si < (int16_t)g.obj_count());                            // 4245 cmp si, ds:372h / 4249 jl loc_14219
+    v2_watch_at(V2_AT_VM_PASS);                                                // 424B retn
 }
 
 // Per-frame update: PERSISTENT shadow — NO memcpy from real DS.
-// v2 maintains its own state. Only trace counters and real_ds_ptr updated.
+// v2 maintains its own state.
 // (real_ds: the original's DS, where test mode has it — not the game's state.)
 static void v2_vm_frame_update(GameState& g, uint8_t* real_ds) {
-    // No sync copies needed — v2 runs in separate thread with barrier synchronization.
-    // Each phase runs at the same time as the original → no timing artifacts.
-
     // Stage 4 II.c: evacuated members must equal their image bytes on every
     // frame boundary — any divergence means a writer bypassed the view.
     // wave 13 proof mode: V2_GS_IMAGE_REBUILD=1 rewrites the image FROM the
@@ -132,16 +127,8 @@ static void v2_vm_frame_update(GameState& g, uint8_t* real_ds) {
     v2_gs_evac_check(g.ds);
     v2_ail_interp_unlock();
 
-
-    // word_3287C (DS:0xA39C): NOT reset here anymore. Render thread (under
-    // shared mutex with orig render_callback) DECs shadow[0xA39C] atomically
-    // with real[0xA39C] — manual reset was a legacy workaround that broke
-    // synchronization. v2 now tracks orig tick-for-tick.
-
     // No level detection heuristics — level loading is driven by game logic
     // (sub_11080 → sub_111b1 → sub_11204 → v2_read_chunk).
-
-    v2_watch_vm_frame_update();
 #ifndef V2_ONLY
     v2_vm_real_ds_ptr = real_ds;
 #endif
@@ -234,7 +221,6 @@ void v2_vm_tile_write_141e0(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
 // Writes: ds:0x32, ds:0x6C, ds:0x6E, tracking arrays at ds:[bx-0x78C*], ds:0x8734, four words at fs.
 // Called with si=X_tile, di=Y_tile, ax=tile_value.
 void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
-    vm.g.eng.tile_dirty_calls++;
     vm.ds_write(DS_MODE_WORD, ax);
     uint16_t x_pix = si << 4;   // si * 16
     uint16_t y_pix = di << 4;   // di * 16
@@ -342,9 +328,6 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     uint16_t code_seg = g.obj_at(obj_idx).code_seg();
     if (!code_seg) return;
 
-    // The object has code: its pass is entered (test mode compares the animation-update flag of both sides here).
-    v2_watch_vm_object_entry(g, obj_idx);
-
     // Exact replica of sub_1424c init logic:
     // 1. Check timer flag (0x1000) + timer countdown
     uint16_t flags = g.obj_at(obj_idx).flags();
@@ -367,9 +350,8 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     int slot = obj_idx / 2;
     if (slot >= 128) return;
 
-    // The object's pass begins, before its animation update: test mode records the pre-animation DS hash here
-    // (the opcode=0xFE marker of its trace); the game is built without a listener.
-    v2_watch_vm_object_begin(g, obj_idx, slot);
+    // The object's pass begins, before its animation update: a mark in test mode's trace (engine/watch.h).
+    v2_watch_vm_object_begin(g, obj_idx);
 
     // 4. Exact replica of sub_1424c loc_14270..loc_142a2
     // loc_14270: es = ds:[si+0x1355]  — ALWAYS set from code_seg
@@ -446,11 +428,6 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
         v2_interp_fallback_note(0, vm.pc);   // probe: ops executed by the loop
         uint16_t pc_before = vm.pc;
         uint16_t acc_before = vm.acc; // save BEFORE opcode
-        // The instruction is about to run: test mode snapshots the DS hashes BEFORE the opcode here — they
-        // travel to the instruction's end in the token. The game is built without a listener: traces are
-        // never compared there, hashes would be pure overhead (~64KB scan per opcode ≈ 100MB/frame at
-        // 1600 ops/frame).
-        const V2WatchStep step_watch = v2_watch_vm_step_begin(g, obj_idx);
         uint8_t opcode = vm.read_u8();
         // Stage-1 disassembler ground truth (V2_PC_DUMP): shared helper —
         // the gencode path records the same stream from G_PRE.
@@ -474,10 +451,8 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
         // Per-object detailed trace (configurable via v2_trace_object)
         if (obj_idx == v2_trace_object) v2_probe_obj_trace(vm, opcode, pc_before, acc_before);
 
-        // The instruction has run: test mode records its trace entry here — for ALL opcodes, used by
-        // trace_compare to find first divergence between orig and v2 — and the per-slot ring.
-        v2_watch_vm_step_end(step_watch, g, obj_idx, vm.slot, opcode, pc_before, vm.pc,
-                             acc_before, vm.acc, vm.es.seg);
+        // The instruction has run (engine/watch.h): test mode records it; the game is built without a listener.
+        v2_watch_vm_step_end(g, obj_idx, opcode, pc_before, vm.pc, acc_before, vm.acc);
     }
     g.eng.vm_di_track = vm.di_track;   // persist exit di for the next object
 }

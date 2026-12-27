@@ -117,11 +117,16 @@ jobs:
         if: hashFiles('DATA.DAT') != ''
         run: ./tests/scenarios.sh
 
+      # A damaged archive: the original and the engine have to come to the fatal exit together.
+      - name: The fatal exits of a damaged archive
+        if: hashFiles('DATA.DAT') != ''
+        run: VIKINGS_TEST_EXE=./vikings_headless python3 tests/test_chunk_fatal.py
+
       # The judge's own test. A sensor of the verification layer that a change of the code
       # detached makes no noise — the replays above stay green because nothing looked. The
       # judge prints how much every sensor compared (JUDGE-COUNTS); two clean runs must give
-      # the numbers held in tests/judge_counts.txt, and a difference planted in the mirror's
-      # DS must end a run as a divergence through the sensor that watches the byte.
+      # the numbers held in tests/judge_counts.txt, and a difference planted in the engine's
+      # world must end a run as a divergence through the sensor that watches the byte.
       - name: The judge still judges (sensor counts, planted differences)
         if: hashFiles('DATA.DAT') != ''
         run: ./tests/judge_alive.sh

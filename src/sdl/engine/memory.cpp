@@ -149,8 +149,8 @@ uint8_t* v2_vm_real_ds_ptr = nullptr; // for verification — set by init_shadow
 //
 // The control block of an allocation, as the original's side writes it (src/runtime/memmgr.cpp DosMemAlloc): 4Dh,
 // owner 0001h, the size in paragraphs, eleven zero bytes. test mode checks every recorded one against that
-// (v2_record_alloc), and after the init compares the walk around every allocation's end with the original's own
-// memory (verify/ds_verify.cpp v2_vm_verify_far_seams). A store into a control block stays (the engine's mem.mcb): the
+// (v2_record_alloc), and at the first frame compares the walk around every allocation's end with the original's own
+// memory (verify/world.cpp v2_verify_far_seams). A store into a control block stays (the engine's mem.mcb): the
 // original's heap is corrupt from there on, which only its exit finds out — v2 keeps the bytes for whoever reads
 // them back.
 //
@@ -306,6 +306,14 @@ void v2_far_blocks_from_words(const GameState& g) {
     V2FarMemory& mem = g.eng.mem;
     for (int b = 0; b < V2_DOS_BLOCKS; b++) mem.block_bytes[b] = v2_dos_block_by_words(b, g, &mem.block_seg[b]);
     mem.reg_fs = g.seg_fs();
+}
+
+const uint8_t* v2_dos_block(const GameState& g, int block, uint16_t* seg, uint32_t* bytes) {
+    V2FarMemory& mem = g.eng.mem;
+    *seg = mem.block_seg[block];
+    *bytes = mem.block_bytes[block];
+    if (!*bytes) return nullptr;
+    return g_dos_blocks[block].buf ? g_dos_blocks[block].buf(mem) : v2_ail_cache_of(g);
 }
 
 void v2_far_loading(uint16_t seg, uint16_t off, uint32_t n, const GameState& g) {

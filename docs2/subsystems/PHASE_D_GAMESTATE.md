@@ -39,7 +39,8 @@ Zone classes: `zero_*` (dead reserve: zero in all three channels),
 2. `ObjMem::u16/w16` — object grid, phase functions and unit runners.
 3. `V2VM::ds_read/ds_write(_b)` — opcode handlers and `ObjRef`.
 4. Chunk/level loaders (`v2_read_chunk(s + off, ...)` bulk writes).
-5. Verify readers (PSNAP, DS-hash, A2) — MUST see the byte image.
+5. Verify readers (the judge's compare of the whole DS at every meeting place, the
+   DS hash) — MUST see the byte image.
 6. `v2_ail.cpp` rdw/wrw mini-accessors (driver mirrors; slot addresses are
    computed `si-0x66F4` forms).
 7. The m2c orig world (`raddr`) — scaffolding, never switched.

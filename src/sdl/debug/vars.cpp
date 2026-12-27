@@ -78,11 +78,6 @@ const Var k_vars[] = {
       "with V2_A2_DUMP: the first frame with exactly n hard differences is the one dumped" },
     { "V2_A2_DUMP_HARD_MIN", "<n>", test,
       "with V2_A2_DUMP: the first frame with n hard differences or more is the one dumped" },
-    { "V2_A2_WP", "", all,
-      "a soft watch on one letter pixel byte of the traced object's page: polled at every phase point, the phase "
-      "whose window changed the byte is reported" },
-    { "V2_A2_WP_MOFF", "<offset>", all,
-      "with V2_A2_WP: watches that exact tile-map word instead of the cell derived from the traced object" },
     { "V2_AILNAT_SELFTEST", "", test,
       "at the driver's boot the native sequencer's self-test runs against the interpreted driver "
       "(tests/ailnat_selftest.sh)" },
@@ -102,8 +97,6 @@ const Var k_vars[] = {
       "that is not there comes from DATA.DAT" },
     { "V2_AUDIO_DUMP", "<file>", windowed,
       "the mix as the device gets it: raw signed 16-bit stereo at the obtained rate" },
-    { "V2_BLOCK_DIAG", "", all,
-      "V2-BLOCK-DIAG at every 60th frame end: the counters of the two threads (which of them is blocked)" },
     { "V2_CAMERA_TRACE", "", all,
       "CAMERA SMOOTH: one V2-CAMERA line per composition (the flip's viewport, the exact logical camera, the "
       "target, the presentation camera, the leash, the step)" },
@@ -116,8 +109,7 @@ const Var k_vars[] = {
       "V2-2850A-VMOP: the channel dispatch of the text ops (mode, result, text pointer); in the units, the cases "
       "skipped for the original's undefined behaviour (UBSKIP)" },
     { "V2_CMDQ_LOG", "", all,
-      "the command queue: every enqueue of both worlds (CMDQ-<world>), the queue pointers after the VM "
-      "(CMDQ-POSTVM) and the text record of each box (V2-TEXT41)" },
+      "the command queue: every enqueue of both worlds (CMDQ-<world>) and the text record of each box (V2-TEXT41)" },
     { "V2_CONTENT", "0", game,
       "the content pack beside the executable or in the working directory is not looked for" },
     { "V2_COOP_TRACE", "", all,
@@ -184,9 +176,12 @@ const Var k_vars[] = {
       "position" },
     { "V2_INT9_LOG", "", all,
       "INT9-DRAIN: the scan code of the letter channel each drain delivers, with its game frame" },
-    { "V2_JUDGE_FAULT", "<n>:<hex addr>[@<point>]", test,
-      "flips bit 0 of that shadow DS byte at the n-th pass of the named point (frame by default): the judge must "
-      "report it (tests/judge_alive.sh)" },
+    { "V2_JUDGE_FAULT", "<n>:<hex addr>[@<what>]", test,
+      "flips bit 0 of that byte of the mirror's DS at the n-th top of a frame — or of a block (@block0..9), the DAC (@dac), "
+      "the VGA (@vga); or at its n-th pass of a place (@15546, @strips, @anim): the judge must report it "
+      "(tests/judge_alive.sh)" },
+    { "V2_JUDGE_MUTE", "<sensor>[,<sensor>...]", test,
+      "a difference that sensor finds is passed by: the ones behind it must see it too (tests/judge_alive.sh)" },
     { "V2_KX_SELFTEST", "", all,
       "the sub-pixel presentation's self-test: every present of the k-times target against the flat frame scaled by "
       "k (the first 20 differing presents, a summary every 100)" },
@@ -246,9 +241,11 @@ const Var k_vars[] = {
       "of the static walker" },
     { "V2_PHASE_LOG", "1", all,
       "V2-PHASE every 50 frames: the frame counter and the DS words that define the game's phase (for authoring "
-      "scenario inputs); set to anything, also PHASE at every phase the frame loop signals" },
+      "scenario inputs)" },
     { "V2_PIXWATCH", "<y*320+x>", all,
       "every stage, across all render passes, that changes that pixel of the render buffer (PIXWATCH)" },
+    { "V2_PLACE_LOG", "", test,
+      "PLACE at every place the original and the engine meet at, with the frame counter (engine/watch.h, V2Place)" },
     { "V2_PL_CELL_TRACE", "<col>,<row> or <hex offset>", all,
       "every write of one render-map cell on any page (fills, quadrants, span copies) and the words the composition "
       "sees there (V2-PLC)" },
@@ -328,7 +325,6 @@ const Var k_vars[] = {
       "sets the SOUND option to mode 0..3 at that game frame, as the options menu would" },
     { "V2_TICKDBG", "", all, "TICKDBG once per 1000 pumps of the sound tick: the pump, frame and tick counters" },
     { "V2_TITLE_DBG", "", windowed, "TITLE-SET at every change of the window's title" },
-    { "V2_TRACE_LEN_LOG", "", test, "TRACE-LEN at every compared frame: the lengths of the two VM traces" },
     { "V2_TRACE_OBJECT", "<hex slot>", all,
       "the traced object: one line per VM instruction of the object in that slot" },
     { "V2_TWIN", "1", game,

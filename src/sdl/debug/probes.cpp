@@ -64,58 +64,6 @@ void v2_trace_object_env_init() {
 }
 
 // ============================================================================
-// Ring buffer: writes to ds:0x91A4 (ALT byte_31684) and ds:0x302 (word_287E2)
-// Used to find divergence root cause between orig and shadow.
-// ============================================================================
-struct V2WriteRingEntry {
-    uint32_t frame;
-    uint32_t time_ms;
-    uint16_t addr;
-    uint16_t old_val;
-    uint16_t new_val;
-    bool is_shadow;       // true=shadow, false=real
-    const char* src_label; // static string from caller
-};
-namespace {
-const int V2_WRITE_RING_SIZE = 256;
-V2WriteRingEntry v2_write_ring[V2_WRITE_RING_SIZE] = {};
-int v2_write_ring_head = 0;
-}  // namespace
-
-
-void v2_log_write_ring(uint16_t addr, uint16_t old_val, uint16_t new_val,
-                       bool is_shadow, const char* src) {
-    static SDL_mutex* mu = SDL_CreateMutex();
-    SDL_LockMutex(mu);
-    int i = v2_write_ring_head;
-    v2_write_ring[i].frame = (uint32_t)g_engine.game_frame;
-    v2_write_ring[i].time_ms = SDL_GetTicks();
-    v2_write_ring[i].addr = addr;
-    v2_write_ring[i].old_val = old_val;
-    v2_write_ring[i].new_val = new_val;
-    v2_write_ring[i].is_shadow = is_shadow;
-    v2_write_ring[i].src_label = src ? src : "?";
-    v2_write_ring_head = (i + 1) % V2_WRITE_RING_SIZE;
-    SDL_UnlockMutex(mu);
-}
-
-void v2_dump_write_ring(const char* reason) {
-    fprintf(stderr, "===== V2 WRITE RING DUMP (reason=%s) =====\n", reason);
-    int start = v2_write_ring_head;
-    for (int n = 0; n < V2_WRITE_RING_SIZE; n++) {
-        int i = (start + n) % V2_WRITE_RING_SIZE;
-        if (v2_write_ring[i].src_label == nullptr) continue;
-        fprintf(stderr, "  [%s f=%u t=%ums] ds:0x%04X %04X->%04X [%s]\n",
-            v2_write_ring[i].is_shadow ? "SHAD" : "REAL",
-            v2_write_ring[i].frame, v2_write_ring[i].time_ms,
-            v2_write_ring[i].addr, v2_write_ring[i].old_val, v2_write_ring[i].new_val,
-            v2_write_ring[i].src_label);
-    }
-    fprintf(stderr, "===== END V2 WRITE RING DUMP =====\n");
-    fflush(stderr);
-}
-
-// ============================================================================
 // HW watchpoint via perf_event_open — catches ALL writes including memset/spillover
 // Linux-only: requires perf_event_open syscall + linux/perf_event ABI. On other
 // platforms (Windows mingw cross-build) the v2_hw_wp_* entry points become

@@ -31,13 +31,6 @@ int v2_fetch_orig_page(uint8_t* out, uint32_t count);
 // OUT 3C8/3C9 site) as flat RGB.
 void v2_fetch_orig_dac(uint8_t* rgb768);
 
-// Writer hunt: a soft watch on a spot of the original's page (the 32 bytes from the pointer), and on the REAL
-// FS cell word with its map offset (the shadow drift compare). Armed by V2_A2_WP / V2_A2_WP_MOFF in v2_a2_snapshot_page; verify/psnap.cpp polls them
-// at every phase point.
-extern uint8_t* v2_a2_softwp_ptr;
-extern uint8_t* v2_a2_softwp_fs_ptr;
-extern uint16_t v2_a2_softwp_fs_moff;
-
 // The A2 page snapshot: called by the original at the third sub-frame's sub_16775 with the CRTC start and
 // pan it just computed — the unfolded page v2_fetch_orig_page hands out, and the traced object's band probe.
 void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixel_pan);

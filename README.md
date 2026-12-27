@@ -867,8 +867,8 @@ src/
                           directories of the settings files,
                           language banks, parallax layer, LVX level slots
   sdl/net/                the engine's side of co-op
-  sdl/engine/watch.h      what the engine tells whoever watches it run: the points of the frame loop,
-                          of the level load and of the script VM, named after the place that reports
+  sdl/engine/watch.h      what the engine tells whoever watches it run: the places where it stands at
+                          an instruction of the original's (V2Place), the script machines' instructions
   sdl/engine/ds_hash.cpp  the hash of a DS image and the set of bytes it passes over (the co-op frame
                           check, the DS hash diagnostic; test mode's compares share the set)
   sdl/engine/words.h      a word of the 8086's memory, read and written one way: ld16u, ld16s, st16 and
@@ -877,9 +877,11 @@ src/
                           front, the two marks of the drawing passes) by name
   sdl/engine/x86.h        the 8086's instructions C++ has no operator for, by name: xchg_bytes, rcr1, rcl,
                           ror32, sext8, neg16
-  sdl/verify/             test mode's verification layer, compiled into TEST=1 builds only: DS /
-                          segment compares, phase snapshots, VM traces, the SFX audit, the judge's
-                          counters; watch.cpp listens to the engine's points there
+  sdl/verify/             test mode's verification layer, compiled into TEST=1 builds only. The
+                          original's translation and the engine run one game, each on its own memory,
+                          and meet at places (meet.cpp); there their worlds are compared whole
+                          (world.cpp), the script machines' instructions one by one (vm_trace.cpp),
+                          the effects, the picture; judge.cpp counts what was compared
   sdl/debug/              what every build carries beside the engine: debug probes (probes_*.cpp:
                           those taken out of the engine's functions, by subject), the mirror's own
                           invariants, the opcode coverage, the call counters; watch.cpp is what

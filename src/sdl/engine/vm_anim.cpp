@@ -35,7 +35,7 @@ AnimCmdTrace v2_anim_trace[16];   // extern in engine/vm_gen.h
 int v2_anim_trace_idx = 0;
 // The anim commands run so far — by the loop below and by the generated anim executors alike (their text bumps
 // this name). Free-running: nothing here reads it; test mode's listener takes each frame's share and compares it
-// with the original's count (verify/watch.cpp, v2_watch_vm_end).
+// with the original's count (verify/watch.cpp).
 uint32_t v2_v2_anim_cmd_count = 0;   // extern in engine/vm_gen.h
 static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
     uint16_t timer = vm.ds_read(DS_ANIM_TIMER);

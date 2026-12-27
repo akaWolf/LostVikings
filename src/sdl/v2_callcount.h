@@ -4,11 +4,10 @@
 //   * the orig side bumps v2_cc_orig_hit(id) via an m2c inline at the
 //     procedure entry;
 //   * every v2 mirror bumps v2_cc_v2_hit(id) at its entry.
-// Counters are CUMULATIVE. v2_record_orig_phase_snap() snapshots the orig
-// vector next to the DS snapshot; v2_compare_phase_snap() compares the v2
-// vector against the snapshotted one at the same logical point — a lost or
-// extra call anywhere in the phase shows up as a per-id delta even when the
-// call leaves no DS trace (SFX, vsync waits, renders).
+// Counters are CUMULATIVE. Test mode compares the two vectors wherever the two
+// programs meet (verify/world.cpp) — a lost or extra call anywhere since the
+// place before shows up as a per-id delta even when the call leaves no DS trace
+// (SFX, vsync waits, renders).
 //
 // First wave: the mirrored procedures whose calls are invisible to the
 // state-diff channels (class A/D of the analysis). sub_12352 is deliberately
@@ -46,6 +45,7 @@ enum V2CallCountId {
 
 void v2_cc_orig_hit(int id);
 void v2_cc_v2_hit(int id);
-// The cumulative vectors (debug/callcount.cpp): the phase snapshots take the original's and compare the mirror's.
+// The cumulative vectors (debug/callcount.cpp), and the procedure's name ("16775").
 extern uint32_t v2_cc_orig[CC_COUNT];
 extern uint32_t v2_cc_v2[CC_COUNT];
+const char* v2_cc_name(int id);

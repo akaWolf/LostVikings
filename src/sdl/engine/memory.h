@@ -175,6 +175,9 @@ void v2_far_put16(uint16_t seg, uint16_t off, uint16_t v, const GameState& g);
 // has them where the DS words that hold their segments say, and FS where ds:2E69h says.
 void v2_far_allocated(V2FarMemory& mem, int block, uint16_t seg, uint16_t paragraphs);
 void v2_far_blocks_from_words(const GameState& g);
+// A block of the original's allocations (V2_DOS_*) as the engine holds it: its bytes, where it lies and how long it is;
+// nullptr — it was not allocated.
+const uint8_t* v2_dos_block(const GameState& g, int block, uint16_t* seg, uint32_t* bytes);
 
 // A segment of that memory as one function of the engine addresses it — the original's `es:[bx]`, `fs:[di]`,
 // `gs:[si]` with a 16-bit offset. Inside the segment's own bytes — from its first byte to the end of its allocation,

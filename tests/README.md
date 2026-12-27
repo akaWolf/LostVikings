@@ -69,20 +69,34 @@ python3 tests/fuzz_coverage.py 10000 5000
 
 ## How It Works
 
-**Setup**: Test mode runs orig m2c VM + v2 mirror in parallel on shared
-shadow DS, with verify infrastructure comparing every state transition.
+**Setup**: Test mode runs the game twice: the original's translation (m2c) and
+the engine, each on a memory of its own and in a thread of its own, on the
+same keys. The engine runs the very loop the game build runs. The two meet at
+places of the original's program — the steps of a frame, every turn of a loop
+that waits for a key, the steps of a level's load (`src/sdl/engine/watch.h`,
+`V2Place`; the original names them with `v2_orig_at` in
+`src/vikings.exe_seg000.cpp`): the original comes first and stands, the engine
+runs up to the same place, their worlds are compared, both go on
+(`src/sdl/verify/meet.cpp`). They never run at a time, and nothing is compared
+with a copy taken earlier.
 
 **Headless build**: skips SDL display + audio (uses SDL dummy drivers).
 adlmidi excluded from link (stubbed). Input from replay file (frame-based,
 deterministic). Game logic + render + verify run as in test mode.
 
-**Divergence detection**: 6 verify mechanisms catch any orig↔v2 mismatch:
-- PSNAP — DS state at 22 phase boundaries (350+ watch addresses)
-- A2 render — pixel-level orig drawBuffer vs the engine's `frame.render_buf`
-- Audit — SFX/music event ordering
-- Audio symmetry — DS slot table sync
-- Game-loop verify — full DS + 7 segment compares
-- Trace compare — per-opcode (PC, accumulator, hashes)
+**Divergence detection**, at every place:
+- place — the two have come to the same one
+- world — the data segment, the ten blocks of DOS memory, the DAC, the counts
+  of the calls: byte for byte (`verify/world.cpp`)
+- trace, coll-trace — the script machines' instructions since the last place,
+  one by one: object, opcode, PC, accumulator, hashes (`verify/vm_trace.cpp`)
+- anim-cmd — every animation command of the original replayed by the engine's
+  handler on a copy of the original's state; anim-count — how many there were
+- sfx — the effects started, by number and object
+- sprite-stream — the bytes a sprite is about to be painted from
+- A2 render — the third picture of a frame, pixel by pixel
+- ail-call-parity, opl-stream — a frame's calls into the sound driver and its
+  register writes
 
 **On first divergence**: dump both render buffers as PPM, DS bin dumps,
 diff text, context.txt → exit code 1.
@@ -96,7 +110,8 @@ diff text, context.txt → exit code 1.
 | `twin_check.sh` | A running game is its state and its engine: a second engine of the process, given what the first one was answered by the host, stands where the first one stands. `V2_TWIN=1` makes that second engine — a state, the level's segments, a frame, pages, a shadow VGA a sound driver and the co-op players' words of its own — and runs the game on it too: the entry, and after every frame of the game the same frame, the keys and the other players' pads from a tape of the game's answers (`src/sdl/engine/host.h`), nothing published, the driver on a silent chip. `canon`: every replay of `tests/replays` — the two are compared at the entry and after every frame (the DS, the level's segments, the shadow VGA and DAC, the HUD band, the pages' words, the timbre cache, the engines' own words), and the game's DS hash at every publish is what the replay gives without the twin. `coop`: the three-player replays of `tests/coop`, the same way. `poke`: one bit of the twin's DS is turned (`V2_TWIN_POKE`) and the run must end naming it. | ~8 min | After changes to what a frame reads or stores outside the state and the engine, to the host's functions, to the sound bridge |
 | `smoke.sh` | Quick sanity (empty input, 200 frames) | ~1 sec | Every commit |
 | `scenarios.sh` | Iterate all `replays/*.inp`, pass/fail each | ~10 sec × N replays | Every PR |
-| `judge_alive.sh` | The canon judge still judges. (1) How much it compared: the `JUDGE-COUNTS` line — a number per sensor, 32 of them: the functions of `src/sdl/verify/`, called at the engine's watch points (`src/sdl/engine/watch.h`) — of two clean runs (the title chain, a level played by hand) against `tests/judge_counts.txt`; a sensor that a change of the code detached lowers its number while every replay stays green. (2) Whether a difference found still ends a run: one bit planted in the mirror's DS (`V2_JUDGE_FAULT=<frame>:<hex address>`) must end the run with the divergence exit through the sensor that watches the byte — the phase snapshots, the opcode trace's DS hash (also at frame 3000 of the played level), the sound slots, the page-role invariant, and, planted right after the mirror's sub_15546 (`@15546`), the collision words' compare and the whole-DS compare after the game loop; planted in the strip bytes of a sprite about to be painted (`@strips`), the sprite stream compare. `JUDGE_ALIVE=update` retakes the counts (the reference archive only) | ~1.5 min | After changes to the verification layer or to the places that call it (CI, with the replays) |
+| `test_chunk_fatal.py` | The fatal exits a damaged archive leads to (`VIKINGS_TEST_EXE=./vikings_headless python3 tests/test_chunk_fatal.py`, or the game): a chunk that does not fit its buffer ends the start with the original's text; an entry behind the file's end is no read error to DOS; a timbre bank without the timbre the first music asks for ends in `sub_10DBA` — in test mode both programs have to come there, and their worlds are compared | ~5 s | After changes to the archive's reader or to the ways out (CI, with the replays) |
+| `judge_alive.sh` | The canon judge still judges. (1) How much it compared: the `JUDGE-COUNTS` line — a number per sensor (`src/sdl/verify/judge.h`) — of two clean runs (the title chain, a level played by hand) against `tests/judge_counts.txt`; a sensor that a change of the code detached lowers its number while every replay stays green. (2) Whether a difference found still ends a run: one bit planted in the mirror's world (`V2_JUDGE_FAULT=<frame>:<hex address>`: the DS; `@block0`..`@block9` a block, `@dac`, `@vga`; `@15546`, `@strips`, `@anim` at a place of its own) must end the run with the divergence exit through the sensor named — the worlds compared whole for every kind of byte, and, with that one muted (`V2_JUDGE_MUTE`), each sensor behind it. `JUDGE_ALIVE=update` retakes the counts (the reference archive only) | ~1.5 min | After changes to the verification layer or to the places that call it (CI, with the replays) |
 | `ailnat_selftest.sh` | The game's sound engine — the C port of the DOS driver — against the driver's own code in the interpreter, function by function: `V2_AILNAT_SELFTEST=1` on the canon binary sweeps every ported function with randomized inputs through both on an identical data image (registers, OPL writes, the whole image); the number of cases is held (3168). The sweeps are the test build's alone (`v2_ail_native_selftest.inc`) | ~5 sec | After changes to `v2_ail_native.cpp` |
 | `fuzz_harness.sh [N=100]` | N random-seed sessions | ~30 sec × N | Nightly |
 | `fuzz_coverage.py [iter=10000]` | Coverage-guided mutation, B5-driven | Hours | Weekly |
@@ -225,13 +240,16 @@ diverge_f1_A2-render/
 Plus parent dump dir has `run.log` (full stderr/stdout).
 
 **Sources** (verify mechanism that triggered):
-- `PSNAP` — DS state divergence at phase boundary
-- `A2-render` — pixel difference in render output
-- `gameloop` — full DS compare after game loop
-- `audit` — SFX event sequence mismatch
+- `world` — the worlds differ; the detail names the place, the first address and
+  its two values
+- `place` — the original and the engine have come to different places
+- `trace`, `coll-trace` — an instruction of a script machine
+- `anim-cmd`, `anim-count` — an animation command, their number
+- `sfx` — an effect started by one of the two
 - `audio-sym` — DS slot table asymmetry
-- `trace` — per-opcode trace mismatch
-- `trace-len` — opcode count mismatch
+- `sprite-stream` — the bytes a sprite is painted from
+- `ail-call-parity`, `opl-stream` — the sound driver
+- `gs-invariant` — an invariant of the engine's own state
 - `SEGFAULT` — process crash (best-effort dump)
 
 **Inspect PPM** (any image viewer):
@@ -353,10 +371,10 @@ head -20 /tmp/triage/diverge_*/ds_diff.txt
 # Iterate until minimal reproducer
 
 # 6. Classify:
-#   - PSNAP divergence → look at addr → known bug class? (#114 page-flip, #156 selector, etc.)
-#   - A2-render → render bug → check ladder/dialog/HUD area
-#   - audit → SFX timing
-#   - trace → per-opcode → exact opcode at index N
+#   - trace / coll-trace → the exact instruction (object, opcode, pc)
+#   - world → the place before it was clean: what ran between the two places wrote the word
+#   - place → a branch one of the two took and the other did not; the log line V2-PARTED names both
+#   - sfx → an effect only one of them starts
 
 # 7. Fix root cause OR document expected divergence with --skip pattern
 ```

@@ -1,29 +1,26 @@
 #!/bin/bash
 # tests/judge_alive.sh — the canon judge still judges.
 #
-# The test build compares the mirror with the original through some thirty sensors (src/sdl/verify/, and the compares
-# still inline in the engine's phases). A sensor that a change of the code detached — its call lost, its gate never
-# open, its trace empty — makes no noise: the run ends clean because nothing looked. This test asks the judge two
-# things.
+# The test build runs the game twice, as the original's translation and as the engine, and compares the two wherever they
+# meet (src/sdl/verify/): their worlds whole, the script machines' instructions one by one, the effects, the picture. A
+# sensor that a change of the code detached — its call lost, its gate never open, its trace empty — makes no noise: the
+# run ends clean because nothing looked. This test asks the judge two things.
 #
 #   1. How much it compared: the JUDGE-COUNTS line (verify/judge.cpp) of two clean runs — the title chain and a level
-#      played by hand — against the counts held in tests/judge_counts.txt. The lockstep is deterministic: on the
-#      reference DATA.DAT every number must be the held one (a compare lost in one phase of twelve is one twelfth
-#      less of one number). On another archive (the SETUP audio words move the whole timeline) every sensor that has
-#      a count there must have one.
-#   2. Whether a difference found still ends a run: V2_JUDGE_FAULT flips one bit of the mirror's memory — of its DS
-#      at a frame's begin or right after the mirror's sub_15546 in the post-VM chain, or of the strip bytes a sprite
-#      is about to be painted from — and the run must end with the divergence exit (1) through the sensor that
-#      watches that byte there: the phase snapshots (a watched word), the opcode trace's DS hash (any other byte,
-#      also far past the first frames of a played level), the sound slot compare, the page-role invariant; after
-#      sub_15546 the collision words' compare (an object's collision bits) and the whole-DS compare after the game
-#      loop (any other byte), both at frame 3000 of the played level; the sprite stream compare at the played
-#      level's 40000th sprite.
+#      played by hand — against the counts held in tests/judge_counts.txt. The two programs run in step: on the
+#      reference DATA.DAT every number must be the held one (a compare lost at one place of a frame's twenty is a
+#      twentieth less of one number). On another archive (the SETUP audio words move the whole timeline) every sensor
+#      that has a count there must have one.
+#   2. Whether a difference found still ends a run, whichever sensor finds it: V2_JUDGE_FAULT flips one bit of the
+#      mirror's world, and the run must end with the divergence exit (1) through the sensor named. The worlds compared
+#      whole see every such bit first — in the DS, in each of the ten blocks, in the DAC and the VGA —, so the sensors
+#      behind them are asked with that one muted (V2_JUDGE_MUTE): what it would have said is passed by, and the
+#      difference lives on until the next one meets it.
 #
 #   bash tests/judge_alive.sh                       needs ./vikings_headless (TEST=1 HEADLESS=1 RELEASE=1 make) and DATA.DAT
 #   JUDGE_ALIVE=update bash tests/judge_alive.sh    rewrites tests/judge_counts.txt from this run (the reference archive only)
 #
-# The ten runs go in parallel (JOBS=k limits them).
+# The runs go in parallel (JOBS=k limits them).
 
 cd "$(dirname "$0")/.."
 
@@ -49,25 +46,38 @@ if [ "$JUDGE_ALIVE" = update ] && [ "$archive" != exact ]; then
 fi
 [ "$archive" = exact ] || echo "DATA.DAT is not the reference archive ($archive): the counts are checked for presence, not number by number."
 
-# name | replay | frames (0 = the replay's own budget) | V2_JUDGE_FAULT | the sensor that must end the run
+# name | replay | frames (0 = the replay's own budget) | V2_JUDGE_FAULT | V2_JUDGE_MUTE | the sensor that must end the run
 RUNS="
-title        | empty  | 200 |           |
-level1       | level1 | 0   |           |
-fault_psnap  | empty  | 200 | 100:0044  | PSNAP
-fault_trace  | empty  | 200 | 100:0100  | trace
-fault_audio  | empty  | 200 | 100:990E  | audio-sym
-fault_pages  | empty  | 200 | 100:92F7  | gs-invariant
-fault_deep   | level1 | 0   | 3000:0100 | trace
-fault_coll   | level1 | 0   | 3000:13FB@15546 | collision
-fault_loop   | level1 | 0   | 3000:0100@15546 | gameloop
-fault_sprite | level1 | 0   | 40000:0000@strips | sprite-stream
+title        | empty  | 200  |                   |  |
+level1       | level1 | 0    |                   |  |
+ds           | empty  | 200  | 100:0044          |  | world
+ds_deep      | level1 | 3100 | 3000:0100         |  | world
+ds_step      | level1 | 3100 | 3000:13FB@15546   |  | world
+tilegfx      | empty  | 200  | 100:01000@block0  |  | world
+masks        | empty  | 200  | 100:01000@block1  |  | world
+tiledata     | empty  | 200  | 100:01000@block2  |  | world
+tilemap      | empty  | 200  | 100:01000@block3  |  | world
+rendermap    | empty  | 200  | 100:0A000@block4  |  | world
+sprites      | empty  | 200  | 100:06FFF@block5  |  | world
+sound        | empty  | 200  | 100:0E46F@block6  |  | world
+chunks       | empty  | 200  | 100:2AB9F@block7  |  | world
+animdata     | empty  | 200  | 100:0BFFF@block8  |  | world
+timbres      | empty  | 200  | 100:00001@block9  |  | world
+dac          | empty  | 200  | 100:002FD@dac     |  | world
+pages        | empty  | 200  | 100:92F7          |  | gs-invariant
+way          | empty  | 200  | 100:0334          | world,trace | place
+trace        | level1 | 3100 | 3000:0100         | world | trace
+coll         | level1 | 1100 | 900:1C7E          | world,trace | coll-trace
+anim         | level1 | 3100 | 500:0100@anim     | world | anim-cmd
+seam         | empty  | 200  | 100:0BFFF@block8  | world | far-seam
+strips       | level1 | 0    | 40000:0000@strips |  | sprite-stream
 "
 
 run_one() {
-    IFS='|' read -r name replay frames fault sensor <<< "$1"
-    name=$(echo $name); replay=$(echo $replay); frames=$(echo $frames); fault=$(echo $fault)
+    IFS='|' read -r name replay frames fault mute sensor <<< "$1"
+    name=$(echo $name); replay=$(echo $replay); frames=$(echo $frames); fault=$(echo $fault); mute=$(echo $mute)
     [ "$frames" != 0 ] || frames=$(cat "tests/replays/$replay.frames")
-    V2_JUDGE_FAULT=$fault timeout -k 5 900 ./vikings_headless --replay-input="tests/replays/$replay.inp" \
+    V2_JUDGE_FAULT=$fault V2_JUDGE_MUTE=$mute timeout -k 5 900 ./vikings_headless --replay-input="tests/replays/$replay.inp" \
         --max-frames="$frames" --dump-dir="$WORK/$name.dump" > "$WORK/$name.log" 2>&1
     echo $? > "$WORK/$name.rc"
 }
@@ -155,7 +165,7 @@ else
     counts title && check title || fail=1
     counts level1 && check level1 || fail=1
 fi
-while IFS='|' read -r name replay frames where sensor; do
+while IFS='|' read -r name replay frames where mute sensor; do
     name=$(echo $name); where=$(echo $where); sensor=$(echo $sensor)
     [ -n "$where" ] || continue
     fault "$name" "$where" "$sensor" || fail=1

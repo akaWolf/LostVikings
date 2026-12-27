@@ -95,30 +95,20 @@ struct Engine {
     // dispatcher itself never writes di, so each object's entry di is the
     // previous object's exit di / the priority-loop counter at sub_14207.
     uint16_t vm_di_track = 0;
-    uint16_t pre_vm_transition = 0;       // ds:0x32F before pre-VM phase modifies it (test mode's watch reads it)
-    int tile_dirty_calls = 0;             // the calls of sub_13fc2's mirror so far (the verification prints it)
     // --- the palette (engine/palette.cpp) ---
     uint8_t pal_tick_acc = 0;             // the console palette-tick accumulator (LVX_PALTICK3; v2_pal_ui_cycle_101be has the model). Reset on level load.
     // --- the frame loop (engine/loop.cpp, engine/video.cpp) ---
     bool frame_active = false;            // true between frame_begin and frame_end, false when JMP sub_11080 skips rest
-    bool cmd_answer_due = false;          // test mode: a command of a dialogue has run, and the flags wait for the read of the input behind it (loop.cpp)
-    bool frame_waited = false;            // test mode: the original's sub_10138 has answered this frame's flags with its wait, whose turns came as phases (loop.cpp)
-    bool in_115d2_transition_render = false;   // transition-path flag (see note at v2_game_loop_post_vm)
-    // Set true ONLY while inside v2_phase_post_vm (NOT when game_loop_post_vm is called
-    // from sub_11080 transition path — a level's load, the game's entry included). Used to gate
-    // check_hash so it doesn't compare against stale snapshot during level init.
-    bool in_phase_post_vm = false;
     // The question whether to give up, while it stands on the screen (loop.cpp, v2_prompt_*): what its parts hand on.
     struct Prompt {
         V2Prompt which = V2Prompt::Esc;
         bool shaded = false;              // the picture was shaded for it (sub_1450B): sub_14590 takes the shade back behind it
         uint16_t answer = 1;              // sub_105CB's ax: 0 — yes
     } prompt;
-    // The game-frame counter: bumped at the FRAME_BEGIN barrier — the one sync point the original and the mirror
-    // cross together — and once per iteration of a blocking loop (v2_blocking_loop_tick). The replays' frame
-    // coordinate. (engine/loop.h: v2_frame_step, and the copy of it the other threads read.)
+    // The game-frame counter: bumped at a frame's top and once per iteration of a blocking loop
+    // (v2_blocking_loop_tick). The replays' frame coordinate. (engine/loop.h: v2_frame_step, and the copy of it the
+    // other threads read.)
     int game_frame = 0;
-    int post_vm_iter = 0;                 // its pair for the diagnostics: bumped at the post-VM phase's entry
     int render_frame = 0;                 // the deterministic render-frame index: one per game frame, not inflated by the blocking loops
     int pageflip_count = 0;               // the page flips so far (sub_16775's mirror)
     // The page lists (v2_render_funcs.h): what the type handler just painted — nothing (a window gate

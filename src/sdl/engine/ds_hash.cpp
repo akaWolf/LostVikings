@@ -70,8 +70,7 @@ bool v2_ds_verify_skip(uint32_t i) { return v2_ds_hash_skip(i); }
 // Skips ONLY ranges where orig has real DOS/AIL/VGA state that v2 cannot replicate
 // (because it stubs those subsystems). Segment-pointer tables now match via
 // DosMemAlloc replay (v2_record_alloc), so they are NOT skipped.
-// v2_ds_hash_skip & v2_ds_skip_ranges stand at the top of this file; v2_vm_verify_after_init
-// (verify/ds_verify.cpp) walks the table too, through engine/ds_hash.h.
+// v2_ds_hash_skip & v2_ds_skip_ranges stand at the top of this file.
 
 uint32_t v2_ds_hash(const uint8_t* ds) {
     v2_ds_skip_ensure();

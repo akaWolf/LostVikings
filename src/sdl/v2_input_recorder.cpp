@@ -361,7 +361,7 @@ void apply_bits_event(uint16_t bits, bool down, int player, const char* via) {
 // Deterministic replay injection. The render-thread poll loop applied
 // KD/KU replay events to sdl_spec_state/input_keys ASYNCHRONOUSLY to the
 // game thread's frame_begin snapshot — under load an event tagged frame N
-// landed in frame N+-1 (PSNAP flakes on [34]/[3C6] scratch words). In
+// landed in frame N+-1. In
 // REPLAY mode the game thread now drains due events itself, right before
 // every sdl_spec_snapshot_take(), applying them synchronously; the poll
 // wrapper no longer hands KD/KU to the render loops (see below).
@@ -677,7 +677,7 @@ int v2_input_poll_event(SDL_Event* e) {
         // KD/KU replay events are now applied ON THE GAME THREAD via
         // v2_replay_drain_to_state() (called from sdl_spec_snapshot_take),
         // synchronously with the frame snapshot — never handed to the
-        // render-thread loops (the async apply was the PSNAP flake source).
+        // render-thread loops.
         bool keyboard_locked = g_strict_replay ||
                                (g_replay_pos < g_replay_queue.size());
         if (keyboard_locked) {

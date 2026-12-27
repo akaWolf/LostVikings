@@ -20,6 +20,7 @@
 #include "../engine/words.h"
 #ifndef V2_ONLY
 #include "../verify/render_compare.h"   // the dirty-lag counters of the pixel compare (test mode)
+#include "../verify/judge.h"             // v2_judge_muted
 #endif
 #include "../v2_render_funcs.h"
 #include "app/leave.h"
@@ -136,6 +137,13 @@ void headless_write_diff_ppm(const char* path,
 }
 
 void headless_dump_divergence(const char* source, int frame, const char* detail) {
+#ifndef V2_ONLY
+    if (v2_judge_muted(source)) {            // V2_JUDGE_MUTE (tests/judge_alive.sh)
+        static int said = 0;
+        if (said++ < 5) fprintf(stderr, "JUDGE-MUTED [%s @ f%d]: %s\n", source, frame, detail ? detail : "");
+        return;
+    }
+#endif
     // Idempotent — first call wins.
     bool expected = false;
     if (!g_already_dumped.compare_exchange_strong(expected, true)) {
@@ -225,8 +233,8 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
                                 320, 176, myDrawInfo->drawPalette);
     }
 
-    // Dump final atexit reports (audit, opcode coverage, PSNAP summary — the listeners of
-    // v2_watch_final_reports — and the render diff summary) before _exit bypasses atexit handlers.
+    // Dump final atexit reports (the listeners of v2_watch_final_reports and the render diff summary) before
+    // _exit bypasses atexit handlers.
     v2_watch_final_reports();
     headless_dump_render_diff_summary();
 

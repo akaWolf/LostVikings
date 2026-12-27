@@ -185,7 +185,7 @@ using SilentOpl = V2SilentOpl;   // (v2_ail.h: the latches and the timer status)
 // audible path is the sink) — a SHARED latch would let one world's index
 // write leak into the other's data write. Indexed by the interp cursor.
 static SilentOpl g_silent[2];
-// Verify channels, reset+compared at the FRAME_BEGIN barrier:
+// Verify channels, reset+compared at a frame's top, where both programs stand:
 //  - OPL stream hash/count per world: FNV over every (port,val) the driver
 //    would have sent to the chip. Catches timing-sensitive register traffic
 //    whose DS footprint cancels out.
@@ -1010,8 +1010,9 @@ uint16_t v2_ail_pit_cb_value(void) { return v2_ail_pit_callback(); }   // UX sta
 // ---------------------------------------------------------------------------
 // timer tick — the seg002 INT8 slot calls the blob's fn67 handler. Ticks BOTH
 // live instances back-to-back under one lock: both worlds see the identical
-// tick count between any pair of mirrored chain calls (frame-barrier pacing
-// in test mode), which keeps their driver state byte-equal.
+// tick count between any pair of mirrored chain calls (in test mode the
+// original stands while the port's clock steps: engine/watch.h,
+// v2_watch_clock), which keeps their driver state byte-equal.
 // Callers: the game thread's v2_nopl_pump in the frame mode; the audio thread
 // (nopl_ticks_on_clock, under the driver lock already) in the game build's
 // real-time mode — the trace statics below belong to whichever of the two
@@ -1079,10 +1080,10 @@ void v2_ail_pump(GameState& g) {
 }
 
 // ---------------------------------------------------------------------------
-// FRAME_BEGIN barrier verify: AIL call parity + OPL stream parity.
-// Called from v2_phase_frame_begin (v2 thread; the orig thread is parked on
-// the signal, so both worlds' counters are quiescent). Any mismatch is a
-// divergence: same fatality path as the DS verify in headless.
+// The check at a frame's top: AIL call parity + OPL stream parity.
+// Called from v2_phase_frame_begin (the original stands at the frame's top, so
+// both worlds' counters are quiescent). Any mismatch is a divergence: the same
+// end of the run as a difference of the worlds in headless.
 // ---------------------------------------------------------------------------
 void v2_ail_parity_verify(int frame) {
 #ifdef V2_ONLY

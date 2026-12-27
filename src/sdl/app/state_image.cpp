@@ -285,7 +285,6 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     // Post-load fixups: world bookkeeping that lives outside the DS.
     g_engine.world_loaded = true;
     g_engine.current_level = g_game.level();
-    v2_input_snapshot = 0;
     g_last_sub12352_new_keydowns = 0;
     v2_nopl_regs_replay();                 // the audible chip takes the image's register file
     v2_ail_interp_unlock();
@@ -387,7 +386,6 @@ bool v2_rw_restore(GameState& g) {
     v2_ail_interp_unlock();
     g.eng.world_loaded = true;
     g.eng.current_level = g.level();
-    v2_input_snapshot = 0;
     g_last_sub12352_new_keydowns = 0;
     restored_world(true);                         // the level's parallax layer, the engine's own words (the ring's slots all carry them)
     g.eng.world_gen++;                               // the presenter's history does not run backwards (the engine's world_gen)

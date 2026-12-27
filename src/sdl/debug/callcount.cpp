@@ -1,6 +1,6 @@
 // callcount.cpp — the M1 call-parity channel's counters (v2_callcount.h): how many times each counted procedure of
-// the original and each of its mirrors was entered. Test mode compares the two vectors at the phase snapshots
-// (verify/psnap.cpp); every build can stream the hits (V2_CC_TRACE) — a game run's stream of the mirrors' hits is
+// the original and each of its mirrors was entered. Test mode compares the two vectors wherever the two programs meet
+// (verify/world.cpp); every build can stream the hits (V2_CC_TRACE) — a game run's stream of the mirrors' hits is
 // compared with a test-mode run's (tests/m2_golden_compare.py).
 #include <cstdint>
 #include <cstdio>
@@ -14,6 +14,14 @@
 
 uint32_t v2_cc_orig[CC_COUNT] = {0};
 uint32_t v2_cc_v2[CC_COUNT]   = {0};
+const char* v2_cc_name(int id) {
+    static const char* const NAMES[CC_COUNT] = {
+        "10130", "16775", "1183d", "118ad", "120d1", "11f47", "11f93", "121b9",
+        "121f6", "1de05", "1dd9c", "1c8f1", "1cd7d", "165aa", "16661", "108c8",
+        "1450b", "14590", "1265b", "11569", "13809", "12ce4", "1406d",
+    };
+    return id >= 0 && id < CC_COUNT ? NAMES[id] : "?";
+}
 namespace {
 // V2_CC_TRACE=<id>: per-hit stream for one counter (legacy format "O %u fN").
 // V2_CC_TRACE=all: per-hit stream for EVERY counter ("O<id> %u fN") — the M2

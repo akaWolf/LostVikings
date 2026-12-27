@@ -228,9 +228,7 @@ $(OBJDIR)/src/sdl/third_party/hqx/%.o: CFLAGS += -O2
 # services around them (app/), the engine's side of co-op (net/), the
 # verification layer of test mode (verify/ — test builds only) and the debug
 # probes (debug/) — one unit, v2_vm.cpp, before it was split. The order of the
-# objects is the order of their static initialisers: in a test build
-# verify/sfx_audit.cpp registers the exit reports before the objects of sound,
-# startup and loop register their destructors, as the single unit did.
+# objects is the order of their static initialisers:
 # engine/engine.cpp — the engine's parts — stands first of them all: the pages'
 # lists are made before every other object of the engine and outlive them,
 # as they did as objects of the render module (v2_render_funcs.cpp, which
@@ -238,10 +236,11 @@ $(OBJDIR)/src/sdl/third_party/hqx/%.o: CFLAGS += -O2
 # Test mode's verification layer (verify/) is built into TEST=1 builds only: the game has no original to compare
 # with, and what the engine reports at its watch points (engine/watch.h) has no listener of that kind there.
 ifdef TEST
-VERIFY_FIRST := src/sdl/verify/sfx_audit.cpp
 VERIFY_SRCS := \
+  src/sdl/verify/sfx_audit.cpp \
+  src/sdl/verify/meet.cpp \
+  src/sdl/verify/world.cpp \
   src/sdl/verify/ds_verify.cpp \
-  src/sdl/verify/psnap.cpp \
   src/sdl/verify/render_compare.cpp \
   src/sdl/verify/vm_trace.cpp \
   src/sdl/verify/judge.cpp \
@@ -249,7 +248,6 @@ VERIFY_SRCS := \
 endif
 ENGINE_SRCS := \
   src/sdl/engine/engine.cpp \
-  $(VERIFY_FIRST) \
   src/sdl/engine/memory.cpp \
   src/sdl/engine/host.cpp \
   src/sdl/engine/resources.cpp \

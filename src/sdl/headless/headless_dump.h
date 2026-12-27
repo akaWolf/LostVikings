@@ -3,7 +3,7 @@
 #include <SDL2/SDL.h>
 
 // HEADLESS divergence dump infrastructure.
-// On first divergence detected by any verify mechanism (PSNAP, trace_compare,
+// On first divergence detected by any verify mechanism (the worlds compared whole, the traces,
 // A2 render, audio audit, etc.), dumps both render buffers as PPM images +
 // DS state binaries + diff text, then exits with code 1.
 //
@@ -15,7 +15,7 @@
 void headless_dump_init(const char* dump_dir);
 
 // Primary divergence hook. Called from verify mechanisms.
-// source: short tag like "PSNAP", "trace", "A2", "audit", "gameloop"
+// source: the sensor's tag: "world", "place", "trace", "coll-trace", "sfx" ...
 // frame: the engine's game_frame at detection
 // detail: human-readable extra (e.g., "0x14E5 orig=1234 v2=5678")
 // Triggers: PPM dumps + DS binary dumps + context.txt + exit(1).

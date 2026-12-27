@@ -180,7 +180,7 @@ class TreeTest(unittest.TestCase):
     def test_the_headers_are_seen(self):
         # the scan found the declarations at all (an empty table would make the tree trivially clean)
         names = dc.header_names()
-        for name in ('v2_signal_phase', 'v2_frame_seen', 'v2_draw_tiles', 'v2_ail_boot', 'myDrawInfo', 'v2_fntest_call_sub_14207'):
+        for name in ('v2_orig_at', 'v2_frame_seen', 'v2_draw_tiles', 'v2_ail_boot', 'myDrawInfo', 'v2_fntest_call_sub_14207'):
             self.assertIn(name, names)
         self.assertEqual(names['v2_frame_seen'], {'src/sdl/engine/loop.h'})
 

@@ -20,7 +20,6 @@
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_render_funcs.h"   // v2_m2c_base, v2_current_ds_val
-#include "verify/watch.h"      // v2_verify_orig_frame: the original's frame of the post-VM records (0 in the game)
 
 // The frame's begin at its entry.
 void v2_probe_hw_wp_channel(void) {
@@ -172,24 +171,9 @@ void v2_probe_wait_begin(GameState& g) {
 void v2_probe_transition_entry(GameState& g, uint16_t buttons) {
     { static int _vt = 0;
       if (++_vt <= 10)
-        v2_log(Log::Probe, "V2-TRANS-ENTRY[%d]: pre=%d post=%d rec=%d buttons=%04X cur_lv=%04X next_lv=%04X\n",
-            _vt, g.eng.game_frame, g.eng.post_vm_iter, v2_verify_orig_frame(), buttons,
+        v2_log(Log::Probe, "V2-TRANS-ENTRY[%d]: frame=%d buttons=%04X cur_lv=%04X next_lv=%04X\n",
+            _vt, g.eng.game_frame, buttons,
             g.level(), g.level_load());
-    }
-}
-
-// The post-VM phase at its entry, after the phase snapshot's compare.
-void v2_probe_cmdq_post_vm(void) {
-    // Forensics (V2_CMDQ_LOG=1): post-VM cmd-queue pointers of BOTH worlds.
-    {
-        static const bool _cq = dbg::is_set("V2_CMDQ_LOG");
-        if (_cq && v2_m2c_base && v2_current_ds_val) {
-            uint8_t* rds = v2_m2c_base + ((uint32_t)v2_current_ds_val << 4);
-            v2_log(Log::Probe, "CMDQ-POSTVM[f%d]: orig wr=%04X rd=%04X | v2 wr=%04X rd=%04X\n",
-                    g_engine.game_frame,
-                    v2gs(rds).cmd_write(), v2gs(rds).cmd_read(),
-                    g_game.cmd_write(), g_game.cmd_read());
-        }
     }
 }
 

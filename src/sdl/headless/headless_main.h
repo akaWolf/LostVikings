@@ -9,5 +9,5 @@ void headless_init(int argc, char* argv[]);
 extern const char* g_headless_dump_dir;   // --dump-dir=<path>: where a divergence dump goes
 extern int g_headless_max_frames;         // --max-frames=<N>
 // Called at the frame boundaries of the game loop: at the frame limit it prints the final reports (the SFX audit,
-// the opcode coverage, the PSNAP and render-diff summaries), writes the golden dump and exits the process.
+// the opcode coverage, the judge's counts, the render-diff summary), writes the golden dump and exits the process.
 int headless_check_exit(void);

@@ -13,8 +13,8 @@
 // Disabled (no env) = one bool check per hook, zero copies.
 //
 // Threading: hooks run on the game thread only. In default/HEADLESS the v2
-// mirror thread is idle while orig executes between barriers (lock-step
-// v2_signal_phase), so running v2 code here does not race the live mirror.
+// mirror's thread stands still while the original runs (verify/meet.h), so
+// running v2 code here does not race the live mirror.
 // The test uses its own scratch shadow and never touches v2_vm_shadow_ds.
 //
 // Re-entrancy: one in-flight slot per function. Registered functions must not

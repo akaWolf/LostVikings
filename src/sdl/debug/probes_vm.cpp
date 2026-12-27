@@ -19,13 +19,12 @@
 #include "v2_gamestate.h"
 #include "v2_obj_view.h"
 #include "v2_render_funcs.h"   // v2_m2c_base
-#include "verify/watch.h"      // v2_verify_orig_frame: the original's frame of the post-VM records (0 in the game)
 
 // Op 0F (sub_1431c) at its entry, before [334] gets bit 0.
 void v2_probe_op_0f(V2VM& vm) {
     { static int _vc = 0; if (++_vc <= 10)
-        v2_log(Log::Probe, "V2-op_0F[%d]: pre=%d post=%d rec=%d obj=%d pc=%04X 334before=%04X\n",
-            _vc, vm.g.eng.game_frame, vm.g.eng.post_vm_iter, v2_verify_orig_frame(),
+        v2_log(Log::Probe, "V2-op_0F[%d]: frame=%d obj=%d pc=%04X 334before=%04X\n",
+            _vc, vm.g.eng.game_frame,
             vm.obj, vm.pc, vm.g.frame_flags()); }
 }
 

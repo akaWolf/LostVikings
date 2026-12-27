@@ -316,7 +316,7 @@ void v2_audio_tick_108c8(GameState& g) {
     v2_cc_v2_hit(15);   // M1 call-parity CC_108C8
     uint16_t ax = g.music_mute() & g.sfx_mute();  // word_287E2 & word_287E4
     if (ax & 0x8000) return;                                              // TEST ax, 8000h; JNZ ret
-    V2_WRITE_91A4_SHAD(g, v2_host_key(g, DS_KEY_ALT), "v2:sub_108c8");
+    g.key_alt_b(v2_host_key(g, DS_KEY_ALT));
     g.spec_key_s_b(v2_host_key(g, 0x918B));  // SDL S — exact orig INT9
     if (g.key_alt_b() != 1) return;        // CMP byte_31684, 1; JNZ ret
     if (g.spec_key_s_b() == 1) {              // CMP byte_3166B, 1; JNZ skip

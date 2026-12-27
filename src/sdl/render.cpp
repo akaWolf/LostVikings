@@ -66,9 +66,6 @@ static int     v2_a2_page_snap_valid = 0;
 // computed sub-frame-3 CRTC start + x pan). myDrawInfo->myOffset must NOT be
 // used here: it is the retrace-latch published by sub_1797b (render callback)
 // and stably carries the SUB-2 value — the measured +1-row panorama skew.
-uint8_t* v2_a2_softwp_ptr = nullptr;   // soft watch byte (writer hunt)
-uint8_t* v2_a2_softwp_fs_ptr = nullptr; // soft watch on the REAL FS cell word
-uint16_t v2_a2_softwp_fs_moff = 0;      // its map offset (shadow drift compare)
 void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixel_pan) {
     if (!myDrawInfo) return;
     // Traced-object band probe: checksum the object's 32-row band
@@ -91,56 +88,6 @@ void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixe
                     }
                 }
                 v2_objtrace("o:pg", (int16_t)sums[0], (int16_t)sums[1], (int16_t)sums[2], oy);
-                // Writer hunt: soft watch on one letter pixel byte of the pg34
-                // page — v2_record_orig_phase_snap polls it at every phase
-                // point and reports the phase whose window changed the byte
-                // (env V2_A2_WP=1; perf HW breakpoints are not permitted here).
-                static int wp_armed = -1;
-                if (wp_armed == -1) wp_armed = dbg::is_set("V2_A2_WP") ? 0 : 2;
-                // Direct map-word watch (env V2_A2_WP_MOFF): rearm every
-                // snapshot so scene/segment changes keep the pointer fresh.
-                if (wp_armed != 2) {
-                    if (const char* e2 = dbg::var("V2_A2_WP_MOFF")) {
-                        // v2_a2_softwp_fs_ptr: file-scope definition above
-                        uint16_t fsseg2 = v2gs(dsb).seg_fs();
-                        uint16_t moff2 = (uint16_t)strtol(e2, 0, 0);
-                        if (fsseg2 && v2_m2c_base) {
-                            v2_a2_softwp_fs_ptr = v2_m2c_base + (uint32_t)fsseg2 * 16 + moff2;
-                            v2_a2_softwp_fs_moff = moff2;
-                        }
-                    }
-                }
-                uint16_t ofl = ld16u(dsb + (uint16_t)(tdi + OBJ_SPRITE_FLAGS));
-                if (wp_armed == 0 && (ofl & SPRF_ACTIVE) && oy > 0) {
-                    int16_t ox = ld16s(dsb + (uint16_t)(tdi + OBJ_SPRITE_X));
-                    int y = oy + 8, x = ox + 8;
-                    uint16_t yh = ld16u(dsb + (uint16_t)(LUT_PAGE_ROW + 0x34 + (uint16_t)((y >> 3) * 2)));
-                    uint32_t base = ((uint32_t)yh + (uint32_t)(y & 7) * 0x56u + 8u) * 4u + (uint32_t)x;
-                    if (base < sizeof(myDrawInfo->drawBuffer)) {
-                        // v2_a2_softwp_ptr: file-scope definition above
-                        v2_a2_softwp_ptr = myDrawInfo->drawBuffer + base;
-                        v2_log(Log::Probe, "A2WP-ARM(soft): base=0x%X x=%d y=%d\n", base, x, y);
-                        wp_armed = 1;
-                    }
-                    // Also arm a soft watch on the REAL FS render-map word of
-                    // the letter cell — real-vs-shadow bit dynamics comparison.
-                    {
-                        // v2_a2_softwp_fs_ptr: file-scope definition above
-                        uint16_t fsseg = v2gs(dsb).seg_fs();
-                        uint16_t row = (uint16_t)(y >> 3);
-                        uint16_t rb = ld16u(dsb + (uint16_t)(row * 2 - 0x7098));
-                        uint16_t moff = (uint16_t)((rb + (uint16_t)(x >> 3)) * 2u);
-                        // Direct override: env V2_A2_WP_MOFF=0xNNNN watches
-                        // that exact map word instead of the derived cell.
-                        if (const char* e = dbg::var("V2_A2_WP_MOFF"))
-                            moff = (uint16_t)strtol(e, 0, 0);
-                        if (fsseg && v2_m2c_base) {
-                            v2_a2_softwp_fs_ptr = v2_m2c_base + (uint32_t)fsseg * 16 + moff;
-                            v2_a2_softwp_fs_moff = moff;
-                            v2_log(Log::Probe, "A2WP-ARM(fs): moff=%04X\n", moff);
-                        }
-                    }
-                }
             }
         }
     }
@@ -273,10 +220,8 @@ std::atomic<uint16_t> sdl_input_press_edges{0};
 // INT9 letter channel per-frame snap. KEYDOWN stores the DOS scan
 // here (bit8 = valid, last press wins = DOS typematic ISR overwrites
 // word_2876C); the game thread drains it at frame begin so BOTH DS copies
-// (real + shadow) receive the char at the same logical point - the immediate
-// render-thread write raced the split VM order (v2 runs BEFORE orig: a char
-// landing between them leaked into ds:0x34 on the password screen, a crash
-// report). With this snap the {0x28C} verify skip is REMOVED (stricter).
+// (real + shadow) receive the char at the same logical point: a char stored by
+// the window's thread at any other moment lands between the two games' reads.
 std::atomic<uint16_t> sdl_int9_char_pending{0};
 
 // Single writer helper for the INT9 letter channel — used by BOTH
@@ -337,9 +282,9 @@ void sdl_int9_note_keydown(int sdl_scancode) {
 // sub_10138 viking-switch wait, sub_104A1 transition-text) where many
 // sub_12352 calls fire within a single main game frame without an
 // intervening FRAME_BEGIN. orig drains in seg000 sub_12352, stashes
-// the value here, and v2_read_input_12352_iter reads it (test mode) or drains
-// itself (V2_ONLY). Atomically updated by game thread; v2 thread reads after
-// INPUT_UPDATE signal-handler barrier.
+// the value here, and the engine's sub_12352 reads it (test mode: it runs when
+// the original's has run and stands at its next place, verify/meet.cpp) or
+// drains itself (the game build).
 uint16_t g_last_sub12352_new_keydowns = 0;
 
 // ENTER missed-press investigation: arm a trace on every KEYDOWN sym=13 so
@@ -843,33 +788,9 @@ void updateDraw()
 #else
 				   updateDraw();
 #endif
-			   // RESTORED from orig: render_callback (sub_1797b) DECs word_3287C from
-			   // render thread at ~60Hz. Without this, game thread sub_10130 sleeps
-			   // 16ms each call (3+ per frame) → severe slowdown.
-			   v2_dbg_render_callback_calls++;
-			   // ============================================================
-			   // Render thread no longer modifies DS. Previously called orig
-			   // render_callback (sub_1797b m2c) and v2_render_callback to
-			   // DEC word_3287c + dispatch palette at ~60Hz, imitating the
-			   // original VGA vsync interrupt. But that asynchronously mutated
-			   // shadow_ds[0xA39C] and shadow_ds[0x7EFE] outside v2 mirror's
-			   // own write paths, racing with game thread snapshots in
-			   // trace_compare → forced these bytes into v2_ds_hash_skip.
-			   //
-			   // New design (see seg000.cpp sub_10130 comment): each game
-			   // thread (orig m2c + v2 mirror) does its own DEC + palette
-			   // dispatch synchronously inside sub_10130, so per-thread writes
-			   // and DECs are 1:1 and snapshots match byte-for-byte. Render
-			   // thread is purely a presenter — it reads SDL framebuffer and
-			   // calls updateDraw, nothing else.
-			   // ============================================================
-			   // Increment render-tick counter + notify any waiter (v2 game thread
-			   // waits in v2_phase_post_vm until tick advances, ensuring
-			   // shadow[0x7EFE] palette flag is cleared before trace_compare).
-			   {
-			     v2_render_tick.fetch_add(1, std::memory_order_release);
-			     v2_render_tick_cv.notify_all();
-			   }
+			   // The render thread touches no DS (the retrace's interrupt is each
+			   // side's own, inside its sub_10130: see seg000.cpp there): it reads
+			   // the SDL framebuffer and calls updateDraw, nothing else.
 #ifndef HEADLESS
 			   // Frame counter in the orig-window title (every ~10 frames) —
 			   // matches the .inp frame column when recording replays.

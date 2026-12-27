@@ -11,7 +11,7 @@
 #                     — each with nothing on stderr;
 #   an unknown key, a bare word, a key without the value it takes, a key with a value it does not take:
 #                     exit 2, the complaint and the usage on stderr and nothing else, nothing on stdout.
-# A start of these kinds has run nothing: the test builds' exit reports (the PSNAP summary, the judge's counts)
+# A start of these kinds has run nothing: the test builds' exit reports (the coverage of the opcodes, the judge's counts)
 # are not part of what it prints.
 #
 #   bash tests/cli_check.sh

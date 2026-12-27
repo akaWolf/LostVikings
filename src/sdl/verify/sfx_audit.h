@@ -1,18 +1,17 @@
-// sfx_audit.h — what sfx_audit.cpp gives the other files: the SFX audit of test mode: every effect start of the
-// original against the mirror's.
+// sfx_audit.h — what sfx_audit.cpp gives the other files: every effect the original starts against every one the engine
+// starts, and the exit reports of a test-mode run.
 #pragma once
 #include <cstdint>
 
-// The SFX audit: an event into the audit ring (source 0 = the original, 1 = the mirror) and the final dump at exit.
+// An effect starts (source 0 — the original, from inside sub_177BB behind its mute gate; 1 — the engine, from inside its
+// replica): the sequence number and the object ds:42h names.
 void v2_audit_log_sfx(uint8_t source, uint16_t seq, uint16_t obj);
-void v2_audit_dump_final();
-// The exit reports of a test-mode run (the PSNAP summary with the judge's counts, the opcode coverage, the audit's
-// dump) are not written by this process: it only prints what it was asked for — --help, a listing, the complaint
-// about its command line — and has run nothing.
-void v2_exit_reports_off();
+// The two have met: what they have started since the last place must be the same effects, for the same objects, in the
+// same order. A difference ends a headless run.
+void v2_audit_compare();
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Between the engine's files
-// ---------------------------------------------------------------------------------------------------------------------
-void v2_audit_check_frame_end();
-void v2_audit_periodic();
+// The exit reports of a test-mode run — the effects, the opcode coverage, the judge's counts.
+void v2_exit_reports();
+// They are not written by this process: it only prints what it was asked for — --help, a listing, the complaint about its
+// command line — and has run nothing.
+void v2_exit_reports_off();

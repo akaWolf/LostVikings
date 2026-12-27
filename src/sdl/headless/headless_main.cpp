@@ -118,8 +118,7 @@ int headless_check_exit(void) {
     if (g_engine.game_frame >= g_headless_max_frames) {
         v2_log(Log::Main, "HEADLESS: max-frames=%d reached, exiting cleanly\n",
                 g_headless_max_frames);
-        // Final reports: SFX audit + opcode coverage + PSNAP summary (the listeners of
-        // v2_watch_final_reports: the audit and the summary are test mode's) +
+        // Final reports (the listeners of v2_watch_final_reports) +
         // render-diff summary (non-critical render divergences accumulated).
         v2_watch_final_reports();
         headless_dump_render_diff_summary();

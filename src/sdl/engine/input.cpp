@@ -22,7 +22,9 @@
 #include "v2_orig.h"
 #include "v2_render_funcs.h"
 
-uint16_t v2_input_snapshot = 0; // snapshot of input_keys taken by seg000 after orig sub_12352
+#ifndef V2_ONLY
+uint16_t v2_input_snapshot = 0;   // engine/input.h
+#endif
 
 // Render thread reads shadow word_288AC (intro mode flag) without locking —
 // brief read of single uint16_t is atomic on x86. Used by render thread KEYDOWN
@@ -33,7 +35,7 @@ uint16_t v2_shadow_word_288ac() {
 
 #ifndef V2_ONLY
 // Test mode's live keys (input.h). What the window's thread has said since the last read of the input, in its order; and
-// what the original's read has taken of it, for the mirror's read of the same phase.
+// what the original's read has taken of it, for the mirror's read behind it.
 namespace {
 struct Int9Key { uint16_t bits; bool down; };
 std::mutex g_int9_mutex;
@@ -64,16 +66,20 @@ void v2_int9_drop(void) {
     std::lock_guard<std::mutex> lk(g_int9_mutex);
     g_int9_said.clear();
 }
+static uint8_t g_letter_seen[0x100];
+static bool g_letter_looked = false;
+uint8_t v2_orig_key_now(uint16_t spec_off) {
+    g_letter_looked = true;
+    return g_letter_seen[spec_off & 0xFF] = sdl_spec_state_get(spec_off);
+}
+uint8_t v2_mirror_key_now(uint16_t spec_off) { return g_letter_looked ? g_letter_seen[spec_off & 0xFF] : sdl_spec_state_get(spec_off); }
 #endif
 
-// The keys sub_10350 asks for — F10, Alt, X, Q — go from the port's keyboard into the bytes its INT 9 handler would keep.
-// The game takes them in v2_quit_keys_10350; in test mode the original's sub_10350 takes its own and has the mirror's taken
-// right there, before it goes on: the question comes, as V2_PHASE_PW_ENTRY_F10, from inside the same call. Both read the
-// frame-frozen snapshot (sdl_spec_snap, a copy: sdl_spec_snapshot_take) — the same value on both sides, no race with a
-// KEYUP between the reads.
+// The keys sub_10350 asks for — F10, Alt, X, Q — go from the port's keyboard into the bytes its INT 9 handler would keep:
+// the frame's snapshot of them (sdl_spec_snap, a copy: sdl_spec_snapshot_take).
 void v2_quit_keys_taken(GameState& g) {
     g.key_f10_b(v2_host_key(g, DS_KEY_F10));
-    V2_WRITE_91A4_SHAD(g, v2_host_key(g, DS_KEY_ALT), "v2:sub_10350");
+    g.key_alt_b(v2_host_key(g, DS_KEY_ALT));
     g.key_x_b(v2_host_key(g, DS_KEY_X));
     g.key_q_b(v2_host_key(g, DS_KEY_Q));
 }
@@ -90,7 +96,7 @@ void v2_quit_keys_taken(GameState& g) {
 //
 // Called from:
 //   - seg000.cpp sub_12352 at eip 0x2363 (test mode orig executor)
-//   - engine/loop.cpp v2_phase_pre_vm input read (V2_ONLY mode)
+//   - v2_read_input_12352_iter below (the game)
 // Both reach the same read site at most once per frame, so the handler's state — the keys of the last read
 // and the sticky signal, `ik` — evolves consistently within a single binary: the game build's read hands in its
 // engine's (Engine::intro_keys), test mode's original the one below.
@@ -158,84 +164,63 @@ void v2_input_clear_12345(GameState& g) {
     g.input_edges(0);  // word_28898
 }
 
-// Helper: replicate orig sub_12352 input read into shadow DS.
-// orig sub_12352:
+// sub_12352: the read of the input.
 //   ax = 0
-//   if [86DA] != 0: call sub_12ef8 (replay), ax = [86DC]
-//   ax |= [86DE]                         // accumulated transitions
-//   ax |= input_keys / v2_input_snapshot // SDL keyboard state
+//   if [86DA] != 0: call sub_12ef8 (the joystick), ax = [86DC]
+//   ax |= [86DE]                         // what the INT 9 handler has gathered
+//   ax |= input_keys                     // the port: the keyboard's held state
 //   ds:[03B6] = ax                       // current input
 //   ds:[03B8] = (ax ^ ds:[03BA]) & ax    // newly pressed (edge-trigger)
 //   ds:[03BA] = ax                       // previous frame
+//
+// The port's INT 9 (single delivery, no cross-frame latch; seg000's sub_12352 says more): a key that went down since the last
+// read (new_kd) fires its edge at THIS read, whether it is still held or not — its bit of the word before is cleared, and it
+// is a part of this read's ax.
 void v2_read_input_12352_iter(GameState& g) {
-    // SDL adapter compensation mirror — see seg000 sub_12352 comment:
-    // single-delivery, no cross-frame latch. new_kd forces the prev word so
-    // the edge fires in THIS call, and is OR'd into this call's ax below.
-    uint16_t new_kd;
-    {
-#ifdef V2_ONLY
-        // The game build: this mirror IS the world's only 12352 read — the recorder counts it and delivers what
-        // is due at it, then the taps since the last read are taken (engine/host.h v2_host_presses).
-        new_kd = v2_host_presses(g);
-#else
-        // test mode: orig sub_12352 drained press_edges and stashed the
-        // value — shadow must force the SAME bits on its own prev copy.
-        if (v2_fntest_keys.on) {      // ... but a unit's case, which gives every call its keys (v2_orig.h)
-            const uint16_t mode = g.game_mode_ac(), bits = v2_fntest_next_keys();
-            if (v2_fntest_keys.over) need_quit = true;
-            g_last_sub12352_new_keydowns = bits;
-            v2_input_snapshot = (uint16_t)(v2_input_intro_mask(g.eng.intro_keys, g.input_accum(), mode, 0) | (mode != GAME_MODE_DEMO ? bits : 0));
-        }
+    uint16_t new_kd, ax;
+#ifndef V2_ONLY
+    if (!v2_fntest_keys.on) {
+        // Test mode: one keyboard for two worlds. The original has read first — it stands at the end of its sub_12352 —, and
+        // what its read took is the mirror's: the live keys (input.h), the newly pressed ones, and its ax as it went into
+        // word_28896 (237E; nothing is asked twice: a key may have gone up between).
+        v2_int9_take_mirror(g);
         new_kd = g_last_sub12352_new_keydowns;
-#endif
-        if (new_kd) {
-            g.input_prev(g.input_prev() & ((uint16_t)~new_kd));
-        }
+        ax = v2_input_snapshot;
+    } else {
+        // A unit's case gives every call its keys (v2_orig.h).
+        const uint16_t mode = g.game_mode_ac();
+        new_kd = v2_fntest_next_keys();
+        if (v2_fntest_keys.over) need_quit = true;
+        ax = (uint16_t)(v2_input_intro_mask(g.eng.intro_keys, g.input_accum(), mode, 0) | (mode != GAME_MODE_DEMO ? new_kd : 0));
     }
-#ifdef V2_ONLY
-    // V2_ONLY: orig sub_12352 doesn't run → v2_input_snapshot stays 0.
-    // Read SDL keyboard state directly via intro-mask helper (same as
-    // v2_game_loop_pre_vm V2_ONLY branch). Without this, viking switch
-    // wait loop never sees keypress → dialog stuck forever.
-    //
-    // NOTE: the keys held are the adapter's held-state tracker (KEYDOWN ORs, KEYUP clears).
+#else
+    // The recorder counts the read and delivers what is due at it, then the taps since the last read are taken
+    // (engine/host.h v2_host_presses).
+    new_kd = v2_host_presses(g);
+    ax = 0;
+    if (g.joystick_present() != 0)
+        ax = g.input_joy();
+    ax |= g.input_accum();
+    // The keys held are the adapter's held-state tracker (KEYDOWN ORs, KEYUP clears).
     // v2_load_level_11080 clears input_keys/input_keys_v2 in sync with shadow_30bbe
     // (orig sub_11080 eip 0x10E5 clears word_30bbe). Without that sync, a
     // held key across level transition would inject stale held state into
     // dialog cmd 4 wait → instant auto-dismiss. See v2_load_level_11080 (engine/level.cpp).
-    uint16_t ax = 0;
-    if (g.joystick_present() != 0)
-        ax = g.input_joy();
-    ax |= g.input_accum();
-    uint16_t w288ac = g.game_mode_ac();
+    const uint16_t w288ac = g.game_mode_ac();
     ax = v2_input_intro_mask(g.eng.intro_keys, ax, w288ac, v2_host_keys_held(g));
     // Tap delivery — same OR as the orig call site (normal mode only).
     if (w288ac != GAME_MODE_DEMO) ax |= new_kd;
-#else
-    // Test mode: orig sub_12352 already folded the replay word (word_30bbc /
-    // 0x86DC), word_30bbe (0x86DE) and intro_mask(input_keys) into its final ax
-    // and latched it verbatim into v2_input_snapshot (seg000 eip 0x2367, the
-    // instruction right before `MOV word_28896, ax`). So v2_input_snapshot IS
-    // orig's word_28896 — use it directly.
-    //
-    // The previous code re-derived ax from shadow[0x86DA/DC/DE] and only THEN
-    // OR'd v2_input_snapshot. That re-read word_30bbe (0x86DE), which the render
-    // thread updates asynchronously on each SDL/replay KEYDOWN. A key edge (e.g.
-    // 0x8000 Enter) landing between orig's latch and v2's read made v2's 0x03B6
-    // carry a bit orig's didn't — an intermittent current_input divergence
-    // (an input-layer race; surfaced as a flaky intro.inp PSNAP fail at
-    // PRE_VM_END). word_30bbe is already inside v2_input_snapshot, so the re-read
-    // was both redundant and racy.
-    uint16_t ax = v2_input_snapshot;
 #endif
-    g.input_keys(ax);
+    if (new_kd) g.input_prev(g.input_prev() & ((uint16_t)~new_kd));
+    g.input_keys(ax);                              // 2367 mov word_28896, ax
     uint16_t prev = g.input_prev();
-    g.input_edges((ax ^ prev) & ax);
-    g.input_prev(ax);
+    g.input_edges((ax ^ prev) & ax);               // 236A..2375 word_28898
+    g.input_prev(ax);                              // 2378, 237B word_2889A
 #ifdef V2_ONLY
     v2_coop_read_inputs(g);                        // UX stage 8: the words of players 2..3 for this read
     v2_probe_input_read(g, ax, prev, new_kd);      // V2_INPUT_LOG=1: every read of this mirror
 #endif
+    v2_watch_at(V2_AT_INPUT);
 }
 
 // sub_12d72: demo input record/replay tick. ds:0x3CC = mode. Positive →

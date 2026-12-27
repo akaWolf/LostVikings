@@ -11,7 +11,7 @@
 # The resulting .inp replays bit-for-bit under vikings_headless (same
 # asm.cpp code path), which is what tests/scenarios.sh runs in CI.
 #
-# Requires: ./vikings (default build) + DATA.DAT in the repo root.
+# Requires: ./vikings built in test mode (TEST=1 make) + DATA.DAT in the repo root.
 
 cd "$(dirname "$0")/.."
 

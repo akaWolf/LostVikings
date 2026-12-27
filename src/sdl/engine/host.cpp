@@ -83,7 +83,11 @@ uint8_t v2_host_key(GameState& g, uint16_t spec_off) {
 
 uint8_t v2_host_key_now(GameState& g, uint16_t spec_off) {
     if (!g.eng.front) return (uint8_t)g.eng.tape->take(V2HostTape::KeyNow, spec_off, g.eng.game_frame);
+#ifndef V2_ONLY
+    return v2_mirror_key_now(spec_off);      // test mode: the original has looked at the key first (engine/input.h)
+#else
     return (uint8_t)answered(g, V2HostTape::KeyNow, spec_off, sdl_spec_state_get(spec_off));
+#endif
 }
 
 void v2_host_key_consumed(GameState& g, uint16_t spec_off) {

@@ -1,21 +1,14 @@
-// watch.h — of test mode's listener (verify/watch.cpp), what the listener of every build (debug/watch.cpp) calls
-// between its own parts. The points themselves are the engine's: engine/watch.h.
+// watch.h — of test mode's listeners (verify/watch.cpp), what the meetings (verify/meet.cpp) and the listener of every
+// build (debug/watch.cpp) call. The points themselves are the engine's: engine/watch.h.
 #pragma once
 #include <cstdint>
 #include "engine/watch.h"
-#include "v2_gamestate.h"   // GameState
 
-// The frame's begin: the judge's fault injection at the entry, the SFX audit's reset before the sequencer's pump,
-// the sound parity check after it, the sound slots' symmetry after the special keys' snapshot.
+// Both programs stand at the place: everything test mode compares there. What each of the two has noted since the last
+// place — the instructions of the script machines, the effects started — and, at the places that have more to look at,
+// that; then the worlds whole (verify/world.h).
+void v2_verify_place(V2Place at);
+
+// The frame's begin, the original at the frame's top: the judge's fault injection at the entry, the sound driver's
+// calls and its stream of register writes after the pump, the sound slots after the special keys' snapshot.
 void v2_verify_frame_begin(V2FrameBeginPoint at);
-
-// A level is loaded: the mirror's 0x03BA against the original's (the original leaves the word stale there).
-void v2_verify_level_loaded_input(GameState& g);
-
-// The frame of the original's post-VM records (v2_orig_post_vm_frame, verify/psnap.cpp) for the probes that print it
-// beside the mirror's counters; where there is no original — the game — it reads 0, as the variable did there.
-#ifndef V2_ONLY
-int v2_verify_orig_frame(void);
-#else
-inline int v2_verify_orig_frame(void) { return 0; }
-#endif

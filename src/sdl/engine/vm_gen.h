@@ -46,7 +46,7 @@ struct V2Acc {
 extern uint16_t v2_trace_object;      // V2_TRACE_OBJECT=<hex>: G_POST prints that object's steps (v2_probe_obj_trace, debug/probes.h)
 
 // The anim commands run so far — by the anim cmd loop and by the anim executors alike (engine/vm_anim.cpp).
-// Free-running: test mode's listener takes each frame's share (verify/watch.cpp, v2_watch_vm_end).
+// Free-running: test mode takes what has come since the last place (verify/watch.cpp).
 extern uint32_t v2_v2_anim_cmd_count;
 extern uint64_t v2_op_anim_count[32]; // anim cmds (cmd <= 0x1A)
 // Debug ring buffer for anim cmd trace (last N commands before error)
@@ -164,19 +164,18 @@ bool v2_gen_anim_1c6_entry(V2VM& vm, uint16_t& anim_bx);
 
 #ifdef V2_GENCODE
 // The executor macros: every generated instruction is G_PRE(pc, op) ... G_POST(pc, op). An instruction reports
-// itself at its two ends (engine/watch.h, v2_watch_vm_step_begin / _end) as the interpreter's loop does: test mode
-// records its trace there — the DS hashes before, the record after — and the game is built without a listener.
+// itself when it has run (engine/watch.h, v2_watch_vm_step_end) as the interpreter's loop does: test mode records it, and
+// the game is built without a listener.
 // An object's pass has no count of instructions: it ends when an instruction ends it (sub_1424C's loop, loc_142A6,
 // has none either — a script that never yields runs on, here as there).
 #define G_PRE(PC, OP) \
         { const uint16_t _pcb = (PC); \
           const uint16_t _accb = vm.acc; \
-          const V2WatchStep _ws = v2_watch_vm_step_begin(vm.g, vm.obj); \
           v2_pcdump_note(vm.g, (PC), (OP)); \
           vm.pc = (uint16_t)((PC) + 1); \
           vm.si_track = (uint16_t)((OP) << 1);
 #define G_POST(PC, OP) \
-          v2_watch_vm_step_end(_ws, vm.g, vm.obj, vm.slot, (OP), _pcb, vm.pc, _accb, vm.acc, vm.es.seg); \
+          v2_watch_vm_step_end(vm.g, vm.obj, (OP), _pcb, vm.pc, _accb, vm.acc); \
           if (vm.obj == v2_trace_object) v2_probe_obj_trace(vm, (OP), _pcb, _accb); \
           if (!vm.running) return true; }
 #endif // V2_GENCODE

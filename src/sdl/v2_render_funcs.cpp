@@ -1,7 +1,7 @@
 // ============================================================================
 // V2 rendering functions — independent reimplementations of seg003 functions
 // that draw to the engine's frame.render_buf from original game data (tile map, tile graphics).
-// Called from seg000 before the original seg003 calls.
+// The engine calls them where the original calls its seg003, the presenter for the frames it composes.
 // Does NOT read from myDrawInfo/VGA — fully independent.
 // ============================================================================
 
@@ -75,7 +75,6 @@ static inline Engine& v2_render_eng() { return v2_render_state().eng; }
 
 // V2 rendering state — definitions (declared extern in v2_render_funcs.h)
 uint8_t* v2_m2c_base = nullptr;
-std::mutex v2_ds_modify_mutex;
 // (The render buffer — up to 240 rows, 224 on an LVX_TALL224 level, and up to V2_FB_MAX_W columns with v2_fbw
 // live — and the HUD band are the engine's frame.render_buf and frame.hud_buf.)
 uint8_t  v2_display_buf[V2_FB_MAX_W*240];
@@ -428,7 +427,7 @@ void v2_swap_render_buf(GameState& g) {
             if (on == 1) for (uint32_t i = 0; i < 0x10000u; i++) { h ^= g.byte(i); h *= 16777619u; }
             // V2_DSHASH=2: the hash leaves out what legitimately differs between the test build
             // (segments and sound handles from the DOS world) and the game build (its own): the
-            // verify skip set (verify/ds_verify.cpp v2_ds_skip_ranges: input words, VGA mode byte, AIL driver
+            // verify skip set (engine/ds_hash.cpp v2_ds_skip_ranges: input words, VGA mode byte, AIL driver
             // state 98E4..9950, vsync counter, sound segment pointers) plus the DosMemAlloc segment
             // values wherever they are stored — the registry 2E5D..2E7C, the sound base 992C, the
             // anim chunk far-pointer segments 128D (11 words), the object columns OBJ_SPRITE_SEG

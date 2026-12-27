@@ -15,7 +15,7 @@ sub_10d9f v2_alloc_recorded_10d9f PORT 10dba-паника за alloc-модел�
 sub_1d3b2 v2_draw_type4_1d3b2 BP-PARAM 1cd7b→1cd7d bp=si параметром (волна 1DD9C)
 sub_158aa v2_vm_probe_left_158aa WRAPPER 159c6(X0−1-обёртка)→ядро 159f6; юнит 85
 sub_10555 v2_pw_blink_10555 RESTRUCTURED pw-экран текст-каналом 12515/124c5
-sub_1086f v2_cmd_loop_1086f RESTRUCTURED пер-cmd лок-степ по сигналам (архитектура порта, PSNAP-совместимая)
+sub_1086f v2_cmd_loop_1086f RESTRUCTURED обработчики таблицы ds:2BA6h — ветви v2_cmd_turn (у оригинала отдельные процедуры), JMP на начало — while
 sub_112ae v2_load_viking_cfg_112ae WRAPPER орig-рекурсия→итерация; 10982 = v2_read_chunk (замаплен)
 sub_11446 v2_game_mode_init_11446 COND-MERGE 3×11569-ветки → один вызов с выбором таблицы (динамика идентична)
 sub_116ae v2_load_anims_116ae PORT 10e85-para-advance не нужен (линейная адресация, класс D)

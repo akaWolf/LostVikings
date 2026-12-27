@@ -233,7 +233,7 @@ constexpr uint16_t LUT_SUBROW        = 0x8E58; // 8 words: VGA byte offset of su
 // ---------------------------------------------------------------------------
 constexpr uint16_t DS_KEY_Q          = 0x917C; // Q held (quit combo path)
 constexpr uint16_t DS_KEY_X          = 0x9199; // X held (ALT+X quit)
-constexpr uint16_t DS_KEY_ALT        = 0x91A4; // ALT held (heavily traced via V2_WRITE_91A4_SHAD)
+constexpr uint16_t DS_KEY_ALT        = 0x91A4; // ALT held
 constexpr uint16_t DS_KEY_F10        = 0x91B0; // F10 held (password/palette-transform path)
 
 // ---------------------------------------------------------------------------

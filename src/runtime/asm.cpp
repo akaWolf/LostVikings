@@ -17,8 +17,6 @@
 #include "../sdl/debug/vars.h"
 #include "../sdl/engine/loop.h"
 #include "../sdl/engine/memory.h"
-#include "../sdl/debug/coverage.h"
-#include "../sdl/verify/psnap.h"
 #include "../sdl/verify/sfx_audit.h"
 
 #include <exception>
@@ -650,9 +648,7 @@ int init(struct _STATE* _state, struct _STATE* _render_state)
 static void asm_sigint_handler(int sig) {
     fprintf(stderr, "\nSignal %d received — exiting\n", sig);
     // Final reports: dump before _exit() bypasses atexit().
-    v2_audit_dump_final();
-    v2_dump_opcode_coverage();
-    v2_dump_psnap_summary();
+    v2_exit_reports();
     v2_leave(128 + sig);
 }
 

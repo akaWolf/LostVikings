@@ -30,12 +30,6 @@ extern uint8_t* v2_m2c_base;
 constexpr uint32_t V2_EXE_STATIC_SIZE = 0x29F00;
 void v2_set_m2c_base(void* base);
 
-// Mutex to synchronize render callback DS writes with replay verify DS snapshots.
-// Render callback (sub_1797b) DECs word_3287C in DS from render thread.
-// Replay verify snapshots DS before/after each opcode in game thread.
-// Without lock: race condition causes spurious verify diffs.
-extern std::mutex v2_ds_modify_mutex;
-
 // =====================================================================================================================
 // The frame buffers
 // =====================================================================================================================
@@ -131,8 +125,6 @@ extern thread_local const int*      v2_tls_par_view;
 // =====================================================================================================================
 // The render passes
 // =====================================================================================================================
-// V2 rendering functions — called from seg000 and v2 VM.
-// With V2_RENDER_FROM_SHADOW: seg000 calls are skipped (v2 VM handles rendering).
 void v2_draw_tiles(uint16_t ds_val);
 void v2_draw_sprites(uint16_t ds_val);
 void v2_draw_flagged_tiles(uint16_t ds_val);

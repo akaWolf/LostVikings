@@ -639,7 +639,7 @@
 //       found yet. Do not trust the name until a reader confirms it.
 //     pw_level_tbl@687D reader status: NOT exercised by the replay corpus
 //       (read-watchpoints over pw_00_STRT, synth_pw_enter AND the real
-//       level2 walkthrough saw only the PSNAP memcpy); rt_86b0/86ba and
+//       level2 walkthrough saw no reader); rt_86b0/86ba and
 //       rt_25cd..25e7 also stayed silent through level2 — the micro-queue
 //       keeps its "awaiting a triggering scenario" status honestly.
 //   cmd_ring@1DA7 (1000B): ALREADY VERIFIED as the sub_1086f command ring

@@ -3,10 +3,7 @@
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
-#include <mutex>
-#include <condition_variable>
 #include <atomic>
-#include <chrono>
 #include <memory>
 #include <thread>
 #include <SDL2/SDL.h>
@@ -37,6 +34,9 @@
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops.h"
 #include "engine/watch.h"
+#ifndef V2_ONLY
+#include "verify/meet.h"   // the original's side of test mode
+#endif
 #include "headless/headless_dump.h"
 #include "headless/headless_main.h"
 #include "net/coop_engine.h"
@@ -71,8 +71,6 @@ void v2_render_callback(GameState& g);
 static void v2_quit_prompt_1041c(GameState& g);
 static void v2_quit_keys_10350(GameState& g);
 static void v2_inventory_11ba5(GameState& g);
-extern std::atomic<int64_t> v2_dbg_signal_phase_calls;
-extern std::atomic<int64_t> v2_dbg_phase_complete;
 
 // ============================================================================
 // sub_10130: VGA vsync wait. Original (DOS, eip 0x0130-0x0137):
@@ -82,19 +80,12 @@ extern std::atomic<int64_t> v2_dbg_phase_complete;
 // (sub_10fe6 / sub_10ffc / nullsub_1).
 //
 // Port architecture: no real vsync interrupt — game thread + render thread.
-// Previously render thread imitated the interrupt by DEC'ing shadow[0xA39C]
-// and dispatching shadow palette async. That raced with trace_compare
-// snapshots (taken at op-N moments in respective game threads): if render
-// fired between orig snapshot and v2 snapshot, the two saw different DEC
-// counts → forced 0xA39C / 0x7EFE into v2_ds_hash_skip.
-//
-// Fix: render thread no longer touches DS. v2_vsync_wait_10130 (this function)
+// The render thread touches no DS. v2_vsync_wait_10130 (this function)
 // sleeps one vsync (~16ms) and then calls v2_render_callback, which is
 // the v2 mirror of orig sub_1797b (DEC word_3287c + palette dispatch on
 // shadow). This mirrors orig sub_10130 m2c calling sub_1797b on real.
-// Each game thread mutates its own DS only — orig writes match orig
-// DECs 1:1, v2 mirror writes match v2 mirror DECs 1:1 → snapshots agree
-// byte-for-byte. Game pacing stays ~60 FPS because game code calls
+// In test mode each of the two programs changes its own DS only, in its own
+// calls, so the two agree byte for byte. Game pacing stays ~60 FPS because game code calls
 // sub_10130 at every page-flip site.
 // ============================================================================
 void v2_vsync_wait_10130(GameState& g) {
@@ -114,9 +105,10 @@ void v2_vsync_wait_10130(GameState& g) {
         // level loads), so pumping per wait iteration keeps the sequencer fed
         // instead of building tick debt that would burst-replay afterwards
         // (user-audible: notes held long / swallowed around transitions).
-        // V2_ONLY only: in default/verify mode ticks come solely from the
-        // FRAME_BEGIN barrier so both worlds observe identical tick counts
-        // at every mirrored chain call (deterministic frame pacing).
+        // V2_ONLY only: in test mode ticks come solely with the clock's steps
+        // (the frame's top, a turn of a blocking loop), where both worlds stand,
+        // so both observe identical tick counts at every mirrored chain call
+        // (deterministic frame pacing).
 #ifdef V2_ONLY
         v2_ail_pump(g);
 #endif
@@ -233,34 +225,23 @@ static void v2_frame_hooks(GameState& g) {
     }
 }
 
-// The frame's head, 001Eh..0036h: the original's calls in its order. Where one of them blocks, the game turns its loop
-// itself; in test mode the original turns it and signals every turn as a phase of its own before this one comes
-// (V2_PHASE_INPUT_UPDATE, _PW_*, _VIKING_SWITCH_LOOP, _PAUSE_*).
+// The frame's head, 001Eh..0036h: the original's calls in its order. Where one of them blocks, it turns its loop itself.
 static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
     (void)ds_val;
     v2_host_service(g);                     // UX stage 3: menu pause / options / debug tools (v2_ui_service)
-#ifdef V2_ONLY
     g.eng.input_main_read = true;           // UX stage 8 tails: the lockstep's image points (snapshot / apply) sit on this read only
     v2_read_input_12352_iter(g);            // 001E call sub_12352
     g.eng.input_main_read = false;
-#endif
     v2_demo_input_12d72(g);                 // 0021 call sub_12D72
     v2_parallax_tick(g);                    // UX stage 2: autoscroll axes, once per tick
     v2_probe_vik_slots(g);                  // V2_VIK_DBG=1 / 2 / 3: the viking slots' line
     v2_frame_hooks(g);
     v2_transition_kick_102ad(g);            // 0024 call sub_102AD
-#ifdef V2_ONLY
     v2_quit_prompt_1041c(g);                // 0027 call sub_1041C
-#endif
     // 002A call sub_10138: what the frame's flags ask for. (A level's load ends in sub_12345 and its return, and that goes
-    // back here, to 002Dh: the rest of the head runs on the new level. A wait's turns came as phases in test mode, and
-    // v2_run_viking_switch_loop took the flag then — the original has gone back from the procedure with that, and the
-    // other flags are the next frame's.)
-    if (!g.eng.frame_waited) v2_frame_flags_10138(g);
-    g.eng.frame_waited = false;
-#ifdef V2_ONLY
+    // back here, to 002Dh: the rest of the head runs on the new level.)
+    v2_frame_flags_10138(g);
     v2_inventory_11ba5(g);                  // 002D call sub_11BA5
-#endif
     if (g_v2_coop_players > 1) v2_coop_cycle(g);      // UX stage 8: cycling per player, held vikings skipped
     else v2_viking_cycle_12e79(g);          // 0030 call sub_12E79
 #ifdef V2_ONLY
@@ -271,46 +252,39 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
     v2_scroll_spawn_tracker_1673c(g);       // 0036 call sub_1673C
     v2_coop_spawn_trackers(g);              // UX stage 8 step 2: the extra cameras' scans (inert with one player)
 }
-// (The counters incremented at v2 phase entries to disambiguate iter timing are the engine's game_frame and
-// post_vm_iter, engine/engine.h.)
 std::atomic<int> v2_frame_seen{0};   // engine/loop.h: the frame counter for the other threads
-// (The world generation — bumped wherever the world is rebuilt wholesale — and the mark of being inside
-// v2_phase_post_vm are the engine's world_gen and in_phase_post_vm, engine/engine.h.)
+// (The world generation — bumped wherever the world is rebuilt wholesale — is the engine's world_gen, engine/engine.h.)
 
-// v2_game_loop_post_vm is ALSO the SF1 body of the transition render
-// (v2_level_init_render_115d2, mirroring orig sub_115d2) — the engine's in_115d2_transition_render,
-// defined near the top of this file, is set there. What that means for the compares of its
-// steps is told at their listener (verify/watch.cpp, v2_watch_main_step).
+// The five steps behind the objects' scripts, 003Ch..0048h — a frame's, and those of a level's first frame
+// (v2_level_init_render_115d2, 15D8h..15E4h).
 void v2_game_loop_post_vm(GameState& g) {
     // sub_1386b: backup X/Y + apply velocity to positions
     v2_apply_velocity_1386b(g);
-    v2_watch_main_step(g, V2_MAIN_AFTER_1386B);
+    v2_watch_at(V2_AT_VELOCITY);
 
     // sub_1625d: ground detection + position snapping for objects with flag 0x2000
     // NOTE: original order is sub_1386b → sub_1625d → sub_15546 (verified seg000 lines 3958-3960)
     // Matches original flow exactly: loc_16260 → loc_162c4/loc_162d3/loc_162e0 → loc_1636d
     v2_ground_snap_1625d(g);
-    v2_watch_main_step(g, V2_MAIN_AFTER_1625D);
+    v2_watch_at(V2_AT_GROUND);
 
     // sub_15546: clear collision result fields + run collision detection VM (sub_15569)
     // NOTE: runs AFTER sub_1625d (verified seg000 line 3960, eip 0x15DE)
     v2_clear_coll_run_vm_15546(g);
-    v2_watch_main_step(g, V2_MAIN_AFTER_15546);
+    v2_watch_at(V2_AT_COLLISIONS);
 
     // sub_13916: collision resolution — process objects with active collision state
     v2_collision_resolve_13916(g);
-    v2_watch_main_step(g, V2_MAIN_AFTER_13916);
+    v2_watch_at(V2_AT_RESOLVED);
 
     // sub_1064b: camera follow
     v2_camera_follow_1064b(g);
     v2_coop_cameras(g);                 // UX stage 8 step 2: the cameras of players 2..3 (inert with one player)
-    v2_watch_main_step(g, V2_MAIN_AFTER_1064B);
+    v2_watch_at(V2_AT_CAMERA);
 
     // NOTE: original eip order after sub_1064b (0x0048):
-    //   [POST_VM signal at line 1959]
-    //   sub_12fc6 (eip 0x004B) — moved to v2_phase_render1
-    //   sub_10130 (eip 0x004E) — moved to v2_phase_render1
-    // These run AFTER POST_VM compare in the original too.
+    //   sub_12fc6 (eip 0x004B) — v2_phase_render1's
+    //   sub_10130 (eip 0x004E) — v2_phase_render1's
 }
 
 // Post-RENDER game loop — runs AFTER render (eip 0x0056..0x005C).
@@ -330,9 +304,8 @@ void v2_game_loop_post_render(GameState& g, bool include_anim_queue) {
 
 // ============================================================================
 // The mirror's entry — the original's start-up code before its main loop
-// (seg000 0000h..001Dh), run once before the game thread starts — by v2_main.cpp
-// in the game build, by the original's side right behind its own 0018h in test
-// mode (seg000: the mirror's init result is then compared with the original's):
+// (seg000 0000h..001Dh), run once: by v2_main.cpp before the game thread starts, in
+// test mode by the game thread itself, for the original to be met on the way:
 //   0000..0012  CALL sub_12948 .. sub_108B8 — the one-time init chain (v2_startup),
 //   0015        CALL sub_11080 — the first level's load (the level sub_108B8 named: word_2AAA9),
 //   0018        MOV word_3287C, 1 — the vsync counter armed for the main loop's first iteration.
@@ -363,6 +336,7 @@ void v2_game_entry(GameState& g, uint16_t ds_val) {
 
     // One-time startup: load ds_static.bin + sub_12948..sub_108b8.
     v2_startup(g);
+    v2_watch_at(V2_AT_STARTUP);
 
     // 0015 CALL sub_11080: the level the startup named.
     {
@@ -385,52 +359,25 @@ void v2_game_entry(GameState& g, uint16_t ds_val) {
 }
 
 // ============================================================================
-// Phase-based game loop: each phase called from seg000 at matching eip.
-// This ensures ds:0x92F9 etc. are in sync with the original at every point.
+// The phases of a frame.
 // ============================================================================
 
 void v2_phase_frame_begin(GameState& g, uint16_t ds_val) {
     if (!v2_m2c_base || !myDrawInfo_v2) return;
     (void)ds_val;
+    v2_watch_clock(V2_AT_FRAME);            // 001E: the port's clock steps here; in test mode the original stands until it has
     v2_watch_frame_begin(V2_FRAME_BEGIN_ENTRY);
-    // Increment frame counter at FRAME_BEGIN barrier — single sync point both
-    // orig and v2 cross together. Counter stays constant for entire outer
-    // frame (incl. sub_115d2 internal sub-frames where orig doesn't signal
-    // intermediate phases). Both sides read same value at SFX fire moment →
-    // deterministic handle hash with frame entropy works correctly.
     v2_frame_step(g.eng);                   // the frame counter's step (engine/loop.h: the game thread's word and the other threads' copy)
     v2_watch_frame_begin(V2_FRAME_BEGIN_COUNTED);
     v2_watch_frame_begin(V2_FRAME_BEGIN_BEFORE_PUMP);
-    // Native AIL: pump the verify-pair sequencer (V2_ONLY: the audible
-    // one). Default is frame-based again — the audible sink ticks on
-    // the audio thread instead.
+    // Native AIL: pump the sequencer — in test mode the pair's, the original's driver and
+    // the mirror's, by frames (the audible sink ticks on the audio thread instead).
     v2_ail_pump(g);
     v2_watch_frame_begin(V2_FRAME_BEGIN_AFTER_PUMP);
-    // v2_input_snapshot set by seg000 right after orig sub_12352 reads input_keys
     // The keys' bytes are latched for the frame (engine/host.h v2_host_keys_latch).
     v2_host_keys_latch(g);
-    // SFX stale-slot cleanup (the fix of the elevator sound regression).
-    //
-    // Orig DOS used AIL ISR callback to clear DS slot on natural-end immediately.
-    // Our SDL port doesn't have that, so DS slot stays stale after audio ends
-    // naturally. Then orig sub_177bb scan for free slot (cur==0xFFFF) finds NONE
-    // — new SFX plays but handle isn't stored. Subsequent sub_1782a/1787f stop
-    // by seq can't find matching slot → no-op → elevator/platform sound never
-    // explicitly stops (only natural-ends after 1-2s, then immediately re-fired
-    // by next animation tick = perceived as continuous loop).
-    //
-    // Earlier fix put is_handle_active() check inside sub_177bb scan loop, but
-    // that raced between orig main thread and v2 mirror thread (both call
-    // sub_177bb in parallel, see different pool states → different slot choices
-    // → DS-DIFF at 0x9910). Reverted.
-    //
-    // Fix done HERE at FRAME_BEGIN sync point: orig main thread is blocked on
-    // v2_signal_phase, no race possible. Both real_ds and shadow_ds updated
-    // with same is_handle_active result → byte-identical mirror preserved.
-    // The SDL-pool stale-slot machinery is gone — the native driver owns
-    // slot reuse (fnAE status + fn98 release, the DOS mechanism). Only the
-    // DS-vs-DS symmetry check remains in test mode (the listener's, at this point).
     v2_watch_frame_begin(V2_FRAME_BEGIN_KEYS_TAKEN);
+    v2_watch_clock_done();
 #ifdef V2_RENDER_FROM_SHADOW
     g.eng.frame.vm_in_frame = true;
 #endif
@@ -457,50 +404,22 @@ void v2_phase_frame_begin(GameState& g, uint16_t ds_val) {
 
 void v2_phase_pre_vm(GameState& g, uint16_t ds_val) {
     if (!g.eng.frame_active) return;
-    // NOTE: counter increment moved to v2_phase_frame_begin (FRAME_BEGIN barrier)
-    // so that orig+v2 see same the engine's game_frame throughout the entire outer
-    // frame — including sub_115d2 internal sub-frames where orig doesn't signal.
-    v2_watch_phase_entry(V2_AT_PRE_VM);
-    // Snapshot ds:0x32F BEFORE pre-VM modifies it (sub_10138 INC)
-    g.eng.pre_vm_transition = g.transition();
     v2_game_loop_pre_vm(g, ds_val);
     v2_hw_wp_drain(); // read HW watchpoint samples
-
-    v2_watch_pre_vm_end();
+    v2_watch_at(V2_AT_HEAD);
 }
 void v2_phase_vm(GameState& g, uint16_t ds_val) {
     if (!g.eng.frame_active) return;
-    v2_watch_phase_entry(V2_AT_VM);
-    v2_watch_vm_begin();
-
     v2_vm_pass_14207(g);                    // 0039 call sub_14207
-    v2_watch_vm_end();
 }
 
-// Render-thread tick counter — incremented by render thread after each
-// (orig+v2) render_callback pair completes. v2_phase_post_vm waits for at
-// least one tick so shadow[0x7EFE] palette flag is cleared before
-// trace_compare. Mirrors how orig main thread's signal_phase blocking gives
-// render thread time to clear real[0x7EFE] before next phase.
-std::atomic<uint64_t> v2_render_tick{0};
-std::condition_variable v2_render_tick_cv;
-std::mutex v2_render_tick_mutex;
 void v2_phase_post_vm(GameState& g, uint16_t ds_val) {
     if (!g.eng.frame_active) return;
-    v2_watch_post_vm(V2_POST_VM_ENTRY, ds_val);
-    g.eng.post_vm_iter++;
-    g.eng.in_phase_post_vm = true;
-    v2_watch_phase_entry(V2_AT_POST_VM);
-    v2_probe_cmdq_post_vm();                // V2_CMDQ_LOG=1: the command queue pointers of both worlds
-    v2_watch_post_vm(V2_POST_VM_BEFORE_CHAIN, ds_val);
     v2_game_loop_post_vm(g);
-    v2_watch_post_vm(V2_POST_VM_AFTER_CHAIN, ds_val);
-    g.eng.in_phase_post_vm = false;
 }
 
 void v2_phase_render1(GameState& g, uint16_t ds_val) {
     if (!g.eng.frame_active) return;
-    v2_watch_phase_entry(V2_AT_RENDER1);
     // Debug: trace sub-sprite Y inputs for transition frame
     // sub_111a1 clears 0x44D..0x204D. Sub-sprite Y at 0x77F is in this range.
     // After sub_11080, 0x77F should be 0. Any non-zero value is a residual from sub_115d2.
@@ -537,8 +456,6 @@ void v2_phase_render1(GameState& g, uint16_t ds_val) {
     v2_draw_sprites_late(v2_current_ds_val);
     v2_pixwatch_stage("p2a-sprites-late");
 
-    // FS verification: FS-SNAP-173c7 (snapshot-based) — a live-FS compare here
-    // raced with orig timing and was removed.
     // sub_1C8F1: flagged tiles
     v2_dirty_tile_scan_1c8f1(g, 0xFFFE); v2_draw_flagged_tiles(v2_current_ds_val);
     // sub_1E0C7: UI
@@ -546,11 +463,11 @@ void v2_phase_render1(GameState& g, uint16_t ds_val) {
     v2_draw_ui(v2_current_ds_val);
     // sub_16775: page flip 1
     v2_page_flip_16775(g);
+    v2_watch_at(V2_AT_RENDER1);
 }
 
 void v2_phase_post_flip1(GameState& g, uint16_t ds_val) {
     if (!g.eng.frame_active) return;
-    v2_watch_phase_entry(V2_AT_POST_FLIP1);
     v2_viking_death_next_12e16(g);          // 0074 call sub_12E16
     v2_coop_death(g);                       // UX stage 8: the other players' dead vikings, and the free one for player 1 (inert with one player)
     v2_coll_sweep_15530(g);                 // 0077 call sub_15530
@@ -558,13 +475,11 @@ void v2_phase_post_flip1(GameState& g, uint16_t ds_val) {
     v2_subsprite_walk_12fcb(g);             // 007D call sub_12FCB
     v2_flash_timers_12d2c(g);               // 0080 call sub_12D2C
     v2_vsync_wait_10130(g);                 // 0083 call sub_10130
-
-    v2_watch_post_flip1_end();
+    v2_watch_at(V2_AT_POST_FLIP1);
 }
 
 void v2_phase_render2(GameState& g, uint16_t ds_val) {
     if (!g.eng.frame_active) return;
-    v2_watch_phase_entry(V2_AT_RENDER2);
     // Mirrors orig pass 2 (eip 0x0086..0x00A6).
     // sub_1DE05 (render 2)
     v2_bg_latch_1de05(g);
@@ -591,11 +506,11 @@ void v2_phase_render2(GameState& g, uint16_t ds_val) {
     v2_draw_ui(v2_current_ds_val);
     // sub_16775: page flip 2
     v2_page_flip_16775(g);
+    v2_watch_at(V2_AT_RENDER2);
 }
 
 void v2_phase_post_flip2(GameState& g, uint16_t ds_val) {
     if (!g.eng.frame_active) return;
-    v2_watch_phase_entry(V2_AT_POST_FLIP2);
     // orig block 7 (eips 0xA9-0xB8): sub_10753 → sub_13c0c → sub_12fd0 →
     // sub_11792 → sub_101be → sub_10130. v2 mirrors in same order.
     // (previously v2_vsync_wait_10130 was at START — moved to END to match orig).
@@ -619,11 +534,11 @@ void v2_phase_post_flip2(GameState& g, uint16_t ds_val) {
     v2_pal_ui_cycle_101be(g);
     // sub_10130: VGA vsync wait (eip 0xB8) — last in POST_FLIP2 block (matches orig).
     v2_vsync_wait_10130(g);
+    v2_watch_at(V2_AT_POST_FLIP2);
 }
 
 void v2_phase_render3(GameState& g, uint16_t ds_val) {
     if (!g.eng.frame_active) return;
-    v2_watch_phase_entry(V2_AT_RENDER3);
     // Mirrors orig pass 3 (eip 0x00BB..0x00D8).
     // sub_1DE05 (render 3)
     v2_bg_latch_1de05(g);
@@ -654,12 +569,11 @@ void v2_phase_render3(GameState& g, uint16_t ds_val) {
     // One per game frame, never inflated by the blocking loops: the sound sink's frame mode accrues its ticks
     // by this index (v2_native_opl.cpp), and the pixel compare labels its frames with it.
     ++g.eng.render_frame;
-    v2_watch_render3_end();
+    v2_watch_at(V2_AT_RENDER3);
 }
 
-// №59 (M2): orig eips 0xDB..0xE1 — word_30C14=0 + sub_108c8. Signaled BEFORE
-// sub_1086f (its own PRE_SUB_1086F barrier + the loc_108a5 flip/vsync tail),
-// so the audio-tick mirror lands in orig call order.
+// №59 (M2): orig eips 0xDB..0xE1 — word_30C14=0 + sub_108c8, BEFORE sub_1086f with
+// its loc_108a5 flip/vsync tail: the audio-tick mirror lands in orig call order.
 void v2_phase_audio_tick(GameState& g, uint16_t ds_val) {
     (void)ds_val;
     if (!g.eng.frame_active) return;
@@ -667,61 +581,21 @@ void v2_phase_audio_tick(GameState& g, uint16_t ds_val) {
     // sub_108c8 (eip 0x00E1): sound crossfade — ALT+S/M toggles + SDL
     // stop/play_xmidi_external.
     v2_audio_tick_108c8(g);
+    v2_watch_at(V2_AT_AUDIO);
 }
 
+// orig block 9 tail (eips 0xE4-0xE7). (№59: the 0xDB/0xE1 pair, word_30C14=0 + sub_108c8, is the phase of its own above. NO
+// sub_10130 in this block: the original does not call it in this phase.)
 void v2_phase_post_flip3(GameState& g, uint16_t ds_val) {
     if (!g.eng.frame_active) return;
     v2_host_frame_limit(g);                 // the run's frame budget: the run ends here, after the third flip of frame N
-    // PSNAP compare MOVED to end of body — see comment below.
-    // Previously compared RENDER3_END here, but produced false-positive PSNAP-DIVERGE
-    // because v2 PRE_SUB_1086F barriers (cmd dispatch) fired BETWEEN orig RENDER3_END
-    // snap and orig POST_FLIP3 signal, leaving v2 shadow ahead of snap by cmd dispatch
-    // effects (ds:0x117D sub-sprite mode bytes, ds:0x34/0x956A/B dialog cmd state,
-    // ds:0x98DC etc). Two found divergences were this one architectural issue.
-    // orig block 9 tail (eips 0xE4-0xE7): sub_10350, sub_1086f. №59: the
-    // 0xDB/0xE1 pair (word_30C14=0 + sub_108c8) moved to the dedicated
-    // V2_PHASE_AUDIO_TICK — signaled at eip 0xDB, BEFORE sub_1086f, so the
-    // 108c8 mirror runs in orig order (it used to ride this handler, i.e.
-    // after the 1086f flip+vsync pair; caught by the M2 golden trace).
-    // NO sub_10130 in this block — previously v2 had v2_vsync_wait_10130(s) here, removed
-    // for orig parity (orig does NOT call sub_10130 in this phase).
-    // 00E4 call sub_10350: F10, Alt+X, Alt+Q. (In test mode the original's goes that way: it has the mirror's bytes of the
-    // keys taken with its own, v2_quit_keys_taken, and the question comes as the phases V2_PHASE_PW_*.)
-#ifdef V2_ONLY
-    v2_quit_keys_10350(g);
-#endif
-    // 00E7 call sub_1086F: the commands of a dialogue. (In test mode its turns came as phases: V2_PHASE_PRE_SUB_1086F in
-    // front of every command, seg000 0873, and the input's behind it.)
-#ifdef V2_ONLY
-    v2_cmd_loop_1086f(g);
-#endif
-    // PSNAP compare at END of body.
-    //
-    // Orig timeline:
-    //   eip 0x00D8: sub_16775 → snap RENDER3_END (idx 8) captured here
-    //   eip 0x00DB: word_30C14 = 0
-    //   eip 0x00E1: sub_108c8
-    //   eip 0x00E4: sub_10350
-    //   eip 0x00E7: sub_1086f (CMD DISPATCH, fires PRE_SUB_1086F barriers per iter)
-    //   line 2097: snap POST_FLIP3_END (idx 9) captured here
-    //   line 2142: signal POST_FLIP3 fires
-    //
-    // v2 timeline:
-    //   v2_phase_render3 (RENDER3 signal handler) — runs pass 3 render
-    //   PRE_SUB_1086F barriers (fired by orig during sub_1086f) — v2 mirrors per cmd
-    //   v2_phase_post_flip3 ENTRY (POST_FLIP3 signal handler) — body runs:
-    //     word_30C14 = 0, sub_108c8 mirror, sub_10350 mirror (PART A/B V2_ONLY only),
-    //     V2_ONLY drain loop (skipped in test mode — orig drove via barriers).
-    //
-    // After body completes, v2 shadow = orig state at orig line 2097 (POST_FLIP3_END snap):
-    // the listener compares here, NOT at body entry (where shadow != either snap cleanly).
-    v2_watch_post_flip3_end();
+    v2_quit_keys_10350(g);                  // 00E4 call sub_10350: F10, Alt+X, Alt+Q
+    v2_cmd_loop_1086f(g);                   // 00E7 call sub_1086F: the commands of a dialogue
 }
 
 void v2_phase_frame_end(GameState& g, uint16_t ds_val) {
     if (!g.eng.frame_active) return;
     g.eng.frame_active = false;
-    v2_watch_phase_entry(V2_AT_FRAME_END);
     v2_host_frame_hash(g);                  // UX stage 8 step 3: the lockstep's proof (engine/host.h)
 
     // F4 — the debugger's trap (seg000 eip 0x00EA..0x00F6, right after sub_1086F's call):
@@ -794,41 +668,12 @@ void v2_phase_frame_end(GameState& g, uint16_t ds_val) {
 }
 
 // ============================================================================
-// V2 blocking-loop mirror functions
-// ----------------------------------------------------------------------------
-// orig has 4 blocking loops (loc_10169 viking switch, loc_11c1f pause,
-// loc_104c3 transition text, sub_1041c password) which spin reading input
-// until user makes a choice. Each iteration of the orig loop calls one of
-// these mirror functions via v2_signal_phase, so v2 stays in lock-step:
-// each signal = one full iteration of the loop body.
-//
-// Per-iteration sync model:
-//   1. orig calls sub_12352 → updates v2_input_snapshot atomic
-//   2. orig calls v2_signal_phase(LOOP_PHASE) — synchronous, blocks until v2 done
-//   3. v2 mirror reads snapshot, runs its own sub_12352 logic (sets shadow input),
-//      checks exit condition, runs palette+render if not exiting
-//   4. signal returns; orig continues with its own test/palette/render
-//   5. both end the iteration with same DS state → verify clean
-//
-// In V2_ONLY mode there is no orig signaling — the engine turns each loop itself, where the original does
-// (v2_viking_wait_10169, v2_quit_prompt_1041c, v2_quit_keys_10350, v2_inventory_11ba5).
+// The loops that wait for a key: the wait for a button (sub_10138, loc_10169), the inventory (sub_11BA5, loc_11C1F), the
+// question whether to give up (sub_104A1, loc_104C3), the commands of a dialogue (sub_1086F). Each is turned where the
+// original turns it. In test mode the original turns its own on its own memory, and the two meet at every turn, behind the
+// read of the input (engine/watch.h, V2_AT_WAIT_TURN and the others).
 // ============================================================================
 
-// V2_PHASE_VIKING_SWITCH_LOOP handler — one iteration of orig sub_10138 loc_10169.
-// orig body (eip 0x0169..0x018F):
-//   sub_12352
-//   test word_28898, 0xC0C0   ; if any bit set → exit loop
-//   jnz loc_10191
-//   sub_101be                  ; palette anim DEC
-//   sub_16775; sub_10130; sub_108c8   ; sub-frame 1
-//   sub_16775; sub_10130; sub_108c8   ; sub-frame 2
-//   sub_16775; sub_10130              ; sub-frame 3 (no sub_108c8 on third)
-//   jmp loc_10169
-//
-// Returns true if exit triggered (input flag detected after first sub_12352),
-// false if iteration continued (palette anim + 3 page flips). V2_ONLY outer
-// loop uses the return value — cannot check ds:0x3B8 after return because
-// the loc_10191 second sub_12352 resets it to 0.
 // One "tick" per blocking wait-loop iteration. (1) Advance the game-loop
 // frame counter — the main loop bumps the engine's game_frame once per frame in
 // v2_phase_frame_begin, but blocking loops (viking-switch / pause / quit-prompt)
@@ -840,24 +685,24 @@ void v2_phase_frame_end(GameState& g, uint16_t ds_val) {
 // frame so the steps couldn't be replayed apart. (2) HEADLESS: enforce --max-frames
 // here too, so a wait-loop that has run out of replay input still terminates at the
 // budget instead of spinning forever (the main-loop max-frames check is never
-// reached while blocked). Called by BOTH the test-mode phase handlers and the
-// V2_ONLY inline spins → record and replay step through menus with identical
-// per-iteration counts.
-static inline void v2_blocking_loop_tick(GameState& g, const char* site) {   // site: the loop mirror, for V2_DRAIN_LOG
+// reached while blocked). The same tick at the same place in both builds → record
+// and replay step through menus with identical per-iteration counts.
+static inline void v2_blocking_loop_tick(GameState& g, V2Place at, const char* site) {   // site: the loop, for V2_DRAIN_LOG
+    v2_watch_clock(at);                     // the port's clock steps here; in test mode the original stands until it has
     v2_frame_step(g.eng);                   // the frame counter's step (engine/loop.h)
     // №52: replay events must keep flowing INSIDE blocking loops too (engine/host.h v2_host_loop_keys has the
     // story).
     v2_probe_loop_tick(site);               // V2_DRAIN_LOG: the counter this tick produced
     v2_host_loop_keys(g, site);
     // Native AIL: the DOS INT8 kept ticking through blocking loops —
-    // pump the (frame-based) verify-pair sequencer here too; in V2_ONLY this
-    // is the audible instance.
+    // pump the sequencer here too (test mode: the pair's, by frames).
     v2_ail_pump(g);
     v2_host_frame_limit(g);                 // the run's frame budget: the same deterministic stop inside the blocking loops
+    v2_watch_clock_done();
 }
 
-// The end of a turn of a loop the game turns itself: the picture is shown and the display's pace kept. (In test mode the
-// loops are the original's; a unit's case of a whole procedure shows nothing and waits for nobody.)
+// The end of a turn: the picture is shown and the display's pace kept. (Test mode keeps no pace, and its picture is what the
+// flips have shown.)
 static void v2_loop_turn_shown(GameState& g) {
 #ifdef V2_ONLY
     v2_do_render(g);
@@ -873,12 +718,11 @@ static void v2_loop_turn_shown(GameState& g) {
 // ============================================================================
 
 // A turn of the wait, loc_10169, behind its read of the input; true — a button of the C0C0h mask is newly pressed.
-// (The read comes before the tick: the original reads (0169 call sub_12352) and only then signals
-// V2_PHASE_VIKING_SWITCH_LOOP, whose tick steps the frame counter and drains the frame-tagged replay; a tick in front of
+// (The read comes before the tick, which steps the frame counter and drains the frame-tagged replay: a tick in front of
 // the read handed a replay's press to this turn's read, a turn earlier than in the original's world — the replay-drain
 // divergence between the builds, 2026-09-11.)
 static bool v2_viking_wait_turn(GameState& g) {
-    v2_blocking_loop_tick(g, "switch");
+    v2_blocking_loop_tick(g, V2_AT_WAIT_TURN, "switch");
 
     // test word_28898 (DS:0x03B8 = ds_seg + 0x28898 - 0x284E0 = 0x3B8) & 0xC0C0
     uint16_t edges = g.input_edges();
@@ -920,17 +764,6 @@ static void v2_viking_wait_10169(GameState& g) {
     } while (!v2_viking_wait_turn(g));
     v2_read_input_12352_iter(g);                                             // 0191 jmp sub_12352: the button's edge is gone behind it
 }
-// Test mode's part of it: the original turns the wait and signals every turn behind its read of the input. The flag the
-// wait is for is v2_frame_asks' to take, but for the wait at the top of a frame — there this phase is the first the mirror
-// hears of it (0164 and word_28814, 0FFFBh; the frame's own look at the flags comes with PRE_VM and must not answer them
-// once more).
-void v2_run_viking_switch_loop(GameState& g) {
-    if (g.frame_flags() & FRAMEF_WAIT) {
-        g.frame_flags(g.frame_flags() & (uint16_t)~FRAMEF_WAIT);
-        g.eng.frame_waited = true;
-    }
-    (void)v2_viking_wait_turn(g);                                            // the original goes by its own test
-}
 
 // 0138..0157 and 0164: the first flag that is set of 4, 1 and 2 — in that order — is the one that is answered.
 //   0138 mov ax, [334h]
@@ -959,11 +792,8 @@ static void v2_run_transition_chain(GameState& g) {
     v2_music_dispatch(g, 0x25B9);                             // 0157 call sub_1774F: the level's way out in the music, off_3285A[ds:25B9h & 0FFh] (sub_17749's dispatch, which reads ds:25B7h)
     if (v2_snes_lane(g)) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
     g.transition((uint16_t)(g.transition() + 1));             // 015A inc word_2880F
-    v2_watch_transition(g, V2_TRANSITION_BEFORE_VM);
     v2_vm_pass_14207(g);                                      // 015E call sub_14207: the old level's scripts once more, each at its way out
-    v2_watch_transition(g, V2_TRANSITION_AFTER_VM);
     v2_load_level_11080(g);                                   // 0161 jmp sub_11080
-    v2_watch_transition(g, V2_TRANSITION_AFTER_11080);
     g.eng.current_level = g.level();                          // the frame's begin loads nothing on its own
 }
 
@@ -974,9 +804,6 @@ void v2_frame_flags_10138(GameState& g) {
     case V2FrameAsks::Nothing:
         break;
     case V2FrameAsks::Wait:
-#ifndef V2_ONLY
-        if (!v2_fntest_keys.on) break;                                       // test mode: the original turns the wait (v2_run_viking_switch_loop); a unit's case has it here
-#endif
         v2_viking_wait_10169(g);
         break;
     case V2FrameAsks::Load:
@@ -1044,14 +871,12 @@ void v2_transition_kick_102ad(GameState& g) {
 }
 
 // ============================================================================
-// sub_11BA5 (002Dh): the inventory — the game stands still behind it. The game goes through v2_inventory_11ba5; in test
-// mode the original blocks in its own loop and signals V2_PHASE_PAUSE_ENTRY in front of loc_11C1F and V2_PHASE_PAUSE_LOOP
-// every turn behind its read of the input.
+// sub_11BA5 (002Dh): the inventory — the game stands still behind it.
 // ============================================================================
 
 // 1BB7..1C1C: the picture as it is once more, with the viking controlled in it whatever his blink was at; the cursor on
 // the item chosen last.
-void v2_run_pause_entry(GameState& g) {
+static void v2_inventory_open(GameState& g) {
     if (g.sfx_mute_lob() == 0) fx::play_sfx_no_audit(g, 0);                      // 1BBA call sub_177BB: ax = 0
     g.quit_blink(0x11);                                                          // 1BBD mov word_28925, 11h
     g.quit_mode(1);                                                              // 1BC3 mov word_28927, 1: browsing
@@ -1101,21 +926,18 @@ static bool v2_inventory_turn(GameState& g) {
     if (closes) v2_hud_item_sync_12199(g);                                       // 1C4E call sub_12199, behind the loop
     return closes;                                                               // 1C4B popf / 1C4C jnb loc_11C1F
 }
-void v2_run_pause_loop(GameState& g) {
-    v2_blocking_loop_tick(g, "pause");           // the counter and the run's frame budget (see v2_run_viking_switch_loop)
-    (void)v2_inventory_turn(g);                  // the original goes by its own carry
-}
 
 // The whole procedure. The loop turns until the inventory closes and has no count, as the original's; a frame budget
 // ends the run inside the tick, need_quit leaves the loop.
 static void v2_inventory_11ba5(GameState& g) {
     if (!(g.level_flags_b() & LEVELF_HUD)) return;                               // 1BA5 test byte_2AAAF, 1
     if (!(g.input_edges() & INPUT_INVENTORY)) return;                            // 1BAC test word_28898, 2000h
-    v2_run_pause_entry(g);
+    v2_inventory_open(g);
+    v2_watch_at(V2_AT_INVENTORY);
     for (;;) {
         if (need_quit) break;
         v2_read_input_12352_iter(g);                                             // 1C1F call sub_12352
-        v2_blocking_loop_tick(g, "pause");
+        v2_blocking_loop_tick(g, V2_AT_INVENTORY_TURN, "pause");
         if (v2_inventory_turn(g)) break;
         v2_loop_turn_shown(g);
     }
@@ -1128,9 +950,6 @@ static void v2_inventory_11ba5(GameState& g) {
 //   F10, Alt+X, Alt+Q    sub_10350 (00E4h): sub_103CA, which shows the level's password too and calls sub_104A1. "Yes"
 //                        is the way out to DOS (0418).
 // Both callers shade the picture for the time of the question: sub_1450B before it, sub_14590 behind it.
-// The game goes through v2_quit_prompt_1041c and v2_quit_keys_10350 below. In test mode the original blocks in its own
-// loop and signals the parts: V2_PHASE_PW_ENTRY or V2_PHASE_PW_ENTRY_F10, V2_PHASE_TRANSITION_TEXT every turn,
-// V2_PHASE_PW_EXIT; the procedures whole are its units' (engine/fntest/loop.inc).
 // What the parts hand on is the engine's `prompt` (engine/engine.h).
 // ============================================================================
 
@@ -1297,17 +1116,19 @@ static void v2_prompt_close(GameState& g) {
 // sub_104A1. Its loop turns until sub_105CB answers with the carry and has no count, as the original's: a frame budget
 // ends the run inside the tick, need_quit — the window closed, Ctrl-C — leaves the loop with "no".
 static void v2_quit_prompt_104a1(GameState& g) {
+    v2_watch_at(V2_AT_QUESTION);
     v2_prompt_begin(g);
     for (;;) {
         if (need_quit) break;
         v2_prompt_retraces(g);
         v2_read_input_12352_iter(g);                                                             // 04E3 call sub_12352
-        v2_blocking_loop_tick(g, "pw_body");
+        v2_blocking_loop_tick(g, V2_AT_QUESTION_TURN, "pw_body");
         if (v2_prompt_answered(g)) break;
         v2_loop_turn_shown(g);                                                                   // 04EE jmp loc_104C3
     }
     v2_read_input_12352_iter(g);                                                                 // 04F1 call sub_12352: the answer's edge is gone behind it
     v2_prompt_close(g);
+    v2_watch_at(V2_AT_QUESTION_GONE);
 }
 // sub_1047C: Esc's question. It runs on into sub_104A1.
 static void v2_quit_prompt_1047c(GameState& g) {
@@ -1352,58 +1173,15 @@ static void v2_quit_keys_10350(GameState& g) {
     v2_prompt_unshade(g);
 }
 
-// Test mode's parts, at the original's signals: in front of 04A1 — the head has run —, every turn behind its read of
-// the input, and at loc_104FF.
-void v2_run_pw_entry(GameState& g, V2Prompt which) {
-    v2_prompt_shade(g);
-    v2_prompt_head(g, which);
-    v2_prompt_begin(g);
-}
-void v2_run_transition_text_loop(GameState& g) {
-    // One tick a turn, at the place where the game's own loop has it, so that both builds run the same replay clock
-    // here. (A second tick in this handler stepped the counter twice a turn: 2026-09-12, the recordings that pass
-    // through the box were moved onto the single one.)
-    v2_prompt_retraces(g);
-    v2_blocking_loop_tick(g, "pw_body");
-    (void)v2_prompt_answered(g);                 // the original goes by its own carry; the loop's end comes as V2_PHASE_PW_EXIT
-}
-void v2_run_pw_exit(GameState& g) {
-    v2_prompt_close(g);
-    if (g.eng.prompt.which == V2Prompt::F10 && (g.frame_flags() & FRAMEF_OVER)) return;          // 0418: the original is on its way out, the picture shaded
-    v2_prompt_unshade(g);
-}
-
-// V2_PHASE_INPUT_UPDATE signal handler — fires from inside orig sub_12352.
-// One call per orig sub_12352 → one v2_read_input_12352_iter on shadow → shadow input
-// (word_28896/28898/2889A) tracks orig 1:1 across all call sites.
-void v2_run_input_update(GameState& g) {
-#ifndef V2_ONLY
-    v2_int9_take_mirror(g);                                                  // the live keys the original's read took
-#endif
-    v2_read_input_12352_iter(g);
-    // 08A0 call sub_10138: the read was the one behind a dialogue's command, and the flags are answered next. (No command
-    // reads the input itself, so the read that follows V2_PHASE_PRE_SUB_1086F is 089D's.)
-    if (g.eng.cmd_answer_due) {
-        g.eng.cmd_answer_due = false;
-        v2_frame_flags_10138(g);
-    }
-}
-
 // ============================================================================
-// V2 game thread — barrier-synchronized with original game loop.
-// v2 runs in its own thread. seg000 signals each phase via v2_signal_phase().
-// Both threads process the same phase simultaneously on different data.
+// The game thread: it turns the frames, in the game and in test mode (there the original's translation runs in a thread
+// of its own, and the two meet at places on the way: engine/watch.h, V2Place).
 // ============================================================================
 
-static std::mutex v2_barrier_mutex;
-static std::condition_variable v2_cv_start, v2_cv_done;
-static int v2_pending_phase = -1;    // -1=idle, -2=quit
-static bool v2_phase_complete = true;
-static uint16_t v2_barrier_ds = 0;
 static std::thread v2_game_thread;
 
 // Hang detector: tracks current phase + last progress timestamp
-static std::atomic<int> v2_current_phase{-1};       // phase v2 thread is processing right now
+static std::atomic<int> v2_current_phase{-1};       // the phase the game thread is in right now
 static std::atomic<int> v2_last_render_sub{0};      // the last render phase entered: 1..3, 0 from FRAME_BEGIN to render1 (compose.h MOTION EXACT)
 // compose.h (the presenter's MOTION EXACT / CAMERA SMOOTH): the sub-frame of the flip being
 // captured — the last render phase entered (1..3): a flip in render1..3 carries its own, a flip
@@ -1420,7 +1198,7 @@ static std::atomic<int> v2_last_render_sub{0};      // the last render phase ent
 int v2_flip_subframe(void) {
     return v2_last_render_sub.load(std::memory_order_relaxed);
 }
-static std::atomic<uint64_t> v2_last_progress_ms{0}; // last time signal_phase OR phase_complete advanced
+static std::atomic<uint64_t> v2_last_progress_ms{0}; // the last time a phase was entered or left
 static std::thread v2_hang_detector_thread;
 static std::atomic<bool> v2_hang_detector_quit{false};
 
@@ -1428,15 +1206,13 @@ static std::atomic<bool> v2_hang_detector_quit{false};
 static const char* v2_phase_name(int phase) {
     static const char* const NAMES[] = {
         "FRAME_BEGIN", "PRE_VM", "VM", "POST_VM", "RENDER1", "POST_FLIP1", "RENDER2", "POST_FLIP2", "RENDER3", "AUDIO_TICK", "POST_FLIP3",
-        "FRAME_END", "VIKING_SWITCH_LOOP", "PAUSE_ENTRY", "PAUSE_LOOP", "TRANSITION_TEXT", "PRE_SUB_1086F", "PW_ENTRY", "PW_ENTRY_F10",
-        "PW_EXIT", "INPUT_UPDATE", "QUIT",
+        "FRAME_END",
     };
     static_assert(sizeof NAMES / sizeof NAMES[0] == V2_PHASE_COUNT, "a name for every phase");
     return phase >= 0 && phase < V2_PHASE_COUNT ? NAMES[phase] : "IDLE";
 }
 
-// one phase on the game thread — a frame phase, or a blocking-loop phase of the test build:
-// the hang detector's marks, the dispatch, the per-phase verify
+// one phase on the game thread: the hang detector's marks, the dispatch
 static void v2_run_phase(GameState& g, int phase, uint16_t ds) {
         // Track for hang detector
         v2_current_phase.store(phase, std::memory_order_relaxed);
@@ -1458,58 +1234,35 @@ static void v2_run_phase(GameState& g, int phase, uint16_t ds) {
             case V2_PHASE_AUDIO_TICK:   { v2_phase_audio_tick(g, ds); break; }
             case V2_PHASE_POST_FLIP3:   v2_phase_post_flip3(g, ds); break;
             case V2_PHASE_FRAME_END:    v2_phase_frame_end(g, ds); break;
-            // === Blocking phase handlers ===
-            // Each runs FULL blocking loop in v2 thread, parallel to orig's own
-            // blocking loop. Both spin reading input from shared SDL state, both
-            // exit on same input. Verify clean (input_keys/input_keys_v2 atomic).
-            case V2_PHASE_VIKING_SWITCH_LOOP: v2_run_viking_switch_loop(g); break;
-            case V2_PHASE_PAUSE_ENTRY: { v2_run_pause_entry(g); break; }
-            case V2_PHASE_PAUSE_LOOP:         v2_run_pause_loop(g); break;
-            case V2_PHASE_TRANSITION_TEXT:    v2_run_transition_text_loop(g); break;
-            case V2_PHASE_PRE_SUB_1086F:      g.eng.cmd_answer_due = v2_cmd_turn(g); break;
-            case V2_PHASE_PW_ENTRY:           v2_run_pw_entry(g, V2Prompt::Esc); break;
-            case V2_PHASE_PW_ENTRY_F10:       v2_run_pw_entry(g, V2Prompt::F10); break;
-            case V2_PHASE_PW_EXIT:            v2_run_pw_exit(g); break;
-            case V2_PHASE_INPUT_UPDATE:       v2_run_input_update(g); break;
-            case V2_PHASE_QUIT:               v2_watch_quit(); break;   // the original leaves for DOS: the compare is the phase
         }
-        // Universal per-phase DS verify after each phase completes (skip blocking phases): the listener's
-        if (phase >= 0 && phase <= V2_PHASE_FRAME_END)
-            v2_watch_phase_done(v2_phase_name(phase), phase == V2_PHASE_FRAME_END);
 
         // Phase done — clear current_phase to signal "idle"
         v2_current_phase.store(-1, std::memory_order_relaxed);
         v2_last_progress_ms.store(SDL_GetTicks(), std::memory_order_relaxed);
 }
 
+// The frames of a run: the phases in the original's order.
+static const int v2_frame_phases[V2_PHASE_COUNT] = {
+    V2_PHASE_FRAME_BEGIN, V2_PHASE_PRE_VM, V2_PHASE_VM, V2_PHASE_POST_VM, V2_PHASE_RENDER1, V2_PHASE_POST_FLIP1, V2_PHASE_RENDER2,
+    V2_PHASE_POST_FLIP2, V2_PHASE_RENDER3, V2_PHASE_AUDIO_TICK, V2_PHASE_POST_FLIP3, V2_PHASE_FRAME_END };
+
 #ifndef V2_ONLY
-// test mode: the phases arrive from the orig thread through the barrier (v2_signal_phase)
+// Test mode: the whole game from its start on — the original stands behind its own one-time start (seg000 0015h) and is
+// met at every place from there (verify/meet.h). Nothing here keeps a pace: the waits of the two programs do.
 static void v2_game_thread_func() {
-    while (true) {
-        std::unique_lock<std::mutex> lock(v2_barrier_mutex);
-        v2_cv_start.wait(lock, []{ return v2_pending_phase != -1; });
-
-        int phase = v2_pending_phase;
-        uint16_t ds = v2_barrier_ds;
-        lock.unlock();
-
-        if (phase == -2) break; // quit
-
-        v2_run_phase(g_game, phase, ds);
-
-        lock.lock();
-        v2_pending_phase = -1;
-        v2_phase_complete = true;
-        v2_cv_done.notify_one();
-    }
+    const uint16_t ds = v2_current_ds_val;
+    v2_meet_join();
+    v2_game_entry(g_game, ds);
+    while (!need_quit)
+        for (int phase : v2_frame_phases) v2_run_phase(g_game, phase, ds);
+    v2_meet_close();                         // the window is closed: the original is not held any more
 }
 #else
 std::atomic<bool> v2_game_thread_done{false};   // the frame loop has left (v2_game_thread_stop waits on it)
 // The game build (2026-09-15): the simulation thread runs the frame loop itself — the twelve
-// phases of one game frame in the orig's order, no barrier (nothing sits on the other side of
-// it here; the blocking loops are inline in the mirrors). Formerly v2_main.cpp's loop signalled
-// the phases one by one from the main thread, which now belongs to the SDL events and the
-// presenter. The pacing is the vsync waits inside the phases (v2_tick_sleep); the 16 ms sleep
+// phases of one game frame in the orig's order (the blocking loops are inline in the mirrors);
+// the main thread belongs to the SDL events and the presenter.
+// The pacing is the vsync waits inside the phases (v2_tick_sleep); the 16 ms sleep
 // at the bottom only bounds the spins that flip nothing (menus, idle).
 // FRAME DELAY (v2_timing.h): the frame starts late by what the refresh leaves after the frame's own
 // work up to render1's flip — measured as an average with a safety of half again, plus the
@@ -1716,9 +1469,6 @@ void v2_twin_entry(uint16_t ds_val) {
 }
 
 static void v2_game_thread_func() {
-    static const int seq[12] = { V2_PHASE_FRAME_BEGIN, V2_PHASE_PRE_VM, V2_PHASE_VM, V2_PHASE_POST_VM,
-                                 V2_PHASE_RENDER1, V2_PHASE_POST_FLIP1, V2_PHASE_RENDER2, V2_PHASE_POST_FLIP2,
-                                 V2_PHASE_RENDER3, V2_PHASE_AUDIO_TICK, V2_PHASE_POST_FLIP3, V2_PHASE_FRAME_END };
     const uint16_t ds = 0;
     uint32_t frame_target_ms = SDL_GetTicks();
     const uint32_t FRAME_PERIOD_MS = V2_FRAME_BUDGET_MS;   // v2_timing.h
@@ -1731,14 +1481,12 @@ static void v2_game_thread_func() {
     while (!need_quit) {
         v2_frame_delay_sleep(novsync != 0);   // FRAME DELAY: the frame's start close to render1's vsync
         const uint32_t frame_start_ms = SDL_GetTicks();
-        uint32_t phase_ms[12] = {0};
-        for (int i = 0; i < 12; i++) {
+        uint32_t phase_ms[V2_PHASE_COUNT] = {0};
+        for (int i = 0; i < V2_PHASE_COUNT; i++) {
             const uint32_t t = SDL_GetTicks();
-            v2_dbg_signal_phase_calls++;
-            v2_run_phase(g_game, seq[i], ds);
-            v2_dbg_phase_complete++;
+            v2_run_phase(g_game, v2_frame_phases[i], ds);
             phase_ms[i] = SDL_GetTicks() - t;
-            if (seq[i] == V2_PHASE_RENDER1) v2_frame_delay_note_render1();
+            if (v2_frame_phases[i] == V2_PHASE_RENDER1) v2_frame_delay_note_render1();
         }
         if (g_twin) v2_twin_frame(ds);        // V2_TWIN: the second engine's frame, and the comparison
         if (SDL_GetTicks() - frame_start_ms > 30)
@@ -1786,27 +1534,19 @@ static uint16_t v2_hang_peek16(const GameState& g, uint16_t off) {
     return (uint16_t)(g.peek(off) | (g.peek((uint16_t)(off + 1)) << 8));
 }
 // Hang detector — runs on separate thread, checks every 500ms.
-// If v2 thread hasn't progressed for >2 sec while in a phase OR 5 sec while
-// idle (orig hung), prints diagnostic info.
+// If the game thread hasn't progressed for >2 sec while in a phase OR 5 sec while
+// it waits — for the original's side of test mode —, prints diagnostic info.
 static void v2_hang_detector_func() {
     uint64_t last_warn_ms = 0;
-    int64_t last_signal_count = 0;
-    int64_t last_complete_count = 0;
     while (!v2_hang_detector_quit.load(std::memory_order_acquire)) {
         SDL_Delay(500);
         uint64_t now = SDL_GetTicks();
         int phase = v2_current_phase.load(std::memory_order_relaxed);
         uint64_t last_prog = v2_last_progress_ms.load(std::memory_order_relaxed);
         uint64_t elapsed = (now > last_prog) ? (now - last_prog) : 0;
-        int64_t sig = v2_dbg_signal_phase_calls.load();
-        int64_t cmp = v2_dbg_phase_complete.load();
-        bool in_phase = (phase >= 0);
-        bool sig_advancing = (sig != last_signal_count);
-        bool cmp_advancing = (cmp != last_complete_count);
-        last_signal_count = sig;
-        last_complete_count = cmp;
-        // Threshold: 2 sec if v2 stuck in phase, 5 sec if everyone idle (orig stuck)
-        uint64_t threshold = in_phase ? 2000 : 5000;
+        const bool waits = v2_watch_waits();
+        // Threshold: 2 sec if the game thread is stuck in a phase, 5 sec if it waits (the original stuck)
+        uint64_t threshold = (phase >= 0 && !waits) ? 2000 : 5000;
         if (elapsed > threshold && (now - last_warn_ms) > 5000) {
             last_warn_ms = now;
             const char* phase_name = v2_phase_name(phase);
@@ -1817,67 +1557,20 @@ static void v2_hang_detector_func() {
             uint16_t shadow_2B64 = v2_hang_peek16(g_game, DS_CMD_READ);
             uint16_t shadow_445  = v2_hang_peek16(g_game, DS_QUIT_BLINK);
             v2_log(Log::Loop,
-                "V2-HANG-DETECT[%lums elapsed]: phase=%s sig=%lld cmp=%lld sig_adv=%d cmp_adv=%d "
+                "V2-HANG-DETECT[%lums elapsed]: phase=%s%s "
                 "shadow lvl=%04X mode=%02X DS_VSYNC_COUNT(vsync)=%04X DS_CMD_WRITE(cmd_buf_wr)=%04X "
                 "DS_CMD_READ(cmd_buf_rd)=%04X 0x445(28925)=%04X\n",
-                (unsigned long)elapsed, phase_name, (long long)sig, (long long)cmp,
-                (int)sig_advancing, (int)cmp_advancing,
+                (unsigned long)elapsed, phase_name, waits ? " (waits for the original)" : "",
                 shadow_25AD, shadow_25BA, shadow_A39C, shadow_218F, shadow_2B64, shadow_445);
             fflush(stderr);
         }
     }
 }
 
-// BLOCKING-DIAGNOSTIC counters. Public so other code (sub_1797b, sub_10130) can bump.
-std::atomic<int64_t> v2_dbg_render_callback_calls{0};
-std::atomic<int64_t> v2_dbg_word3287c_dec_calls{0};
-std::atomic<int64_t> v2_dbg_sub10130_spins{0};
-std::atomic<int64_t> v2_dbg_sub10130_exits{0};
-std::atomic<int64_t> v2_dbg_signal_phase_calls{0};
-std::atomic<int64_t> v2_dbg_phase_complete{0};
-
-void v2_signal_phase(V2Phase phase, uint16_t ds_val) {
-    if (!v2_m2c_base || !myDrawInfo_v2) return;
-    v2_dbg_signal_phase_calls++;
-    // Forensics (V2_PHASE_LOG=1): exact signal order with the frame
-    // counter — resolves which world-phase interleaving produced a split.
-    {
-        static const bool _pl = dbg::is_set("V2_PHASE_LOG");
-        if (_pl) {
-            // the engine's game_frame: engine/engine.h
-            v2_log(Log::Loop, "PHASE[f%d]: %d\n", g_engine.game_frame, (int)phase);
-        }
-    }
-    {
-        std::unique_lock<std::mutex> lock(v2_barrier_mutex);
-        v2_barrier_ds = ds_val;
-        v2_pending_phase = (int)phase;
-        v2_phase_complete = false;
-        v2_cv_start.notify_one();
-        v2_cv_done.wait(lock, []{ return v2_phase_complete; });
-    }
-    v2_dbg_phase_complete++;
-    // Blocking diagnostic: every 60 FRAME_END signals print all counters.
-    // If render_callback_calls or word3287c_dec stops growing → render thread blocked.
-    // If signal_phase_calls > phase_complete by a lot → v2 thread blocked.
-    // If sub10130_spins grows but exits doesn't → word_3287c not being DEC'd → render thread issue.
-    static int fe_count = 0;
-    static const bool diag_en = dbg::is_set("V2_BLOCK_DIAG");
-    if (diag_en && phase == V2_PHASE_FRAME_END && ++fe_count % 60 == 0) {
-        v2_log(Log::Loop,
-          "V2-BLOCK-DIAG[%d frame_ends]: render_callback=%lld word3287c_dec=%lld "
-          "sub10130: spins=%lld exits=%lld | signal_phase=%lld phase_complete=%lld\n",
-          fe_count,
-          (long long)v2_dbg_render_callback_calls.load(),
-          (long long)v2_dbg_word3287c_dec_calls.load(),
-          (long long)v2_dbg_sub10130_spins.load(),
-          (long long)v2_dbg_sub10130_exits.load(),
-          (long long)v2_dbg_signal_phase_calls.load(),
-          (long long)v2_dbg_phase_complete.load());
-    }
-}
-
 void v2_game_thread_start() {
+#ifndef V2_ONLY
+    v2_meet_open();                          // from here on the original stops at its places
+#endif
     v2_game_thread = std::thread(v2_game_thread_func);
     v2_hang_detector_thread = std::thread(v2_hang_detector_func);
     // atexit detach: иначе при exit() из самого v2_game_thread (например
@@ -1904,12 +1597,10 @@ void v2_game_thread_stop() {
     if (v2_game_thread_done.load(std::memory_order_acquire)) { if (v2_game_thread.joinable()) v2_game_thread.join(); }
     else if (v2_game_thread.joinable()) v2_game_thread.detach();
 #else
-    {
-        std::lock_guard<std::mutex> lock(v2_barrier_mutex);
-        v2_pending_phase = -2;
-        v2_cv_start.notify_one();
-    }
-    if (v2_game_thread.joinable()) v2_game_thread.join();
+    // The caller is the original's thread, and the process is about to end: the engine's stands somewhere inside a frame,
+    // and stays there.
+    v2_meet_close();
+    if (v2_game_thread.joinable()) v2_game_thread.detach();
 #endif
 }
 

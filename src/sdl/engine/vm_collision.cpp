@@ -2298,9 +2298,6 @@ void v2_vm_op_4F_j_not_platform(V2VM& vm) {
         v2_vm_runtime_dispatch(vm, 0x87AE, 1);   // si=2 byte offset = word[1]
     }
 }
-// (The watch list — the addresses scanned for changes around every opcode dispatch, for the write ring a divergence
-// dumps — is test mode's listener's: verify/watch.cpp, v2_watch_coll_step_begin / _end.)
-
 // sub_15569: collision detection VM — runs from [si+0x132D] using off_30CAC table.
 // Stops when opcode 0x01 is encountered (checked before dispatch, unlike main VM).
 static void v2_run_collision_vm(GameState& g, uint16_t obj_si) {
@@ -2338,14 +2335,11 @@ static void v2_run_collision_vm(GameState& g, uint16_t obj_si) {
             v2_leave_running(1);
         }
         v2_op_main_count[opcode]++;  // B5 coverage
-        // The instruction's two ends are reported (engine/watch.h): test mode keeps the watched words from before
-        // it and, after it, records the collision opcode for the index-by-index compare against orig
-        // (v2_vm_coll_trace_compare) and the changed words for its write ring. The probe of object 0's Y
-        // (debug/probes_vm.cpp) stands on both sides of them, as its lines did.
+        // The instruction has run (engine/watch.h): test mode records it, to be compared with the original's one by one. The
+        // probe of object 0's Y (debug/probes_vm.cpp) stands on both sides of it.
         const uint16_t probe_y = v2_probe_coll_step_begin(g, obj_si);
-        const V2WatchCollStep step_watch = v2_watch_coll_step_begin(g);
         v2_vm_optable[opcode](vm);
-        v2_watch_coll_step_end(step_watch, g, obj_si, opcode, pc_before, vm.pc);
+        v2_watch_coll_step_end(g, obj_si, opcode, pc_before, vm.pc);
         v2_probe_coll_step_end(probe_y, g, obj_si, opcode, pc_before);
     }
     g.eng.vm_di_track = vm.di_track;   // persist exit di
