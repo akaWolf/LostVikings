@@ -11341,6 +11341,60 @@ int ft_selftest_1041c(void) {
 }
 
 // ---------------------------------------------------------------------------
+// sub_10138: which of the frame's flags [334] is answered, and what that makes of the DS before the answer itself: the
+// original is stopped at the first call of the wait (0169) or of the level's load (0157), or it returns; the mirror
+// (v2_frame_flags_10138) says the same of the three and leaves the same DS. Every combination of the three flags, alone and
+// among others, with several levels in [25C9].
+int ft_selftest_10138_flags(void) {
+    FtSynthStats grid;
+    long diff_budget = 12;
+    v2_set_m2c_base(v2_fntest_m2c_base());
+    static const char* const ASKS[] = { "nothing", "the wait", "the load" };
+    static const uint16_t OTHERS[] = { 0, 0x0008, 0x0010, 0x8000, 0xFFF8 };
+    static const uint16_t LEVELS[] = { 0, 2, 0x25, 0x2C, 0xFFFF };
+    for (uint16_t others : OTHERS) for (uint16_t level : LEVELS) for (uint16_t f = 0; f < 8; f++) {
+        grid.cases++;
+        memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
+        ft_wr16(g_synth_in, 0x0334, (uint16_t)(others | f));
+        ft_wr16(g_synth_in, 0x25C9, level);
+        ft_wr16(g_synth_in, 0x92FF, 1);
+        ft_wr16(g_synth_in, 0xA39C, 0);
+        ft_fill_tail(g_synth_in);
+        memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
+        uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+        // the wait has no call before 0169, the load none before 0157: the place to stop at is the one the flags lead to
+        // when they are read as the listing reads them — any other way fails the case
+        v2_fntest_stop_call = (f & 4) ? 0x0169 : 0x0157; v2_fntest_stop_turn = 1;
+        v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_10138), g_synth_orig, regs);
+        const uint16_t stop = v2_fntest_stop_call;
+        v2_fntest_stop_call = 0;
+        const int orig = v2_fntest_exit_how == FT_EXIT_RETURNED ? 0 : v2_fntest_exit_how == FT_EXIT_AT_CALL ? (stop == 0x0169 ? 1 : 2) : -1;
+        ft_scratch_load(g_synth_in);
+        const int v2 = v2_fntest_call_frame_flags(g_scratch);
+        ft_carrier_settle();
+        long diffs = 0;
+        if (orig != v2) {
+            diffs++;
+            if (diff_budget-- > 0)
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_10138 flags]: [334]=%04X [25C9]=%04X: the original %s, v2 answers with %s\n",
+                        others | f, level, orig < 0 ? v2_fntest_exit_text(v2_fntest_exit_how) : ASKS[orig], ASKS[v2]);
+        }
+        for (uint32_t a = 0; a < 0x10000; a++) {
+            if (g_scratch[a] == g_synth_orig[a]) continue;
+            if (v2_fntest_ds_skip(a)) continue;
+            diffs++;
+            if (diff_budget-- > 0)
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_10138 flags]: [334]=%04X [25C9]=%04X: addr=%04X orig=%02X v2=%02X\n",
+                        others | f, level, a, g_synth_orig[a], g_scratch[a]);
+        }
+        if (diffs) grid.fail++; else grid.pass++;
+    }
+    fprintf(stderr, "FNSELFTEST-SUMMARY[sub_10138 flags]: grid %ld/%ld — total cases=%ld fail=%ld%s\n",
+            grid.pass, grid.cases, grid.cases, grid.fail, grid.fail ? "  <<< DIVERGENCE" : "");
+    return grid.fail ? 1 : 0;
+}
+
+// ---------------------------------------------------------------------------
 // sub_105cb: password exit check — CF (regs[7]) + AX + full DS. The Y/N spec
 // keys are LIVE sdl_spec_state atomics (both oracle and v2 read the same
 // array), so cases preset them via direct stores and restore after.
@@ -16444,7 +16498,7 @@ int v2_fntest_selftest_env(void) {
     if (all || strstr(env, "sub_10350")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_10350, ft_seed(0xD0500013u)); }
     if (all || strstr(env, "sub_1754c")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_1754C, ft_seed(0xD0500014u)); }
     if (all || strstr(env, "sub_17561")) { matched = true; rc |= ft_port_native_skip("sub_17561"); }
-    if (all || strstr(env, "sub_10138")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_10138, ft_seed(0xD0500016u)); }
+    if (all || strstr(env, "sub_10138")) { matched = true; rc |= ft_selftest_10138_flags(); rc |= ft_selftest_dosio(FT_SUB_10138, ft_seed(0xD0500016u)); }
     if (all || strstr(env, "sub_1775d")) { matched = true; rc |= ft_port_native_skip("sub_1775d"); }
     if (all || strstr(env, "sub_12352")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_12352, ft_seed(0xD0500018u));
                                            rc |= ft_selftest_sub12352d(ft_seed(0x12352001u)); }

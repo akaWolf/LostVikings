@@ -422,19 +422,10 @@ void v2_cmd_loop_1086f(GameState& g) {
         g.input_prev(ax);
     }
 #endif
-    // sub_10138 emulation: orig (eip 0x138-0x14A) tests bits 4/1/2 of word_28814:
-    //   bit 4 (val=4) → loc_10164: AND ~4, fall through to loc_10169 viking switch wait
-    //   bit 0 (val=1) → loc_10151: TRANSITION (sub_1774F + sub_14207 + sub_11080)
-    //   bit 1 (val=2) → loc_1014b: word_2AAA9=0x25, fall through to loc_10151
-    // Test mode: orig main thread blocks in loc_10169 inner loop (signaling
-    // V2_PHASE_VIKING_SWITCH_LOOP per iter to v2). v2 mirror just mirrors AND of
-    // bit 2 and waits for next per-iter signal at top of sub_1086f loop.
-    // V2_ONLY mode: orig main thread doesn't exist → v2 mirror must loop the
-    // viking switch wait LOCALLY (mirror of orig loc_10169 looping until input).
-    {
-        uint16_t btns = g.frame_flags();
-        if (btns & 4) {
-            g.frame_flags(g.frame_flags() & (0xFFFB));
+    // 0894 call sub_10138: what the command asks for (engine/loop.h). The wait: in test mode the original blocks in
+    // loc_10169 and signals V2_PHASE_VIKING_SWITCH_LOOP each turn; the game build turns it here.
+    switch (v2_frame_flags_10138(g)) {
+        case V2FrameAsks::Wait:
 #ifdef V2_ONLY
             // V2_SNAP_WAIT=1: dump the frame shown during the FIRST dialog /
             // viking-switch wait to ladder_wait.ppm in the dumps' directory (debug/dumps.h; the password box at
@@ -445,20 +436,14 @@ void v2_cmd_loop_1086f(GameState& g) {
                 if (_sw < 0) _sw = dbg::has_value("V2_SNAP_WAIT") ? 1 : 0;
                 if (_sw == 1) { char fn[512]; v2_do_render(g); v2_dbg_dump_frame_ppm(dbg::dump_path(fn, sizeof fn, "ladder_wait.ppm")); _sw = 2; }
             }
-            // Mirror orig loc_10169 inner loop (eips 0x169..0x18F): loops calling
-            // sub_12352+sub_101be+3×(sub_16775+sub_10130+sub_108c8) until input flag
-            // (word_28898 & 0xC0C0) detected. Use return value — function resets
-            // ds:0x3B8 to 0 on exit via second sub_12352, so external check fails.
-            while (!need_quit) {
-                if (v2_run_viking_switch_loop(g)) break;  // input received → exit
-            }
 #endif
-        } else if (btns & 1) {
+            v2_viking_wait_10169(g);
+            break;
+        case V2FrameAsks::Load:
             v2_run_transition_chain(g);
-        } else if (btns & 2) {
-            g.level_load(0x25);
-            v2_run_transition_chain(g);
-        }
+            break;
+        case V2FrameAsks::Nothing:
+            break;
     }
 }
 

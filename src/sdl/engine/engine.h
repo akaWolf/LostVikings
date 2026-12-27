@@ -98,6 +98,7 @@ struct Engine {
     uint8_t pal_tick_acc = 0;             // the console palette-tick accumulator (LVX_PALTICK3; v2_pal_ui_cycle_101be has the model). Reset on level load.
     // --- the frame loop (engine/loop.cpp, engine/video.cpp) ---
     bool frame_active = false;            // true between frame_begin and frame_end, false when JMP sub_11080 skips rest
+    bool frame_waited = false;            // test mode: the original's sub_10138 has answered this frame's flags with its wait, whose turns came as phases (loop.cpp)
     bool in_115d2_transition_render = false;   // transition-path flag (see note at v2_game_loop_post_vm)
     // Set true ONLY while inside v2_phase_post_vm (NOT when game_loop_post_vm is called
     // from sub_11080 transition path — a level's load, the game's entry included). Used to gate

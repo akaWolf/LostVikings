@@ -207,6 +207,38 @@ void v2_render_callback(GameState& g) {
 // ============================================================================
 
 
+// sub_10138, 0138..0157 and 0164: the first flag that is set of 4, 1 and 2 — in that order — is the one that is answered.
+//   0138 mov ax, [334h]
+//   013B test ax, 4 / jnz loc_10164: and [334h], 0FFFBh — the wait; the other flags stay for the next time
+//   0140 test ax, 1 / jnz loc_10151 — the level ds:25C9h, whatever flag 2 says
+//   0145 test ax, 2 / jnz loc_1014B: mov [25C9h], 25h — every viking is dead: the shore; and on into loc_10151
+//   014A retn
+//   0151 mov [334h], 0 — and what follows is the transition's (v2_run_transition_chain)
+V2FrameAsks v2_frame_flags_10138(GameState& g) {
+    const uint16_t flags = g.frame_flags();
+    if (flags & 4) {
+        g.frame_flags(flags & 0xFFFB);
+        return V2FrameAsks::Wait;
+    }
+    if (!(flags & 1)) {
+        if (!(flags & 2)) return V2FrameAsks::Nothing;
+        g.level_load(0x25);
+    }
+    g.frame_flags(0);
+    return V2FrameAsks::Load;
+}
+
+// loc_10169: the wait's turns, until a button of the C0C0h mask. In test mode the original turns it and signals each
+// turn (V2_PHASE_VIKING_SWITCH_LOOP); the game build turns it here.
+void v2_viking_wait_10169(GameState& g) {
+#ifdef V2_ONLY
+    while (!need_quit)
+        if (v2_run_viking_switch_loop(g)) break;           // a button: sub_12352 once more (0191), and back
+#else
+    (void)g;
+#endif
+}
+
 // Mirror orig sub_10138 loc_10151 transition chain (bits 0/1 path):
 //   1. word_28814 = 0                (mov word_28814, 0)
 //   2. sub_1774f                      (level-exit music dispatch via off_3285A[ds:0x25B9 & 0xFF])
@@ -217,8 +249,7 @@ void v2_render_callback(GameState& g) {
 //   - v2_game_loop_pre_vm buttons&3 path (when transition flag set at frame start)
 //   - v2 sub_10138 mirror inside v2_cmd_loop_1086f (when transition flag set during cmd loop)
 void v2_run_transition_chain(GameState& g) {
-    // 1. word_28814 = 0  (orig line 2206)
-    g.frame_flags(0);
+    // 1. word_28814 = 0  (orig line 2206): v2_frame_flags_10138 has done it
     // 2. sub_1774f: level-exit music dispatch via off_3285A[ds:0x25B9 & 0xFF]
     v2_music_dispatch(g, 0x25B9);
             if (v2_snes_lane(g)) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
@@ -338,29 +369,17 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
     }
 #endif
 
-    // sub_10138: check word_28814 (DS:0x0334) for button presses.
-    // bit 4 (mask 0x4): viking switch screen — blocking loop loc_10169.
-    //   Test mode: handled by V2_PHASE_VIKING_SWITCH_LOOP barrier (orig signals
-    //                 per-iter from seg000 loc_10169, v2_run_viking_switch_loop runs
-    //                 same iter on shadow). pre_vm does NOTHING here — if shadow has
-    //                 bit 4 but real doesn't, that's a divergence to surface for fix.
-    //   V2_ONLY: orig not running → no signal. pre_vm currently does nothing for bit 4;
-    //            V2_ONLY viking switch support is a separate task.
-    // bit 1 (mask 0x1): transition: clear buttons, sub_1774f, INC, sub_14207, sub_11080.
-    // bit 2 (mask 0x2): set word_2AAA9=0x25, then bit 1 path.
-    // No bits set → RETN.
+    // sub_10138: what the frame's flags ask for. The wait: in test mode its turns came as phases of their own, before
+    // this one (v2_run_viking_switch_loop took the flag then) — the original has gone back from the procedure with
+    // that, and the other flags are the next frame's.
     {
-        uint16_t buttons = g.frame_flags();
-        if (buttons & 2) {
-            // bit 2: set word_2AAA9=0x25, then fall through to bit 1 processing.
-            g.level_load(0x25); // word_2AAA9
-            // fall through
-        }
-        // Check bit 1 (also reached by bit 2 fall-through):
-        if ((buttons & 3) && !(buttons & 4)) {
+        const uint16_t buttons = g.frame_flags();
+        const V2FrameAsks asks = g.eng.frame_waited ? V2FrameAsks::Nothing : v2_frame_flags_10138(g);
+        g.eng.frame_waited = false;
+        if (asks == V2FrameAsks::Wait) v2_viking_wait_10169(g);
+        if (asks == V2FrameAsks::Load) {
             v2_probe_transition_entry(g, buttons);   // the first ten transitions
-            // Original: clear buttons, sub_1774f, INC word_2880F, sub_14207, JMP sub_11080.
-            g.frame_flags(0);
+            // Original: clear buttons (v2_frame_flags_10138), sub_1774f, INC word_2880F, sub_14207, JMP sub_11080.
             // sub_1774f: level-exit music dispatch via off_3285A[ds:0x25B9 & 0xFF].
             // Same dispatch as sub_17749 but reads ds:0x25B9 (current level's exit_sound)
             // instead of ds:0x25B7. Typically case 2 (fade) here; sub_11080 will reload
@@ -1166,8 +1185,8 @@ void v2_phase_frame_end(GameState& g, uint16_t ds_val) {
 //   4. signal returns; orig continues with its own test/palette/render
 //   5. both end the iteration with same DS state → verify clean
 //
-// In V2_ONLY mode there is no orig signaling — the equivalent v2 pre_vm code
-// drives its own spin loop calling these helpers (TODO: wire up V2_ONLY path).
+// In V2_ONLY mode there is no orig signaling — the engine turns each loop itself, where the original does
+// (v2_viking_wait_10169, the pause and the prompt in v2_game_loop_pre_vm).
 // ============================================================================
 
 // V2_PHASE_VIKING_SWITCH_LOOP handler — one iteration of orig sub_10138 loc_10169.
@@ -1181,8 +1200,6 @@ void v2_phase_frame_end(GameState& g, uint16_t ds_val) {
 //   sub_16775; sub_10130              ; sub-frame 3 (no sub_108c8 on third)
 //   jmp loc_10169
 //
-// The AND ~4 from loc_10164 is done idempotently here to handle V2_ONLY entry
-// (where pre_vm doesn't pre-clear the bit).
 // Returns true if exit triggered (input flag detected after first sub_12352),
 // false if iteration continued (palette anim + 3 page flips). V2_ONLY outer
 // loop uses the return value — cannot check ds:0x3B8 after return because
@@ -1225,8 +1242,13 @@ bool v2_run_viking_switch_loop(GameState& g) {
     v2_read_input_12352_iter(g);
 #endif
     v2_blocking_loop_tick(g, "switch");
-    // Clear word_28814 bit 4 (idempotent — orig does AND ~4 once at loc_10164)
-    g.frame_flags(g.frame_flags() & (0xFFFB));
+    // The flag the wait is for: v2_frame_flags_10138 has taken it, but for the wait at the top of a frame in test mode —
+    // there this phase is the first the mirror hears of it (0164 and [334h], 0FFFBh; the frame's own look at the flags
+    // comes with PRE_VM and must not answer them once more).
+    if (g.frame_flags() & 4) {
+        g.frame_flags(g.frame_flags() & (0xFFFB));
+        g.eng.frame_waited = true;
+    }
 
     // test word_28898 (DS:0x03B8 = ds_seg + 0x28898 - 0x284E0 = 0x3B8) & 0xC0C0
     uint16_t edges_c0c0 = g.input_edges();

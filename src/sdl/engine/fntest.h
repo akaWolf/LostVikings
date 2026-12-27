@@ -191,6 +191,7 @@ int v2_fntest_call_105cb(uint8_t* shadow, uint16_t* out_ax);
 void v2_fntest_call_111b1(uint8_t* shadow);
 void v2_fntest_call_11439(uint8_t* shadow);
 int v2_fntest_call_pw_gate(const uint8_t* shadow);
+int v2_fntest_call_frame_flags(uint8_t* shadow);
 int v2_fntest_call_12250(uint8_t* shadow, uint16_t di, uint16_t* out_ax);
 void v2_fntest_call_12388(uint8_t* shadow, uint16_t si, uint16_t di, uint16_t ax);
 int16_t v2_fntest_call_delta(int which, int16_t d);

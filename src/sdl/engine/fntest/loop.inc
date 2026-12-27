@@ -37,6 +37,11 @@ int v2_fntest_call_105cb(uint8_t* shadow, uint16_t* out_ax) {
     return v2_pw_exit_check_105cb(w, out_ax) ? 1 : 0;
 }
 
+int v2_fntest_call_frame_flags(uint8_t* shadow) {     // 0 nothing, 1 the wait, 2 the level's load
+    GameState w{shadow};
+    return (int)v2_frame_flags_10138(w);
+}
+
 int v2_fntest_call_pw_gate(const uint8_t* shadow) {
     const GameState w{const_cast<uint8_t*>(shadow)};
     return v2_pw_gate_1041c(w) ? 1 : 0;

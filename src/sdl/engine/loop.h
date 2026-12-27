@@ -122,6 +122,11 @@ extern std::atomic<int64_t> v2_dbg_sub10130_exits;
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_vsync_wait_10130(GameState& g);   // sub_10130: VGA vsync wait.
+// What the frame's flags, ds:334h, ask for. sub_10138 answers them at the top of a frame (002Ah) and behind every command
+// of a dialogue (sub_1086F): nothing; the wait for a button (loc_10169); the load of the level ds:25C9h (loc_10151).
+enum class V2FrameAsks { Nothing, Wait, Load };
+V2FrameAsks v2_frame_flags_10138(GameState& g);
+void v2_viking_wait_10169(GameState& g);
 void v2_run_transition_chain(GameState& g);
 void v2_game_loop_post_vm(GameState& g);
 void v2_game_loop_post_render(GameState& g, bool include_anim_queue = true);
