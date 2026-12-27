@@ -11,7 +11,6 @@ struct V2VM;
 // ============================================================================
 typedef void (*V2VMOpFn)(V2VM& vm);
 
-void v2_vm_pass_14207_init(GameState& g);
 void v2_vm_pass_14207(GameState& g);
 void v2_vm_reset_frame_state(GameState& g, uint8_t* real_ds);   // real_ds: the original's DS (test mode notes where it is), not the game's state
 extern V2VMOpFn v2_vm_optable[256];

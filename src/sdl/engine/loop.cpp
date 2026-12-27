@@ -684,22 +684,7 @@ void v2_phase_vm(GameState& g, uint16_t ds_val) {
     v2_watch_phase_entry(V2_AT_VM);
     v2_watch_vm_begin();
 
-    // sub_14207 init: sub_15517 + clear priority + collision (eip 0x4207-0x4210)
-    v2_vm_pass_14207_init(g);
-
-    // Re-read ds:0x372 each iteration — VM opcode 0x14 creates objects and increases table_end
-    for (uint16_t si = 0; si < g.obj_count(); si += 2) {
-        v2_vm_execute_object(g, si);
-        // Priority object loop: exact replica of sub_14207 loc_14219..loc_14241
-        uint16_t prio_count = g.prio_count();
-        if (prio_count != 0) {
-            for (uint16_t di = 0; (int16_t)di < (int16_t)prio_count; di++) {
-                uint16_t prio_obj = g.word((uint16_t)(di + DS_PRIO_QUEUE)) & 0xFF;
-                v2_vm_execute_object(g, prio_obj);
-            }
-            g.prio_count(0);
-        }
-    }
+    v2_vm_pass_14207(g);                    // 0039 call sub_14207
     v2_watch_vm_end();
 }
 

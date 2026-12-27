@@ -74,43 +74,34 @@ uint16_t v2_trace_object = 0xFFFF;   // extern in engine/vm_gen.h (G_POST)
 // (The shadow DI carried across objects within a VM pass — each object's entry di is the previous object's exit
 // di / the priority-loop counter at sub_14207 — is the engine's vm_di_track, engine/engine.h.)
 
-void v2_vm_pass_14207_init(GameState& g) {
-    v2_clear_velocities_15517(g);
-    g.prio_count(0);        // word_28856 = 0
-    g.coll_phase(0);        // word_28870 = 0
-}
-
-// sub_14207 (eip 0x4207..0x424B): sub_15517 + the full per-object VM sweep
-// with the priority drain queue. Extracted from THREE drifted inline copies
-// The inlines hoisted the [376] drain bound — orig CMP di,[376]
-// re-reads it LIVE every iteration (a drained object's spawn op at
-// op site can append to the queue mid-drain). [372] is also
-// re-read live (op_14 creates objects).
+// sub_14207 (eip 0x4207..0x424B): the pass over the objects' scripts. Behind every object run the ones it has made in
+// slots the pass has gone by — opcode 14h queues them (4FB1..4FBF) — and behind a queued one those it has queued in
+// its turn: the queue's length is read anew each time (4235). The queue's counter is the pass's own: it lies on the
+// stack while the object runs (422F push di, 4233 pop di), whatever the script does with the register; the object is
+// entered with it (vm_di_track). Both loops run their body before the test, and both tests are signed.
+// (Two forms stood here. The frame's, in v2_phase_vm, took the queue's length once: an object made by a queued one
+// ran a frame late. This one, the transition's, let the script move the counter — a note of the time said that the
+// original does.)
 void v2_vm_pass_14207(GameState& g) {
-    v2_vm_pass_14207_init(g);
-    for (uint16_t si_v = 0; si_v < g.obj_count(); si_v += 2) {
-        v2_vm_execute_object(g, si_v);
-        if (g.prio_count() != 0) {
-            // Priority drain — orig loops on the DI REGISTER (eip 0x4224-0x4239):
-            //   MOV di,0; loc_14227: si=[di+0x378]; CALL sub_1424c; INC di;
-            //   CMP di,[0x376] (live); JL loc_14227.
-            // di lives THROUGH the call: an opcode writing di inside the
-            // drained object (ch3 field address etc.) skews the counter — the
-            // orig then exits early / indexes [di+0x378] by the skewed value.
-            // Divergence #28: v2 used an independent C counter here.
-            g.eng.vm_di_track = 0;                                   // MOV di,0
-            while (true) {
-                uint16_t di = g.eng.vm_di_track;
-                uint16_t pobj = g.word((uint16_t)(di + DS_PRIO_QUEUE)) & 0xFF;
-                v2_vm_execute_object(g, pobj);                    // may skew di_track
-                g.eng.vm_di_track = (uint16_t)(g.eng.vm_di_track + 1);  // INC di
-                if (!((int16_t)g.eng.vm_di_track <
-                      (int16_t)g.prio_count()))                   // live CMP/JL
-                    break;
-            }
-            g.prio_count(0);
+    v2_clear_velocities_15517(g);                                              // 4207 call sub_15517
+    g.prio_count(0);                                                           // 420A mov word ptr ds:376h, 0
+    g.coll_phase(0);                                                           // 4210 mov word ptr ds:390h, 0
+    uint16_t si = 0;                                                           // 4216 mov si, 0
+    do {
+        v2_vm_execute_object(g, si);                                           // 4219 call sub_1424C
+        if (g.prio_count() != 0) {                                             // 421C cmp word ptr ds:376h, 0 / 4221 jz loc_14242
+            uint16_t di = 0;                                                   // 4224 mov di, 0
+            do {
+                const uint16_t queued = g.word((uint16_t)(di + DS_PRIO_QUEUE)) & 0xFF;   // 4227 mov si, [di+378h] / 422B and si, 0FFh
+                g.eng.vm_di_track = di;
+                v2_vm_execute_object(g, queued);                               // 422F push di / 4230 call sub_1424C / 4233 pop di
+                di++;                                                          // 4234 inc di
+            } while ((int16_t)di < (int16_t)g.prio_count());                   // 4235 cmp di, ds:376h / 4239 jl loc_14227
+            g.eng.vm_di_track = di;
+            g.prio_count(0);                                                   // 423B mov word ptr ds:376h, 0
         }
-    }
+        si += 2;                                                               // 4242 add si, 2
+    } while ((int16_t)si < (int16_t)g.obj_count());                            // 4245 cmp si, ds:372h / 4249 jl loc_14219
 }
 
 // Per-frame update: PERSISTENT shadow — NO memcpy from real DS.

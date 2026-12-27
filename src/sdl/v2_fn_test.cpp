@@ -12922,9 +12922,9 @@ int ft_selftest_level_blocks(uint32_t seed) {
 
 // ---- Unit 67: sub_14207 — full VM sweep + priority drain queue --------------
 // vmops-style context: bytecode in the shared test segment (yield carpet),
-// two live objects in slots 0/2. Directed queue cases pre-load [376]/[378]
-// (the same bytes the spawn op writes) — the drain bound must be re-read
-// live (three v2 inlines hoisted it).
+// two live objects in slots 0/2. (The words [376]/[378] a case brings are cleared
+// by 420A before anything reads them: the queue is the scripts' own — the cases
+// of ft_14207_scripts.)
 bool ft_synth_case_14207(int nobj, uint16_t prio_n, const uint8_t* prio_q,
                          const char* group, FtSynthStats& st, long& diff_budget)
 {
@@ -12957,6 +12957,51 @@ bool ft_synth_case_14207(int nobj, uint16_t prio_n, const uint8_t* prio_q,
     return ft_synth_case_regs(FT_SUB_14207, in, 0, -1, group, st, diff_budget);
 }
 
+// The queue as the game makes it: scripts that make objects. The objects' types stand in the test segment, which is
+// the anim segment ds:2E67h too — as in the game, where a new object's code lies beside its type's record of 15h
+// bytes: the sprite bank FFFFh, no sprites, at +3 the script's place less three (3E9A..3EA1).
+struct Ft14207Scripts {
+    void type(uint8_t t, uint16_t pc) {
+        uint8_t* rec = g_vm_es_in + t * 0x15;
+        ft_wr16(rec, 0, 0xFFFF); rec[2] = 0; ft_wr16(rec, 3, (uint16_t)(pc - 3));
+        rec[9] = 16; rec[10] = 16;
+    }
+    void code(uint16_t pc, std::initializer_list<int> bytes) { for (int b : bytes) g_vm_es_in[pc++] = (uint8_t)b; }
+    // opcode 14h: an object of type t at 100, 100 with the argument 0 and the flags 0
+    void spawn(uint16_t pc, uint8_t t) { code(pc, {0x14, 0x00, 100, 0, 100, 0, 0x00, 0, 0, 0, 0, t}); }
+    static constexpr uint16_t SPAWN = 12;                 // its length
+    // acc = v; [addr] += acc; the end of the pass
+    void mark(uint16_t pc, uint16_t addr, uint8_t v) { code(pc, {0x51, v, 0, 0x5A, addr & 0xFF, addr >> 8, 0x00}); }
+};
+template <class Fill>
+void ft_14207_scripts(const char* group, uint16_t table_end, std::initializer_list<uint16_t> slots, Fill fill, FtSynthStats& st, long& diff_budget) {
+    uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
+    memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
+    ft_wr16(g_synth_in, 0x372, table_end);
+    for (uint32_t a = 0x2E5C; a <= 0x2E7C; a += 2) ft_wr16(g_synth_in, a, 0);
+    ft_wr16(g_synth_in, 0x2E67, FT_VM_TESTSEG);
+    ft_wr16(g_synth_in, 0x32F, 0);
+    ft_wr16(g_synth_in, 0x42, 0xFFFF);
+    ft_wr16(g_synth_in, 0x206, 0); ft_wr16(g_synth_in, 0x208, 0);          // the marks
+    for (uint16_t s = 0; s < 0x28; s += 2) ft_wr16(g_synth_in, (uint16_t)(s + OBJ_CODE_SEG), 0);
+    int i = 0;
+    for (uint16_t s : slots) {                                              // their scripts at FT_VM_PC, +40h, +80h ...
+        ft_wr16(g_synth_in, (uint16_t)(s + OBJ_CODE_SEG), FT_VM_TESTSEG);
+        ft_wr16(g_synth_in, (uint16_t)(s + OBJ_PC), (uint16_t)(FT_VM_PC + 0x40 * i++));
+        ft_wr16(g_synth_in, (uint16_t)(s + OBJ_FLAGS), 0);
+        ft_wr16(g_synth_in, (uint16_t)(s + OBJ_PARTNER), 0);
+    }
+    ft_fill_tail(g_synth_in);
+    memset(g_vm_es_in, 0, sizeof(g_vm_es_in));                              // the end of the pass everywhere (op 00h)
+    fill(Ft14207Scripts{});
+    memcpy(zone, g_vm_es_in, FT_VM_ZONE);
+    memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
+    FtRegs in{};
+    ft_scratch_load(g_synth_in);
+    v2_fntest_call_sub_14207(g_scratch);
+    ft_synth_case_regs(FT_SUB_14207, in, 0, -1, group, st, diff_budget);
+}
+
 int ft_selftest_sub_14207() {
     FtSynthStats grid;
     long diff_budget = 24;
@@ -12967,44 +13012,40 @@ int ft_selftest_sub_14207() {
     ft_synth_case_14207(2, 1, Q0, "queue-1", grid, diff_budget);
     ft_synth_case_14207(2, 2, Q2, "queue-2", grid, diff_budget);
     ft_synth_case_14207(0, 0, Q0, "empty", grid, diff_budget);
-    // Divergence #28 directed: a ch3 opcode inside the FIRST drained object
-    // skews the orig DI counter (INC of a slot address → CMP di,[0x376]
-    // signed-less fails) — the orig drains ONLY queue[0] and leaves queue[1]
-    // unexecuted. Marker: slot 2 runs an ACCUMULATING op 0x5B (+acc to a
-    // field) — drained+main-loop double execution would differ from the
-    // main-loop-only single hit. v2's register-model loop must match.
-    {
-        uint8_t* zone = (uint8_t*)v2_fntest_m2c_base() + (uint32_t)FT_VM_TESTSEG * 16;
-        memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
-        ft_wr16(g_synth_in, 0x372, 4);              // 2 objects
-        for (uint32_t a = 0x2E5C; a <= 0x2E7C; a += 2) ft_wr16(g_synth_in, a, 0);
-        ft_wr16(g_synth_in, 0x32F, 0);
-        ft_wr16(g_synth_in, 0x42, 0xFFFF);
-        ft_wr16(g_synth_in, 0x8A, 5);               // accumulator for the op5B marker
-        for (int i = 0; i < 2; i++) {
-            ft_wr16(g_synth_in, (uint16_t)(i * 2 + OBJ_CODE_SEG), FT_VM_TESTSEG);
-            ft_wr16(g_synth_in, (uint16_t)(i * 2 + OBJ_PC), (uint16_t)(FT_VM_PC + i * 8));
-            ft_wr16(g_synth_in, (uint16_t)(i * 2 + OBJ_FLAGS), 0x8000);
-        }
-        ft_wr16(g_synth_in, 0x376, 2);              // queue of TWO entries
-        g_synth_in[0x378] = 0;                      // queue[0] = slot 0 (ch3 bytecode)
-        g_synth_in[0x379] = 2;                      // queue[1] = slot 2 (marker)
-        ft_fill_tail(g_synth_in);
-        memset(g_vm_es_in, 0, sizeof(g_vm_es_in));  // yield carpet
-        // slot 0 @ FT_VM_PC: op54 (ch3-style address load — di=slot addr) + yield
-        g_vm_es_in[FT_VM_PC]     = 0x54;
-        g_vm_es_in[FT_VM_PC + 1] = 0x10;            // idx → [0x10-0x6CBA] table word
-        g_vm_es_in[FT_VM_PC + 2] = 0x00;            // yield
-        // slot 2 @ FT_VM_PC+8: accumulating op5B marker + yield
-        g_vm_es_in[FT_VM_PC + 8] = 0x5B;
-        g_vm_es_in[FT_VM_PC + 9] = 0x12;            // idx → distinct field
-        g_vm_es_in[FT_VM_PC + 10] = 0x00;           // yield
-        memcpy(zone, g_vm_es_in, FT_VM_ZONE);
-        memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
-        FtRegs in{};
-        ft_scratch_load(g_synth_in);
-        v2_fntest_call_sub_14207(g_scratch);
-        ft_synth_case_regs(FT_SUB_14207, in, 0, -1, "queue-ch3-#28", grid, diff_budget);
+    {   // The object of slot 6 makes one in slot 0 and one in slot 2; both are queued. The first goes away as soon as it
+        // runs and leaves slot 0 free; the second makes a third there, which is queued in its turn — and runs in this
+        // pass: the queue's length is not the one the drain began with.
+        ft_14207_scripts("queued-makes-another", 8, {6}, [](Ft14207Scripts s) {
+            constexpr uint16_t L = Ft14207Scripts::SPAWN;
+            s.type(1, 0x200); s.type(2, 0x240); s.type(3, 0x280);
+            s.spawn(FT_VM_PC, 1); s.spawn(FT_VM_PC + L, 2);
+            s.code(0x200, {0x10});                                          // despawn
+            s.spawn(0x240, 3);
+            s.mark(0x280, 0x206, 7);
+        }, grid, diff_budget);
+        // The first queued object's script leaves the register of the queue's counter with another value — opcode 54h
+        // an address, 0Eh the spawn index — and the second runs all the same.
+        ft_14207_scripts("counter-is-the-pass's", 8, {6}, [](Ft14207Scripts s) {
+            constexpr uint16_t L = Ft14207Scripts::SPAWN;
+            s.type(1, 0x200); s.type(2, 0x240);
+            s.spawn(FT_VM_PC, 1); s.spawn(FT_VM_PC + L, 2);
+            s.code(0x200, {0x54, 0x10, 0x00});                              // acc = a field of the partner
+            s.mark(0x240, 0x206, 7);
+        }, grid, diff_budget);
+        // Three queued by three makers, each behind its own maker.
+        ft_14207_scripts("queue-after-each", 0x0C, {6, 8, 0x0A}, [](Ft14207Scripts s) {
+            s.type(1, 0x200); s.type(2, 0x240); s.type(3, 0x280);
+            s.spawn(FT_VM_PC, 1); s.spawn(FT_VM_PC + 0x40, 2); s.spawn(FT_VM_PC + 0x80, 3);
+            s.mark(0x200, 0x206, 1); s.mark(0x240, 0x206, 2); s.mark(0x280, 0x208, 4);
+        }, grid, diff_budget);
+        // The table's end as a signed word, tested behind the body: with 0 and with a negative one the object of slot 0
+        // runs and no other.
+        // (Not with 8000h: sub_15517 in front of the pass clears two words for every slot below the end — with that one 32K
+        // from ds:1945h on, and the table the instructions are dispatched by, ds:87CCh, with them.)
+        for (uint16_t end : {0x0000, 0xFFFE, 0x0001})
+            ft_14207_scripts("end-of-the-table", end, {0, 2}, [](Ft14207Scripts s) {
+                s.mark(FT_VM_PC, 0x206, 1); s.mark(FT_VM_PC + 0x40, 0x208, 1);
+            }, grid, diff_budget);
     }
     {   // (fact) the queue writer is op14's 4FBF INC [376] (spawn
         // enqueue) — TWO op14 in ONE parent push [376] to 2 before the
