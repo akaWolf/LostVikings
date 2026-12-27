@@ -56,7 +56,7 @@ void v2_vga_mode_restore_1686f(GameState& g) {
 
 // sub_1689e (seg000): VGA tile draw. Verified with seg000 lines 228-287.
 // Reads tile data from ds:0x2E5F segment (64 bytes: 4 planes × 8 words × 2 bytes).
-// si = tile_word: bits 5-4 select flip mode (00=normal, 10=hflip, 01=vflip, 11=hflip+vflip).
+// si = tile_word: bit 4 (10h) = horizontal flip, bit 5 (20h) = vertical flip, both (30h) = both.
 //                 bits 15-6 = tile_index * 64 (data offset in tile GFX segment).
 // di = VGA destination offset. es = 0xA000.
 // For each of 4 planes: OUT(0x3C4, plane_mask); 8 × MOV word to VGA at row offsets 0,0x56,0xAC,...
@@ -72,7 +72,8 @@ void v2_vga_mode_restore_1686f(GameState& g) {
     // ds = ds:0x2E5F;  // tile GFX segment
     // es = 0xA000;     // VGA
     //
-    // Flip dispatch (si & 0x30):
+    // Flip dispatch (si & 0x30) — `test si, 30h / jz loc_168BD`; `test si, 20h / jnz` over `jmp loc_169DE`;
+    // `test si, 10h / jnz` over `jmp loc_16B3F`; `jmp loc_16C60`:
     //   0x00 (loc_168BD): normal - no flip
     //     For each plane P = {0x0102, 0x0202, 0x0402, 0x0802}:
     //       OUT(0x3C4, P);           // select VGA plane
@@ -80,16 +81,17 @@ void v2_vga_mode_restore_1686f(GameState& g) {
     //       for (r = 0; r < 8; r++):
     //         es:[di + r*0x56] = ds:[src + r*2];  // write 1 word (2 bytes) per row
     //
-    //   0x10 (loc_169DE): vflip - rows reversed
-    //     Same as normal but reads rows bottom-to-top:
-    //       es:[di + r*0x56] = ds:[src + (7-r)*2];
+    //   0x10 (loc_169DE): hflip - the planes in reverse and the bytes swapped
+    //     The source's four blocks, in their order, go to the planes P = {0x0802, 0x0402, 0x0202, 0x0102}, each
+    //     word through XCHG ah,al:
+    //       ax = ds:[src + r*2]; XCHG ah,al; es:[di + r*0x56] = ax;
     //
-    //   0x20 (loc_16B3F): hflip - bytes swapped
-    //     Same as normal but XCHG al,ah before each word write:
-    //       ax = ds:[src + r*2]; XCHG al,ah; es:[di + r*0x56] = ax;
+    //   0x20 (loc_16B3F): vflip - rows reversed
+    //     Same as normal but the rows are stored bottom-to-top:
+    //       es:[di + (7-r)*0x56] = ds:[src + r*2];
     //
-    //   0x30 (loc_16C60): hflip+vflip - both reversed
-    //     Rows bottom-to-top AND bytes swapped.
+    //   0x30 (loc_16C60): hflip+vflip - both
+    //     The planes in reverse, the bytes swapped, the rows bottom-to-top.
     //
     // POP dx, bx, es, ds; RETN
 }
@@ -442,9 +444,11 @@ static void v2_masked_tile_1c939(GameState& g, uint16_t fs_val, uint16_t row_vis
     //       Dispatch by mask value (jpt_1C9B1, 256-entry jump table):
     //         For each set bit in mask: es:[di + row*0x56] = ds:[tile_off + row*2]
     //         For each clear bit: skip (transparent, leave existing VGA pixel)
-    //   0x10 (loc_1CB87): vflip (rows reversed)
-    //   0x20 (loc_1CA91): hflip (bytes swapped via XCHG)
-    //   0x30 (loc_1CC81): hflip+vflip
+    //   0x10 (loc_1CA91): hflip — OUT planes 0x0802 .. 0x0102, the handlers of the table at cs:1B70h
+    //   0x20 (loc_1CB87): vflip — the lower strip first (di + 0x158), the handlers of the table at cs:1D70h
+    //   0x30 (loc_1CC81): hflip+vflip — both, the handlers of the table at cs:1F70h
+    //   (`test si, 30h / jz loc_1C99B`; `test si, 20h / jz loc_1CA91`; `test si, 10h / jz loc_1CB87`;
+    //   `jmp loc_1CC81`)
     //
     // POP ds, es; RETF
     // All writes to VGA (es:0xA000). NO DS/FS writes.
