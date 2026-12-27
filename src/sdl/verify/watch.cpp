@@ -37,10 +37,9 @@
 // on the MAIN-loop pass (seg000 eips 0x3C..0x48), so a transition-path
 // compare pairs v2's post-transition state against the frame-head snaps of
 // a DIFFERENT execution point — a structural mispair, not a real divergence
-// (repro: synthetic mid-frame RETURN, op_0F sets [334]|=1, v2 runs the
-// transition chain inside the first PRE_SUB_1086F signal while orig runs
-// its own transition only after dispatching that cmd; both worlds converge
-// the same frame). The transition path keeps its OWN paired T_SF* snap
+// (repro: synthetic mid-frame RETURN, op_0F sets [334]|=1: the transition
+// comes behind a dialogue's command, in the phase of the input's read there;
+// both worlds converge the same frame). The transition path keeps its OWN paired T_SF* snap
 // series inside v2_level_init_render_115d2 — coverage is unchanged there.
 void v2_watch_main_step(GameState& g, V2MainStep step) {
     static const struct { const char* hash_label; int snap; const char* where; } STEP[] = {

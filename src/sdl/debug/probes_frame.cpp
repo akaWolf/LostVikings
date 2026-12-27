@@ -10,10 +10,12 @@
 #include <cstdlib>
 #include "debug/probes.h"
 #include "app/log.h"
+#include "debug/dumps.h"
 #include "debug/vars.h"
 #include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
+#include "engine/video.h"
 #include "headless/headless_dump.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
@@ -153,7 +155,20 @@ void v2_probe_flip_wait(GameState& g) {
     }
 }
 
-// sub_10138's bit-1 path of the frame's head: a level transition begins.
+// V2_SNAP_WAIT=1: the frame shown during the FIRST dialog / viking-switch wait goes to ladder_wait.ppm in the dumps'
+// directory (debug/dumps.h; the password box at a level start sits in this wait; V2_LADDER_SNAP cannot see it — the
+// per-frame counter does not advance here).
+void v2_probe_wait_begin(GameState& g) {
+#ifdef V2_ONLY
+    static int _sw = -1;
+    if (_sw < 0) _sw = dbg::has_value("V2_SNAP_WAIT") ? 1 : 0;
+    if (_sw == 1) { char fn[512]; v2_do_render(g); v2_dbg_dump_frame_ppm(dbg::dump_path(fn, sizeof fn, "ladder_wait.ppm")); _sw = 2; }
+#else
+    (void)g;
+#endif
+}
+
+// sub_10138's way into a level: a transition begins.
 void v2_probe_transition_entry(GameState& g, uint16_t buttons) {
     { static int _vt = 0;
       if (++_vt <= 10)

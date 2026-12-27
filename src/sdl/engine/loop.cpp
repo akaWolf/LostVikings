@@ -53,6 +53,7 @@
 #include "v2_native_opl.h"
 #include "v2_net.h"   // UX stage 8 step 3: the per-frame hash of the lockstep
 #include "v2_obj_view.h"
+#include "v2_orig.h"
 #include "v2_render_funcs.h"
 #include "compose.h"
 #include "v2_snes_sound.h"   // UX stage 10: the SNES DE sound option (hooks below)
@@ -187,51 +188,6 @@ void v2_render_callback(GameState& g) {
 // ============================================================================
 
 
-// sub_10138, 0138..0157 and 0164: the first flag that is set of 4, 1 and 2 — in that order — is the one that is answered.
-//   0138 mov ax, [334h]
-//   013B test ax, 4 / jnz loc_10164: and [334h], 0FFFBh — the wait; the other flags stay for the next time
-//   0140 test ax, 1 / jnz loc_10151 — the level ds:25C9h, whatever flag 2 says
-//   0145 test ax, 2 / jnz loc_1014B: mov [25C9h], 25h — every viking is dead: the shore; and on into loc_10151
-//   014A retn
-//   0151 mov [334h], 0 — and what follows is the transition's (v2_run_transition_chain)
-V2FrameAsks v2_frame_flags_10138(GameState& g) {
-    const uint16_t flags = g.frame_flags();
-    if (flags & FRAMEF_WAIT) {
-        g.frame_flags(flags & (uint16_t)~FRAMEF_WAIT);
-        return V2FrameAsks::Wait;
-    }
-    if (!(flags & 1)) {
-        if (!(flags & 2)) return V2FrameAsks::Nothing;
-        g.level_load(0x25);
-    }
-    g.frame_flags(0);
-    return V2FrameAsks::Load;
-}
-
-// loc_10169: the wait's turns, until a button of the C0C0h mask. In test mode the original turns it and signals each
-// turn (V2_PHASE_VIKING_SWITCH_LOOP); the game build turns it here.
-void v2_viking_wait_10169(GameState& g) {
-#ifdef V2_ONLY
-    while (!need_quit)
-        if (v2_run_viking_switch_loop(g)) break;           // a button: sub_12352 once more (0191), and back
-#else
-    (void)g;
-#endif
-}
-
-// loc_10151 of sub_10138: from one level to the next. 0151 mov word_28814, 0 is v2_frame_flags_10138's.
-void v2_run_transition_chain(GameState& g) {
-    v2_music_dispatch(g, 0x25B9);                             // 0157 call sub_1774F: the level's way out in the music, off_3285A[ds:25B9h & 0FFh] (sub_17749's dispatch, which reads ds:25B7h)
-    if (v2_snes_lane(g)) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
-    g.transition((uint16_t)(g.transition() + 1));             // 015A inc word_2880F
-    v2_watch_transition(g, V2_TRANSITION_BEFORE_VM);
-    v2_vm_pass_14207(g);                                      // 015E call sub_14207: the old level's scripts once more, each at its way out
-    v2_watch_transition(g, V2_TRANSITION_AFTER_VM);
-    v2_load_level_11080(g);                                   // 0161 jmp sub_11080
-    v2_watch_transition(g, V2_TRANSITION_AFTER_11080);
-    g.eng.current_level = g.level();                          // the frame's begin loads nothing on its own
-}
-
 // The hooks of the playtest and of the stands (debug/vars.cpp), between the frame's read of the input and what the
 // original does with it.
 static void v2_frame_hooks(GameState& g) {
@@ -296,21 +252,12 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
 #ifdef V2_ONLY
     v2_quit_prompt_1041c(g);                // 0027 call sub_1041C
 #endif
-    // 002A call sub_10138: what the frame's flags ask for. (The wait: in test mode its turns came as phases, and
+    // 002A call sub_10138: what the frame's flags ask for. (A level's load ends in sub_12345 and its return, and that goes
+    // back here, to 002Dh: the rest of the head runs on the new level. A wait's turns came as phases in test mode, and
     // v2_run_viking_switch_loop took the flag then — the original has gone back from the procedure with that, and the
     // other flags are the next frame's.)
-    {
-        const uint16_t flags = g.frame_flags();
-        const V2FrameAsks asks = g.eng.frame_waited ? V2FrameAsks::Nothing : v2_frame_flags_10138(g);
-        g.eng.frame_waited = false;
-        if (asks == V2FrameAsks::Wait) v2_viking_wait_10169(g);
-        if (asks == V2FrameAsks::Load) {
-            v2_probe_transition_entry(g, flags);   // the first ten transitions
-            // the level's load ends in sub_12345 and its return, and that goes back here, to 002Dh: the rest of the
-            // head runs on the new level
-            v2_run_transition_chain(g);
-        }
-    }
+    if (!g.eng.frame_waited) v2_frame_flags_10138(g);
+    g.eng.frame_waited = false;
 #ifdef V2_ONLY
     v2_inventory_11ba5(g);                  // 002D call sub_11BA5
 #endif
@@ -752,24 +699,10 @@ void v2_phase_post_flip3(GameState& g, uint16_t ds_val) {
 #ifdef V2_ONLY
     v2_quit_keys_10350(g);
 #endif
-    // sub_1086f (orig eip 0xE7): drives shadow cmd queue dispatch.
-    // Test mode: per-iter PRE_SUB_1086F barrier fires from orig sub_1086f
-    //   loop top (seg000.cpp eip 0x873), v2 mirror runs one iter at a time.
-    // V2_ONLY: orig main loop doesn't exist → mirror sub_1086f's outer loop
-    //   locally. Each iter calls v2_cmd_loop_1086f which does one cmd
-    //   dispatch OR final cleanup (mirrors orig loop+loc_108a5). Viking switch
-    //   wait (bit 4 case) is handled inside v2_cmd_loop_1086f under
-    //   #ifdef V2_ONLY (loops v2_run_viking_switch_loop until input).
+    // 00E7 call sub_1086F: the commands of a dialogue. (In test mode its turns came as phases: V2_PHASE_PRE_SUB_1086F in
+    // front of every command, seg000 0873, and the input's behind it.)
 #ifdef V2_ONLY
-    {
-        while (!need_quit) {
-            uint16_t bx_read  = g.cmd_read();
-            uint16_t bx_write = g.cmd_write();
-            bool was_empty = (bx_read == bx_write);
-            v2_cmd_loop_1086f(g);  // one cmd dispatch OR cleanup
-            if (was_empty) break;        // cleanup case → exit drain loop
-        }
-    }
+    v2_cmd_loop_1086f(g);
 #endif
     // PSNAP compare at END of body.
     //
@@ -943,24 +876,18 @@ static void v2_loop_turn_shown(GameState& g) {
 #endif
 }
 
-bool v2_run_viking_switch_loop(GameState& g) {
-    // sub_12352 (input): test mode → INPUT_UPDATE signal already updated.
-    // V2_ONLY → drive ourselves — BEFORE the tick: the orig reads (loc_10169 sub_12352)
-    // and only then signals V2_PHASE_VIKING_SWITCH_LOOP, whose mirror body ticks the
-    // frame counter and drains the frame-tagged replay; a tick before the read handed
-    // a replay press to this iteration's read, one iteration earlier than the orig's
-    // world (the replay-drain DS divergence between the builds, 2026-09-11).
-#ifdef V2_ONLY
-    v2_read_input_12352_iter(g);
-#endif
+// ============================================================================
+// sub_10138 (002Ah, and 08A0h, behind every command of a dialogue): what the frame's flags, ds:334h, ask for, and the
+// answer — nothing, the wait for a button, the load of a level.
+// ============================================================================
+
+// A turn of the wait, loc_10169, behind its read of the input; true — a button of the C0C0h mask is newly pressed.
+// (The read comes before the tick: the original reads (0169 call sub_12352) and only then signals
+// V2_PHASE_VIKING_SWITCH_LOOP, whose tick steps the frame counter and drains the frame-tagged replay; a tick in front of
+// the read handed a replay's press to this turn's read, a turn earlier than in the original's world — the replay-drain
+// divergence between the builds, 2026-09-11.)
+static bool v2_viking_wait_turn(GameState& g) {
     v2_blocking_loop_tick(g, "switch");
-    // The flag the wait is for: v2_frame_flags_10138 has taken it, but for the wait at the top of a frame in test mode —
-    // there this phase is the first the mirror hears of it (0164 and [334h], 0FFFBh; the frame's own look at the flags
-    // comes with PRE_VM and must not answer them once more).
-    if (g.frame_flags() & FRAMEF_WAIT) {
-        g.frame_flags(g.frame_flags() & (uint16_t)~FRAMEF_WAIT);
-        g.eng.frame_waited = true;
-    }
 
     // test word_28898 (DS:0x03B8 = ds_seg + 0x28898 - 0x284E0 = 0x3B8) & 0xC0C0
     uint16_t edges = g.input_edges();
@@ -971,13 +898,7 @@ bool v2_run_viking_switch_loop(GameState& g) {
         edges = g.word(DS_INPUT_EDGES);
         for (int k = 1; k < g_v2_coop_players; k++) edges |= g.eng.coop.p[k].edges;
     }
-    if (edges & INPUT_BUTTONS) {
-        // loc_10191: exit loop. orig does JMP sub_12352 (one more input read).
-#ifdef V2_ONLY
-        v2_read_input_12352_iter(g);
-#endif
-        return true;   // signal exit
-    }
+    if (edges & INPUT_BUTTONS) return true;                                  // 016C test word_28898, 0C0C0h / 0172 jnz loc_10191
 
     // sub_101be: palette animation DEC pass (writes ds:[7EFE] = 2 if loop ran)
     v2_probe_101be_viking_switch(g);   // the first 300 passes of the viking switch loop with the palette animation on
@@ -997,6 +918,81 @@ bool v2_run_viking_switch_loop(GameState& g) {
     v2_page_flip_16775(g); v2_swap_render_buf(g);  // sub-frame 3 (audio omitted to match orig)
     v2_vsync_wait_10130(g);
     return false;  // continue looping
+}
+
+// The wait.
+static void v2_viking_wait_10169(GameState& g) {
+    v2_probe_wait_begin(g);                                                  // V2_SNAP_WAIT: the picture the first wait shows
+    do {
+        if (need_quit) return;
+        v2_read_input_12352_iter(g);                                         // 0169 call sub_12352
+    } while (!v2_viking_wait_turn(g));
+    v2_read_input_12352_iter(g);                                             // 0191 jmp sub_12352: the button's edge is gone behind it
+}
+// Test mode's part of it: the original turns the wait and signals every turn behind its read of the input. The flag the
+// wait is for is v2_frame_asks' to take, but for the wait at the top of a frame — there this phase is the first the mirror
+// hears of it (0164 and word_28814, 0FFFBh; the frame's own look at the flags comes with PRE_VM and must not answer them
+// once more).
+void v2_run_viking_switch_loop(GameState& g) {
+    if (g.frame_flags() & FRAMEF_WAIT) {
+        g.frame_flags(g.frame_flags() & (uint16_t)~FRAMEF_WAIT);
+        g.eng.frame_waited = true;
+    }
+    (void)v2_viking_wait_turn(g);                                            // the original goes by its own test
+}
+
+// 0138..0157 and 0164: the first flag that is set of 4, 1 and 2 — in that order — is the one that is answered.
+//   0138 mov ax, [334h]
+//   013B test ax, 4 / jnz loc_10164: and [334h], 0FFFBh — the wait; the other flags stay for the next time
+//   0140 test ax, 1 / jnz loc_10151 — the level ds:25C9h, whatever flag 2 says
+//   0145 test ax, 2 / jnz loc_1014B: mov [25C9h], 25h — every viking is dead: the shore; and on into loc_10151
+//   014A retn
+//   0151 mov [334h], 0 — and what follows is the transition's (v2_run_transition_chain)
+enum class V2FrameAsks { Nothing, Wait, Load };
+static V2FrameAsks v2_frame_asks(GameState& g) {
+    const uint16_t flags = g.frame_flags();
+    if (flags & FRAMEF_WAIT) {
+        g.frame_flags(flags & (uint16_t)~FRAMEF_WAIT);
+        return V2FrameAsks::Wait;
+    }
+    if (!(flags & 1)) {
+        if (!(flags & 2)) return V2FrameAsks::Nothing;
+        g.level_load(0x25);
+    }
+    g.frame_flags(0);
+    return V2FrameAsks::Load;
+}
+
+// loc_10151 of sub_10138: from one level to the next. 0151 mov word_28814, 0 is v2_frame_asks'.
+static void v2_run_transition_chain(GameState& g) {
+    v2_music_dispatch(g, 0x25B9);                             // 0157 call sub_1774F: the level's way out in the music, off_3285A[ds:25B9h & 0FFh] (sub_17749's dispatch, which reads ds:25B7h)
+    if (v2_snes_lane(g)) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
+    g.transition((uint16_t)(g.transition() + 1));             // 015A inc word_2880F
+    v2_watch_transition(g, V2_TRANSITION_BEFORE_VM);
+    v2_vm_pass_14207(g);                                      // 015E call sub_14207: the old level's scripts once more, each at its way out
+    v2_watch_transition(g, V2_TRANSITION_AFTER_VM);
+    v2_load_level_11080(g);                                   // 0161 jmp sub_11080
+    v2_watch_transition(g, V2_TRANSITION_AFTER_11080);
+    g.eng.current_level = g.level();                          // the frame's begin loads nothing on its own
+}
+
+// The whole of it.
+void v2_frame_flags_10138(GameState& g) {
+    const uint16_t flags = g.frame_flags();
+    switch (v2_frame_asks(g)) {
+    case V2FrameAsks::Nothing:
+        break;
+    case V2FrameAsks::Wait:
+#ifndef V2_ONLY
+        if (!v2_fntest_keys.on) break;                                       // test mode: the original turns the wait (v2_run_viking_switch_loop); a unit's case has it here
+#endif
+        v2_viking_wait_10169(g);
+        break;
+    case V2FrameAsks::Load:
+        v2_probe_transition_entry(g, flags);                                 // the first ten transitions
+        v2_run_transition_chain(g);
+        break;
+    }
 }
 
 // sub_102ad: level-transition trigger — [3CC]<0 && [3B6]&0x1000: mode 0x8000
@@ -1389,7 +1385,15 @@ void v2_run_pw_exit(GameState& g) {
 // V2_PHASE_INPUT_UPDATE signal handler — fires from inside orig sub_12352.
 // One call per orig sub_12352 → one v2_read_input_12352_iter on shadow → shadow input
 // (word_28896/28898/2889A) tracks orig 1:1 across all call sites.
-void v2_run_input_update(GameState& g) { v2_read_input_12352_iter(g); }
+void v2_run_input_update(GameState& g) {
+    v2_read_input_12352_iter(g);
+    // 08A0 call sub_10138: the read was the one behind a dialogue's command, and the flags are answered next. (No command
+    // reads the input itself, so the read that follows V2_PHASE_PRE_SUB_1086F is 089D's.)
+    if (g.eng.cmd_answer_due) {
+        g.eng.cmd_answer_due = false;
+        v2_frame_flags_10138(g);
+    }
+}
 
 // ============================================================================
 // V2 game thread — barrier-synchronized with original game loop.
@@ -1469,7 +1473,7 @@ static void v2_run_phase(GameState& g, int phase, uint16_t ds) {
             case V2_PHASE_PAUSE_ENTRY: { v2_run_pause_entry(g); break; }
             case V2_PHASE_PAUSE_LOOP:         v2_run_pause_loop(g); break;
             case V2_PHASE_TRANSITION_TEXT:    v2_run_transition_text_loop(g); break;
-            case V2_PHASE_PRE_SUB_1086F:      v2_cmd_loop_1086f(g); break;
+            case V2_PHASE_PRE_SUB_1086F:      g.eng.cmd_answer_due = v2_cmd_turn(g); break;
             case V2_PHASE_PW_ENTRY:           v2_run_pw_entry(g, V2Prompt::Esc); break;
             case V2_PHASE_PW_ENTRY_F10:       v2_run_pw_entry(g, V2Prompt::F10); break;
             case V2_PHASE_PW_EXIT:            v2_run_pw_exit(g); break;

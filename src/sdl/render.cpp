@@ -801,8 +801,8 @@ void updateDraw()
 					 if (intro_mode) {
 						 if (!spec_off && !event.key.repeat) {
 							 // Non-special key in intro → orig writes word_30bbe = 0xFFFF.
-							 // shadow update mirrors. V2_ONLY: v2_input_or now reads shadow
-							 // directly (see engine/input.cpp), no input_keys overwrite needed.
+							 // shadow update mirrors. V2_ONLY: the read of the input takes the shadow's
+							 // word (engine/input.cpp), no input_keys overwrite needed.
 #ifndef V2_ONLY
 							 __atomic_store_n(&word_30bbe, (uint16_t)0xFFFF, __ATOMIC_RELAXED);
 #endif

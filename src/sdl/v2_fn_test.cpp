@@ -11316,7 +11316,7 @@ int ft_selftest_1041c(void) {
 // ---------------------------------------------------------------------------
 // sub_10138: which of the frame's flags [334] is answered, and what that makes of the DS before the answer itself: the
 // original is stopped at the first call of the wait (0169) or of the level's load (0157), or it returns; the mirror
-// (v2_frame_flags_10138) says the same of the three and leaves the same DS. Every combination of the three flags, alone and
+// (v2_frame_asks) says the same of the three and leaves the same DS. Every combination of the three flags, alone and
 // among others, with several levels in [25C9].
 int ft_selftest_10138_flags(void) {
     FtSynthStats grid;
@@ -15863,6 +15863,25 @@ static void pw_preset(uint8_t* img) {
     st16(img + 0x304, 1);      // no effects: the driver is not booted
 }
 
+// The place of the text n in the texts' segment, as the scripts' opcodes put it into the queue (sub_12515).
+static uint16_t ft_text_at(uint16_t n) {
+    ft_scratch_load(g_synth_base);
+    v2_fntest_call_sub_12515(g_scratch, n);
+    ft_carrier_settle();
+    return ld16u(g_scratch + 0x2A);
+}
+// The first of them from the n-th on that is one line, behind its two bytes of dimensions: what the command 0Ah prints. Its
+// handler (26EF) prints with the width 2, and a line's end is filled up to the width less two — behind the first letter that
+// count stands below zero, and a line's end would fill the segment.
+static uint16_t ft_line_at(uint16_t n) {
+    for (;; n++) {
+        const uint16_t at = (uint16_t)(ft_text_at(n) + 2);
+        const uint8_t* p = &seg001 + at;
+        while (*p && *p != 0x0D) p++;
+        if (!*p && p != &seg001 + at) return at;
+    }
+}
+
 static std::vector<FtBlockCase> ft_block_cases(FtId id) {
     enum : uint16_t { ACT = 0x8000, TAB = 0x2000, ESC = 0x1000, UP = 0x800, DOWN = 0x400, LEFT = 0x200, RIGHT = 0x100, PREV = 0x20, NEXT = 0x10 };
     const int Y = 0x81, N = 0x9D, F10 = 0xB0, ALT = 0xA4, X = 0x99, Q = 0x7C;
@@ -15893,6 +15912,71 @@ static std::vector<FtBlockCase> ft_block_cases(FtId id) {
             for (int k = 0, n = 3 + rng.next() % 24; k < n; k++) r.keys.push_back(K[rng.next() % 10]);
             r.keys = seq(r.keys);
             c.push_back(r);
+        }
+        return c;
+    }
+    if (id == FT_SUB_10138) {
+        // the wait: any of the four bits of C0C0h ends it and none of the other twelve; the frame's other flags stay for the next call
+        const std::vector<FtWr> w = { {0x334,4} };
+        for (int b = 0; b < 16; b++) c.push_back({"wait-bit", w, {0, (uint16_t)(1 << b), 0, ACT}, {}, false});
+        for (uint16_t f : {0x0005, 0x0006, 0x0007, 0x000C, 0xFFFC, 0xFFFF}) c.push_back({"wait-flags", {{0x334,f}}, {0, 0x4000}, {}, false});
+        c.push_back({"wait-at-once", w, {0x0080}, {}, false});
+        c.push_back({"wait-long", w, std::vector<uint16_t>(40, 0), {}, false}); c.back().keys.push_back(0x0040);
+        for (uint16_t m : {0x0001, 0x0081, 0x00FF}) {                                       // the palette's cycles turn while it waits (sub_101BE)
+            FtBlockCase p{"wait-palette", w, {0, 0, 0, 0, 0, 0, 0, ACT}, {}, false};
+            p.w.push_back({0x2583, (uint16_t)(m | m << 8)});
+            for (uint16_t i = 0; i < 8; i += 2) {
+                p.w.push_back({(uint16_t)(0x2584 + i), (uint16_t)((1 << i) | (2 << i) << 8)});   // which bit turns the slot
+                p.w.push_back({(uint16_t)(0x258C + i), 0x0201});                                  // its counter
+                p.w.push_back({(uint16_t)(0x2594 + i), (uint16_t)(0x1514 + i * 0x0808)});         // its range, up and down
+                p.w.push_back({(uint16_t)(0x259C + i), (uint16_t)(0x1110 + i * 0x0808)});
+            }
+            for (uint16_t i = 0; i < 0x100; i += 2) p.w.push_back({(uint16_t)(0x7F00 + i), (uint16_t)(i * 0x0101 + 0x2B3F)});
+            c.push_back(p);
+        }
+        c.push_back({"nothing", {{0x334,0}}, {}, {}, false});
+        c.push_back({"nothing-8", {{0x334,0xFFF8}}, {}, {}, false});
+        return c;
+    }
+    if (id == FT_SUB_1086F) {
+        // the queue: commands of 2, 4, 8 and 10 bytes from 1DA7h, the write offset behind the last; viking 6 is the active one
+        const auto queue = [&](const char* tag, std::vector<uint16_t> q, std::vector<uint16_t> keys, uint16_t flags = 0) {
+            FtBlockCase k{tag, { {0x42,6},{0x1A8B,6},{0x25CF,flags} }, keys, {}, false};
+            for (size_t i = 0; i < q.size(); i++) k.w.push_back({(uint16_t)(DS_CMD_BUF + 2 * i), q[i]});
+            k.w.push_back({DS_CMD_WRITE, (uint16_t)(2 * q.size())});
+            k.w.push_back({DS_CMD_READ, 0});
+            c.push_back(k);
+        };
+        const uint16_t T = ft_text_at(2), U = ft_text_at(3);                                // the texts of the two questions
+        const uint16_t L = ft_line_at(0), M = ft_line_at(4);                                // two of one line
+        queue("empty", {}, {});
+        queue("one-glyph", {8,0x41,2,3}, {});
+        queue("two-glyphs", {8,0x41,2,3, 8,0x42,3,3}, {});
+        queue("colour", {6,0x7FFF, 6,0x1234, 6,0}, {});
+        queue("wait", {4}, {0, 0, 0, ACT});
+        queue("wait-pressed-before", {4}, {ACT, 0, 0x0040});                                // the press of the read behind the command is not the wait's
+        for (uint16_t a = 0; a < 8; a++) queue("box", {0,5,5,a,T, 4}, {0, 0, 0, 0x0080});
+        queue("line", {0x0A,5,7,L}, {});
+        queue("line", {0x0A,1,0,M}, {});
+        for (uint16_t f : {0x00, 0x20, 0x40, 0x80, 0xE1}) queue("clear", {2}, {}, f);
+        queue("dialogue", {2, 0,5,5,0,T, 4, 2, 0,8,9,1,U, 4, 2}, {0, 0, 0, 0, ACT, 0, 0, 0, 0, 0, 0, 0x4000, 0, 0});
+        FtRng rng(0xD050003Eu);
+        for (int i = 0; i < 60; i++) {
+            std::vector<uint16_t> q, k;
+            for (int n = 1 + rng.next() % 6; n > 0; n--) {
+                const uint16_t x = (uint16_t)(rng.next() % 12), y = (uint16_t)(rng.next() % 12);
+                switch (rng.next() % 6) {
+                case 0: q.insert(q.end(), {0, x, y, (uint16_t)(rng.next() % 8), rng.next() & 1 ? T : U}); break;
+                case 1: q.push_back(2); break;
+                case 2: q.push_back(4); break;
+                case 3: q.insert(q.end(), {6, (uint16_t)rng.next()}); break;
+                case 4: q.insert(q.end(), {8, (uint16_t)(0x20 + rng.next() % 0x60), x, y}); break;
+                case 5: q.insert(q.end(), {0x0A, x, y, rng.next() & 1 ? L : M}); break;
+                }
+            }
+            for (int n = rng.next() % 16; n > 0; n--) k.push_back((uint16_t)(1u << rng.next() % 16));
+            for (int n = 0; n < 24; n++) { k.push_back(ACT); k.push_back(0); }              // every wait finds its button
+            queue("fuzz", q, k, (uint16_t)(rng.next() & 0xE0));
         }
         return c;
     }
@@ -15943,7 +16027,7 @@ static long ft_selftest_blocking(FtId id)
 {
     void* fn = v2_fntest_orig_fnptr(id);
     const char* nm = g_name[id];
-    const int which = id == FT_SUB_1047C ? 0 : id == FT_SUB_103CA ? 1 : id == FT_SUB_1041C ? 2 : id == FT_SUB_10350 ? 3 : id == FT_SUB_11BA5 ? 4 : 5;
+    const int which = id == FT_SUB_1047C ? 0 : id == FT_SUB_103CA ? 1 : id == FT_SUB_1041C ? 2 : id == FT_SUB_10350 ? 3 : id == FT_SUB_11BA5 ? 4 : id == FT_SUB_1086F ? 6 : id == FT_SUB_10138 ? 7 : 5;
     v2_set_m2c_base(v2_fntest_m2c_base());
     v2_fntest_set_current_ds((uint16_t)(v2_fntest_game_ds_linear() >> 4));
     static uint8_t orig_img[0x10010], shad_img[0x10010];
@@ -16014,88 +16098,6 @@ static long ft_selftest_blocking(FtId id)
     v2_fntest_fork_export_clear();
     fprintf(stderr, "FNSELFTEST-SUMMARY[%s]: grid %ld/%ld — total cases=%ld fail=%ld%s\n",
             nm, cases - fails, cases, cases, fails, fails ? "  <<< DIVERGENCE" : "");
-    return fails ? 1 : 0;
-}
-
-// sub_1086f — crafted command queue, pair-diffed against v2_cmd_loop_1086f.
-static long ft_selftest_1086f(uint32_t seed)
-{
-    (void)seed;
-    void* fn = v2_fntest_orig_fnptr(FT_SUB_1086F);
-    v2_set_m2c_base(v2_fntest_m2c_base());
-    v2_fntest_set_current_ds((uint16_t)(v2_fntest_game_ds_linear() >> 4));
-    static uint8_t orig_img[0x10010];
-    static uint8_t shad_img[0x10010];
-    uint16_t regs[8];
-    long cases = 0, fails = 0;
-
-    struct QC { const char* tag; int n_cmds; };
-    static const QC qc[] = { {"empty", 0}, {"one-glyph", 1}, {"two-glyphs", 2} };
-    // The 10130 spin exits on JGE from the DEC flags — it needs the counter
-    // to go NEGATIVE (in battle the render thread's concurrent DEC does it).
-    // The helper writes 0xFFFF: the inline `>=1` (unsigned) still ticks
-    // sub_1797b once, whose DEC leaves SF!=OF → clean exit.
-    v2_fntest_child_pre_hook = []() {
-        uint8_t* live = (uint8_t*)v2_fntest_m2c_base()
-                      + v2_fntest_game_ds_linear() + 0xA39C;
-        std::thread([live]() {
-            for (;;) { *(volatile uint16_t*)live = 0xFFFF; usleep(300); }
-        }).detach();
-    };
-    for (const QC& c : qc) {
-        cases++;
-        pw_preset(orig_img);
-        // object slot for the 0x881 sprite-flag AND at loop top
-        st16(orig_img + 0x42, 6);
-        st16(orig_img + 0x1A8B, 6);     // [si+1A85] with si=6
-        uint16_t wr = 0;
-        for (int i = 0; i < c.n_cmds; i++) {
-            st16(orig_img + 0x1DA7 + wr, 8);              // cmd 8: glyph
-            st16(orig_img + 0x1DA9 + wr, (uint16_t)(0x41 + i)); // char
-            st16(orig_img + 0x1DAB + wr, (uint16_t)(2 + i));    // x
-            st16(orig_img + 0x1DAD + wr, 3);                    // y
-            wr += 8;
-        }
-        st16(orig_img + DS_CMD_WRITE, wr);
-        st16(orig_img + DS_CMD_READ, 0);
-        memcpy(shad_img, orig_img, sizeof(orig_img));
-        memset(regs, 0, sizeof(regs));
-        long esc0 = v2_fntest_start_escapes;
-        v2_fntest_orig_isolated(fn, orig_img, regs);
-        long f = 0;
-        if (v2_fntest_start_escapes != esc0) {
-            f++; fprintf(stderr, "FNSELFTEST-DIFF[sub_1086f %s]: escaped\n", c.tag);
-        } else {
-            {   std::atomic<int> stop{0};
-                ft_world_bind(shad_img);
-                std::thread vt([&]() {
-                    while (!stop.load(std::memory_order_relaxed)) {
-                        ft_world_vsync(shad_img, 0);
-                        usleep(100);
-                    }
-                });
-                v2_fntest_call_1086f(shad_img, 8);
-                stop.store(1, std::memory_order_relaxed);
-                vt.join();
-            }
-            st16(orig_img + 0xA39C, 0);
-            ft_world_vsync(shad_img, 0);
-            ft_carrier_settle();
-            long budget = 8;
-            for (uint32_t a = 0; a < 0x10000; a++) {
-                if (orig_img[a] == shad_img[a]) continue;
-                if (v2_fntest_ds_skip(a)) continue;
-                f++;
-                if (budget-- > 0)
-                    fprintf(stderr, "FNSELFTEST-DIFF[sub_1086f %s]: ds:%04X orig=%02X v2=%02X\n",
-                            c.tag, a, orig_img[a], shad_img[a]);
-            }
-        }
-        if (f) fails++;
-    }
-    v2_fntest_child_pre_hook = nullptr;
-    fprintf(stderr, "FNSELFTEST-SUMMARY[sub_1086f]: grid %ld/%ld — total cases=%ld fail=%ld%s\n",
-            cases - fails, cases, cases, fails, fails ? "  <<< DIVERGENCE" : "");
     return fails ? 1 : 0;
 }
 
@@ -16613,7 +16615,7 @@ int v2_fntest_selftest_env(void) {
     // (d_marks=2) — left dormant; the pw loop channel below is the live unit.
     if (all || strstr(env, "sub_1047c")) { matched = true; rc |= ft_selftest_blocking(FT_SUB_1047C); }
     if (all || strstr(env, "sub_103ca")) { matched = true; rc |= ft_selftest_blocking(FT_SUB_103CA); }
-    if (all || strstr(env, "sub_1086fx")) { matched = true; rc |= ft_selftest_1086f(ft_seed(0xD050003Eu)); }
+    if (all || strstr(env, "sub_1086fx")) { matched = true; rc |= ft_selftest_blocking(FT_SUB_1086F); }
     if (all || strstr(env, "sub_108c8")) { matched = true; rc |= ft_port_native_skip("sub_108c8"); }
     if (all || strstr(env, "sub_17337")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_17337, ft_seed(0xD0500010u)); }
     if (all || strstr(env, "sub_172d3")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_172D3, ft_seed(0xD0500011u)); }
@@ -16621,7 +16623,7 @@ int v2_fntest_selftest_env(void) {
     if (all || strstr(env, "sub_10350")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_10350, ft_seed(0xD0500013u)); rc |= ft_selftest_blocking(FT_SUB_10350); }
     if (all || strstr(env, "sub_1754c")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_1754C, ft_seed(0xD0500014u)); }
     if (all || strstr(env, "sub_17561")) { matched = true; rc |= ft_port_native_skip("sub_17561"); }
-    if (all || strstr(env, "sub_10138")) { matched = true; rc |= ft_selftest_10138_flags(); rc |= ft_selftest_dosio(FT_SUB_10138, ft_seed(0xD0500016u)); }
+    if (all || strstr(env, "sub_10138")) { matched = true; rc |= ft_selftest_10138_flags(); rc |= ft_selftest_dosio(FT_SUB_10138, ft_seed(0xD0500016u)); rc |= ft_selftest_blocking(FT_SUB_10138); }
     if (all || strstr(env, "sub_1775d")) { matched = true; rc |= ft_port_native_skip("sub_1775d"); }
     if (all || strstr(env, "sub_12352")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_12352, ft_seed(0xD0500018u));
                                            rc |= ft_selftest_sub12352d(ft_seed(0x12352001u)); }

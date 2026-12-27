@@ -98,23 +98,6 @@ void v2_quit_keys_taken(GameState& g) {
     g.key_q_b(v2_host_key(g, DS_KEY_Q));
 }
 
-// Unified input read for inline sub_12352 sites. In V2_ONLY: reads live input_keys
-// via v2_input_intro_mask (handles intro mode word_288ac=0x8000). In test mode:
-// reads v2_input_snapshot atomic set by orig sub_12352 (synchronized with orig).
-// Without this helper, V2_ONLY sites read v2_input_snapshot=0 → writes shadow[0x3BA]=0
-// → next viking switch/dialog wait sees fake "newly pressed" → double-press bug.
-uint16_t v2_input_or(GameState& g, uint16_t ax_prev) {
-#ifdef V2_ONLY
-    // The game build: the keyboard word of the DS (word_30bbe, ds:86DE). The game thread alone writes it there —
-    // the demo input's tick, the level load's clear, a script; the window's thread does not (its writers above are
-    // test mode's), and the keys held reach the game through input_keys at the read (v2_read_input_12352_iter).
-    // No press_snap: tap delivery is new_kd-based in v2_read_input_12352_iter.
-    return ax_prev | g.input_accum();
-#else
-    return ax_prev | v2_input_snapshot;
-#endif
-}
-
 // SDL replacement for orig int 9 ISR's effect on word_30bbe (ds:0x86DE).
 // Original ISR (seg000_6440_proc):
 //   - Normal mode (word_288ac != 0x8000): KEYDOWN OR's per-scancode input bit

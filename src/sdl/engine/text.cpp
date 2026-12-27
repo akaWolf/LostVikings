@@ -232,13 +232,14 @@ void v2_glyph_list_clear_12816(GameState& g) {
     v2_text_items_clear(g);                  // UX6 phase 2: the CJK text items die with the cells
 }
 
-// V2_PHASE_PRE_SUB_1086F handler — processes ONE shadow cmd in lockstep with
-// orig sub_1086f. orig signals AFTER its own dispatch (see seg000.cpp eip 0x894).
-// orig's sub_10138 (called same iter) may block in viking switch wait loop, so
-// v2 only progresses one cmd per signal — keeping v2 in visual sync with orig.
-// When shadow queue is drained (rd==wr), reset both pointers (mirrors orig
-// loc_108a5: word_2A66F=0, word_2B044=0) and do one final swap.
-void v2_cmd_loop_1086f(GameState& g) {
+// sub_1086F (00E7h): the commands of a dialogue, one behind the other, until the queue is empty.
+//
+// A turn of it up to 0898: ONE command — or, with the queue drained (rd==wr), loc_108a5: both pointers reset (word_2A66F=0,
+// word_2B044=0) and one final flip; false then. In test mode the original signals every turn at its top (0873,
+// V2_PHASE_PRE_SUB_1086F), and the mirror takes one command a signal: the original's sub_10138 behind the command may
+// block in the wait, and the two worlds stay in visual sync. What follows the command — the read of the input and the
+// flags' answer — comes with the read's own signal (loop.cpp v2_run_input_update).
+bool v2_cmd_turn(GameState& g) {
     uint16_t bx_read = g.cmd_read();
     uint16_t bx_write = g.cmd_write();
     if (bx_read == bx_write) {
@@ -247,7 +248,7 @@ void v2_cmd_loop_1086f(GameState& g) {
         g.cmd_read(0);
         v2_page_flip_16775(g); v2_swap_render_buf(g);
         v2_vsync_wait_10130(g);
-        return;
+        return false;
     }
 
     // Per-iter prelude: clear blink on viking sprite (orig eip 0x879..0x887)
@@ -402,48 +403,15 @@ void v2_cmd_loop_1086f(GameState& g) {
     v2_draw_sprites(v2_current_ds_val);
     v2_draw_ui(v2_current_ds_val);
     v2_glyph_flush_1e0c7(g);
-    // sub_12352 (orig eip 0x089D inside sub_1086f main loop, after dispatch).
-    // MUST be full v2_read_input_12352_iter — drains sdl_input_press_edges + LAYER 1/2
-    // consume. Previously was a simplified inline (ax=v2_input_or; no drain) →
-    // press_edges accumulated until next v2_read_input_12352_iter call (e.g., wait loop's
-    // v2_run_viking_switch_loop) which then drained → cleared 0x3BA bit → fired
-    // edge → wait #2 instant exit on stale state. Mirror orig: same drain logic
-    // every sub_12352 call site, no shortcut version.
-#ifdef V2_ONLY
-    v2_read_input_12352_iter(g);
-#else
-    {
-        uint16_t ax = 0;
-        if (g.joystick_present() != 0) ax = g.input_joy();
-        ax = v2_input_or(g, ax);
-        g.input_keys(ax);
-        uint16_t prev = g.input_prev();
-        g.input_edges((ax ^ prev) & ax);
-        g.input_prev(ax);
-    }
-#endif
-    // 0894 call sub_10138: what the command asks for (engine/loop.h). The wait: in test mode the original blocks in
-    // loc_10169 and signals V2_PHASE_VIKING_SWITCH_LOOP each turn; the game build turns it here.
-    switch (v2_frame_flags_10138(g)) {
-        case V2FrameAsks::Wait:
-#ifdef V2_ONLY
-            // V2_SNAP_WAIT=1: dump the frame shown during the FIRST dialog /
-            // viking-switch wait to ladder_wait.ppm in the dumps' directory (debug/dumps.h; the password box at
-            // a level start sits in this wait; V2_LADDER_SNAP cannot see it —
-            // the per-frame counter does not advance here).
-            {
-                static int _sw = -1;
-                if (_sw < 0) _sw = dbg::has_value("V2_SNAP_WAIT") ? 1 : 0;
-                if (_sw == 1) { char fn[512]; v2_do_render(g); v2_dbg_dump_frame_ppm(dbg::dump_path(fn, sizeof fn, "ladder_wait.ppm")); _sw = 2; }
-            }
-#endif
-            v2_viking_wait_10169(g);
-            break;
-        case V2FrameAsks::Load:
-            v2_run_transition_chain(g);
-            break;
-        case V2FrameAsks::Nothing:
-            break;
+    return true;
+}
+void v2_cmd_loop_1086f(GameState& g) {
+    while (!need_quit && v2_cmd_turn(g)) {
+        // The full v2_read_input_12352_iter at every call site of sub_12352, with its drain of the presses. A simplified
+        // copy stood here once (no drain): the presses gathered until the wait's read, which drained them, cleared their
+        // bits of 3BAh and fired the edge again — the second wait was left at once, on a press of the past.
+        v2_read_input_12352_iter(g);                                         // 089D call sub_12352
+        v2_frame_flags_10138(g);                                             // 08A0 call sub_10138
     }
 }
 

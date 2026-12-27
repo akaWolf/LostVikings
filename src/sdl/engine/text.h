@@ -14,6 +14,7 @@ void v2_text_frame_12388(GameState& g, uint16_t si, uint16_t di, uint8_t align);
 void v2_text_render_124c5(GameState& g, uint16_t si, uint16_t di, uint16_t bx);
 void v2_text_box_124a9(GameState& g, uint16_t ax, uint16_t si, uint16_t di);   // loc_124A9: a text in its box
 void v2_glyph_list_clear_12816(GameState& g);
+bool v2_cmd_turn(GameState& g);           // one turn of sub_1086F; false — the queue is empty
 void v2_cmd_loop_1086f(GameState& g);
 void v2_cmd_text_12709(GameState& g, uint16_t bx_read);
 void v2_text_print_1265b(GameState& g, uint16_t ax, uint16_t si, uint16_t di);

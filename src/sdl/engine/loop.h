@@ -42,9 +42,9 @@ enum V2Phase {
                                   // orig is in mode 1 → diverging item handler paths.
     V2_PHASE_PAUSE_LOOP,          // sub_11ba5 loc_11c1f — TAB pause
     V2_PHASE_TRANSITION_TEXT,     // sub_104A1 loc_104C3 — quit-prompt iter body
-    V2_PHASE_PRE_SUB_1086F,       // BEFORE orig sub_1086f at eip 0xE7 — v2 mirror
-                                  // processes shadow cmd buffer first so orig's
-                                  // m2c v2_draw_ui inside sub_1086f reads fresh
+    V2_PHASE_PRE_SUB_1086F,       // orig signals at the top of every turn of sub_1086f
+                                  // (0873) — v2 processes the shadow's command first, so
+                                  // orig's m2c v2_draw_ui inside sub_1086f reads a fresh
                                   // shadow glyph buffer (dialog text).
     V2_PHASE_PW_ENTRY,            // orig signals at sub_104A1 entry, behind sub_1047C —
     V2_PHASE_PW_ENTRY_F10,        // or behind sub_103CA: the question whether to give up,
@@ -125,14 +125,10 @@ extern std::atomic<int64_t> v2_dbg_sub10130_exits;
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_vsync_wait_10130(GameState& g);   // sub_10130: VGA vsync wait.
 void v2_phase_post_flip1(GameState& g, uint16_t ds_val);   // the frame behind its first flip, 0074h..0083h (tests/unit/test_engine.cpp)
-// What the frame's flags, ds:334h, ask for. sub_10138 answers them at the top of a frame (002Ah) and behind every command
-// of a dialogue (sub_1086F): nothing; the wait for a button (loc_10169); the load of the level ds:25C9h (loc_10151).
-enum class V2FrameAsks { Nothing, Wait, Load };
-V2FrameAsks v2_frame_flags_10138(GameState& g);
-void v2_viking_wait_10169(GameState& g);
-void v2_run_transition_chain(GameState& g);
+// sub_10138: what the frame's flags, ds:334h, ask for is answered — at the top of a frame (002Ah) and behind every command
+// of a dialogue (08A0h): nothing; the wait for a button (loc_10169); the load of the level ds:25C9h (loc_10151).
+void v2_frame_flags_10138(GameState& g);
 void v2_game_loop_post_vm(GameState& g);
 void v2_game_loop_post_render(GameState& g, bool include_anim_queue = true);
-bool v2_run_viking_switch_loop(GameState& g);
 void v2_transition_kick_102ad(GameState& g);
 void v2_pw_blink_10555(GameState& g);

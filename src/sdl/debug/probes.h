@@ -70,7 +70,8 @@ void v2_probe_phase_log(void);         // V2_PHASE_LOG=1: the frame counter and 
 void v2_probe_gs_roundtrip(void);      // V2_GS_ROUNDTRIP=1: DS -> typed struct -> DS' identity (+ V2_GS_DUMP_DS / _TEXT / _FRAME)
 void v2_probe_gs_invariants(void);     // every frame: the page roles are a permutation, the command cursors are ordered
 void v2_probe_flip_wait(GameState& g);   // V2_FLIPTRACE: every vsync wait with the counter it enters with
-void v2_probe_transition_entry(GameState& g, uint16_t buttons);   // the first ten level transitions of the frame's head
+void v2_probe_transition_entry(GameState& g, uint16_t buttons);   // the first ten level transitions
+void v2_probe_wait_begin(GameState& g);                           // V2_SNAP_WAIT: the frame the first wait for a button shows
 void v2_probe_cmdq_post_vm(void);   // V2_CMDQ_LOG=1: the command queue pointers of both worlds at the post-VM phase
 void v2_probe_loop_tick(const char* site);   // V2_DRAIN_LOG: a blocking loop's tick and its site
 void v2_probe_101be_viking_switch(GameState& g);   // the viking switch loop's call of sub_101be: the enable mask and the timers (first 300 passes)

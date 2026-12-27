@@ -4,18 +4,6 @@
 
 // (A wrapper takes the case's image and hands the replica its state: the carrier is bound to that image by the
 // harness, v2_fn_test.cpp's ft_world_bind.)
-void v2_fntest_call_1086f(uint8_t* shadow, int max_iters) {
-    // battle handler processes ONE cmd (or the empty-tail) per signal —
-    // loop it the way the orig loop spins. Empty tail resets both cursors
-    // to 0, so "processed the tail" == read==write afterwards.
-    GameState w{shadow};
-    for (int i = 0; i < max_iters; i++) {
-        bool was_empty = w.cmd_read() == w.cmd_write();
-        v2_cmd_loop_1086f(w);
-        if (was_empty) break;
-    }
-}
-
 void v2_fntest_call_sub_12816(uint8_t* test_shadow) { GameState w{test_shadow}; v2_glyph_list_clear_12816(w); }
 void v2_fntest_call_sub_12549(uint8_t* test_shadow, uint16_t ax) { GameState w{test_shadow}; v2_text_align_12549(w, ax); }
 uint16_t v2_fntest_call_sub_1241e(uint8_t* test_shadow, uint16_t al, uint16_t si, uint16_t di) {

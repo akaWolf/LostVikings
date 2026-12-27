@@ -12,6 +12,8 @@ Generated from source on 2026-07-22 (waves 1, 2, 2b, fx, 2c).
 |------|--------|
 | sub_100bb | `v2_render_pass3_100bb` |
 | sub_10130 | `v2_vsync_wait_10130` |
+| sub_10138 | `v2_frame_flags_10138` |
+| loc_10169 | `v2_viking_wait_10169` |
 | sub_101be | `v2_pal_ui_cycle_101be` |
 | sub_1020f | `v2_pal_rotate_back_1020f` |
 | sub_10255 | `v2_pal_rotate_fwd_10255` |

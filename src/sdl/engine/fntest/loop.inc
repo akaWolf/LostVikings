@@ -5,7 +5,8 @@
 // (A wrapper takes the case's image and hands the replica its state: the carrier is bound to that image by the
 // harness, v2_fn_test.cpp's ft_world_bind.)
 // The procedures that block, whole, as the game runs them — their loops turned here, on the keys a case gives
-// (v2_orig.h v2_fntest_keys): 0 sub_1047C, 1 sub_103CA, 2 sub_1041C, 3 sub_10350, 4 sub_11BA5, 5 sub_104A1.
+// (v2_orig.h v2_fntest_keys): 0 sub_1047C, 1 sub_103CA, 2 sub_1041C, 3 sub_10350, 4 sub_11BA5, 5 sub_104A1,
+// 6 sub_1086F, 7 sub_10138.
 // Returns 1 when the game has gone the way out to DOS (loc_10E35), its DS writes done.
 int v2_fntest_call_blocking(int which, uint8_t* shadow) {
     GameState w{shadow};
@@ -20,6 +21,8 @@ int v2_fntest_call_blocking(int which, uint8_t* shadow) {
     case 3: v2_quit_keys_10350(w); break;
     case 4: v2_inventory_11ba5(w); break;
     case 5: v2_quit_prompt_104a1(w); break;
+    case 6: v2_cmd_loop_1086f(w); break;
+    case 7: v2_frame_flags_10138(w); break;
     }
     g_engine.archive = archive;
     const int left = v2_fntest_vm_soft == 3;
@@ -39,7 +42,7 @@ void v2_fntest_call_1797b(uint8_t* shadow) {
 
 int v2_fntest_call_frame_flags(uint8_t* shadow) {     // 0 nothing, 1 the wait, 2 the level's load
     GameState w{shadow};
-    return (int)v2_frame_flags_10138(w);
+    return (int)v2_frame_asks(w);
 }
 
 int v2_fntest_call_pw_gate(const uint8_t* shadow) {
