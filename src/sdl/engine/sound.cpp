@@ -44,7 +44,8 @@ thread_local bool v2_in_replay_anim = false;
 //
 // In V2_ONLY mode the orig sub_10982 doesn't run, so g.eng.sound.chunk_sizes is
 // populated by v2_read_chunk callers when loading sound chunks. Lookup is by
-// segment value (start offset is always 0 for sound chunks per orig sub_12ab8).
+// the segment's place in the sound arena (start offset is always 0 for sound chunks
+// per orig sub_12ab8): the numbers are another build's in a world restored from its image.
 //
 // In test mode v2 sound calls are no-ops (orig handles real sound emission).
 // ============================================================================
@@ -65,7 +66,7 @@ static uint8_t* v2_resolve_snd_seg(const GameState& g, uint16_t seg, uint32_t* o
         return nullptr;
     }
     if (out_size) {
-        auto it = g.eng.sound.chunk_sizes.find(seg);
+        auto it = g.eng.sound.chunk_sizes.find((uint16_t)(seg - snd_base));
         *out_size = (it != g.eng.sound.chunk_sizes.end()) ? it->second : 0;
     }
     return g.eng.mem.sound + off;
@@ -77,16 +78,10 @@ static uint8_t* v2_resolve_snd_seg(const GameState& g, uint16_t seg, uint32_t* o
 // muted reservation. Both modes use deterministic handle so orig (real) and v2
 // (muted) reserve slots with matching handles → ds:0x990C matches in shadow.
 // v2 music play — native driver chain (fn97 register + timbres + fnAA).
-// DS paragraph for the fn97 state far pointer. In V2_ONLY the whole
-// pipeline runs with ds_val=0 (no m2c world), but the driver treats a
-// ZERO state segment as "slot free" (fn67 scan: cmp [slot.seg],0 →
-// skip) — registrations pile up and the scan walks off the slot
-// table. Use the REAL data-segment paragraph of the ported EXE:
-// seg004 sits at m2c::m+0x19F00 (_data.cpp) → paragraph 0x19F0.
-static uint16_t v2_ail_state_seg() { return v2_current_ds_val ? v2_current_ds_val : 0x19F0; }
 // the size of the sound chunk loaded at a segment; 0 = none
+void v2_sound_chunk_note(GameState& g, uint16_t seg, uint32_t size) { g.eng.sound.chunk_sizes[(uint16_t)(seg - g.seg_sound_base())] = size; }
 static uint32_t v2_sound_chunk_size(const GameState& g, uint16_t seg) {
-    const auto it = g.eng.sound.chunk_sizes.find(seg);
+    const auto it = g.eng.sound.chunk_sizes.find((uint16_t)(seg - g.seg_sound_base()));
     return it != g.eng.sound.chunk_sizes.end() ? it->second : 0u;
 }
 static void v2_music_play_176bd_v2(GameState& g, uint16_t bx_seg) {
@@ -101,7 +96,7 @@ static void v2_music_play_176bd_v2(GameState& g, uint16_t bx_seg) {
     // sites use ax=0, si=0 (verified: sub_178d6 eip 0x78E1-0x78EB and the
     // sub_17561 GM site both pass ax=0, si=0).
     if (v2_ail_native_on()) {
-        const uint16_t ail_ds = v2_ail_state_seg();
+        const uint16_t ail_ds = V2_SEG_DATA;
         v2_log(Log::Ail, "V2-AIL-MUSIC-PLAY: bx_seg=%04X ds_val=%04X blob=%u bank=%u\n",
                 bx_seg, ail_ds, v2_sound_chunk_size(g, g.seg_sound_base()), v2_sound_chunk_size(g, g.seg_sound3()));
         if (v2_ail_booted(g)) {
@@ -242,7 +237,7 @@ static int v2_sfx_play_177bb_v2(GameState& g, uint16_t ax_seq) {
     // slot scan/status/release/reuse logic AND the DS slot words are the
     // driver chain's own; skip the SDL pool entirely.
     if (v2_ail_native_on() && v2_ail_booted(g)) {
-        uint16_t ail_ds = v2_current_ds_val ? v2_current_ds_val : 0x19F0;
+        uint16_t ail_ds = V2_SEG_DATA;
         uint16_t h = v2_ail_sfx_play(g, ail_ds, ax_seq);
         return (h != 0xFFFF) ? (int)h : -1;
     }
@@ -302,9 +297,6 @@ static void v2_seq_stop_all_17912_v2(GameState& g) {
         si += 2;
     }
 }
-// Bridge getter: the real-world AIL instance needs the m2c DS paragraph.
-uint16_t v2_ail_get_real_ds(void) { return v2_current_ds_val; }
-
 // Native AIL: the driver timer tick is v2_ail_tick() (fn67 on the
 // interpreted blob), pumped by v2_nopl_pump from frame_begin/blocking-loop.
 
@@ -418,7 +410,7 @@ void v2_ail_init_17561(GameState& g) {
     // 10. ds:A39A = 1
     // 11. sub_10D96(bx=0xE00, ax=0) → DosMemAlloc → ds:9934 = segment; 12. ds:9932 = 0
     // 13. CALLF sub_1C775 (fn9A: the cache block handed to the driver)
-    if (!v2_ail_boot(g, g.eng.mem.sound, V2_SOUND_SHADOW_SIZE, v2_ail_state_seg(),
+    if (!v2_ail_boot(g, g.eng.mem.sound, V2_SOUND_SHADOW_SIZE, V2_SEG_DATA,
                      v2_sound_chunk_size(g, g.seg_sound_base()), v2_sound_chunk_size(g, g.seg_sound3())))
         return;                                                            // loc_17679: the words are its
 
@@ -433,7 +425,7 @@ void v2_ail_init_17561(GameState& g) {
             // Decompress chunk 0x215 → sound data segment ds:2E6B (the track's place: the sequence of the MT-32's
             // timbres, played once to load them — its timbre requests are installed, [A378] being 0)
             const uint16_t es_seg = g.seg_sound();                         // 765B mov es, [2E6Bh]
-            g.eng.sound.chunk_sizes[es_seg] = v2_read_chunk(g, 0x215, es_seg, 0);   // 7658 mov ax, 215h / 765F mov di, 0 / call sub_10982
+            v2_sound_chunk_note(g, es_seg, v2_read_chunk(g, 0x215, es_seg, 0));     // 7658 mov ax, 215h / 765F mov di, 0 / call sub_10982
             // Mirror orig sub_176bd(ax=0, bx=ds:2E6B, si=0) — play music
             fx::play_music(g, g.seg_sound());                              // 7665 mov ax, 0 / mov bx, [2E6Bh] / mov si, 0 / call sub_176BD
             g.ail_music_state(1);                                          // 7672 mov word ptr [0A378h], 1
@@ -465,7 +457,7 @@ static void v2_music_load_1775d_helper(GameState& g) {
     // class #46) must land on the DS it operates on (in battle that IS the
     // game's; the unit runs it on a private image).
     uint32_t sz = v2_read_chunk(g, chunk_id, es_seg, 0);        // 778A mov di, 0 / 778D call sub_10982
-    g.eng.sound.chunk_sizes[es_seg] = sz;
+    v2_sound_chunk_note(g, es_seg, sz);
 #ifndef HEADLESS
     if (g.eng.sound.audible) v2_mt32_note_track(chunk_rel);   // UX stage 11: the MT-32 world loads the track's MT-32 variant (table[track]+3)
 #endif

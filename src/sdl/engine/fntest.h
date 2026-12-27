@@ -10,8 +10,6 @@
 // outside the generated code's domain); a unit may point a segment word at the game DS segment — the mirror then
 // reads and writes the unit's scratch DS (override = the segment value, ptr = the scratch image; 0 = off).
 extern int v2_fntest_loop_allowed;
-extern uint16_t v2_fntest_ds_seg_override;
-extern uint8_t* v2_fntest_ds_seg_ptr;
 
 // A mirror run on the original's own memory: for the life of this object every segment is linear in m2c::m, where the
 // oracle's raddr has it (v2_replay_verify_active). What the mirror stores there is taken back at the end — it is the
@@ -35,7 +33,7 @@ int v2_fntest_set_data_file_v2(const char* path);
 // stored), the raw chunk read into the segment the world's ds:2E77h names (the plane size stands in ds:2BBCh).
 uint32_t v2_fntest_call_read_chunk_at(uint8_t* world, uint16_t chunk_id, uint16_t es, uint16_t di);
 void v2_fntest_call_raw_chunk_at(uint8_t* world, uint16_t chunk_id);
-void v2_fntest_set_current_ds(uint16_t v);
+void v2_fntest_orig_ds_known();
 void v2_fntest_call_12352_iter(uint8_t* shadow);
 void v2_fntest_call_music_dispatch(uint8_t* shadow, uint16_t off);
 void v2_fntest_call_115d2(uint8_t* shadow);

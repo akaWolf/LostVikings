@@ -1395,11 +1395,11 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         # v2_text_ptr_of / v2_text_byte): the active language bank first, the
         # canonical seg001 table otherwise — a direct read here left every
         # level dialogue English while the interpreted worlds translated.
-        L.append('  { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first')
+        L.append('  { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first')
         L.append('    vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail')
         if op in (0x41, 0x44):
             L.append('  { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);')
-            L.append('    const uint8_t* _s1 = v2_m2c_base + 0x9480;')
+            L.append('    const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);')
             L.append('    vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));')
             L.append('    vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }')
             c12543 = (w016 >> 3) & 7

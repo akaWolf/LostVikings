@@ -1,5 +1,5 @@
 // memory.h — what memory.cpp gives the other files: the engine's memory: the shadow DS and the level's segments, the
-// segment resolver, the replay of the original's DOS allocations.
+// program's image, the replay of the original's DOS allocations.
 #pragma once
 #include <cstdint>
 #include "v2_gamestate.h"   // GameState
@@ -8,13 +8,31 @@
 // Shadow of DS segment (animation table + globals): the full 64KB DS segment.
 constexpr uint32_t V2_VM_SHADOW_SIZE = 0x10000;
 
-// Test mode: the original's data segment is this one. The verification reads it there, the engine does not.
+// Test mode: the original's memory lies here, its data segment in it. The verification reads it there, the engine does
+// not. (In a unit's process it takes the place of the program's image, below.)
 #ifndef V2_ONLY
-void v2_set_orig_ds(uint16_t seg);
+extern uint8_t* v2_m2c_base;
+void v2_set_m2c_base(void* base);
 #endif
-// ... where it lies; nullptr in the game, which has no original.
+// Where that data segment lies; nullptr in the game, which has no original.
 uint8_t* v2_vm_get_real_ds();
 
+// ---------------------------------------------------------------------------------------------------------------------
+// The program's own image
+// ---------------------------------------------------------------------------------------------------------------------
+// The program as DOS has loaded it, before its first instruction, at the segments the listing has: the code with the tables
+// that stand in it, the texts, the data segment as the file has it — exe_static.bin. The engine reads its constants here,
+// in either build. (The function tests make their texts and tables in the original's memory: a unit's process has that in
+// the image's place, v2_set_m2c_base.)
+constexpr uint32_t V2_EXE_STATIC_SIZE = 0x29F00;
+constexpr uint16_t V2_SEG_CODE  = 0x01A2;   // seg000: the game
+constexpr uint16_t V2_SEG_TEXTS = 0x0948;   // seg001: the texts, their index in front
+constexpr uint16_t V2_SEG_BLITS = 0x0E25;   // seg003: the drawing passes
+constexpr uint16_t V2_SEG_DATA  = 0x19F0;   // seg004: the data segment
+extern uint8_t* v2_exe_image;
+extern uint32_t v2_exe_image_size;
+inline const uint8_t* v2_exe_at(uint16_t seg, uint16_t off = 0) { return v2_exe_image + (uint32_t)seg * 16u + off; }
+inline uint16_t v2_exe_word(uint16_t seg, uint16_t off) { return ld16u(v2_exe_at(seg, off)); }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The level's segments
@@ -105,9 +123,8 @@ struct V2FarMemory {
     // (73E9h, 7453h), and whoever addresses the render map after that — sub_13FC2, sub_1406D, sub_16DC1, sub_16DD9, the
     // drawing passes of 0E25h — takes it as it is.
     uint16_t reg_fs;
-    // the game build numbers its own segments (the original has not run: nothing is recorded): the paragraphs
-    // handed out so far, counted from segment 1000h (v2_alloc_recorded_10d9f)
-    uint16_t synth_paragraphs;
+    // the game build: the paragraphs DOS has handed out so far, the control blocks' with them (v2_alloc_recorded_10d9f)
+    uint16_t dos_paragraphs;
 };
 
 // The game's engine's segments, for what has no state at hand: the function tests' runners, the verification.
@@ -122,12 +139,6 @@ uint8_t* v2_vm_get_shadow_chunk();
 // V2 VM shadow GS tile data segment (ds:0x2E5D): the per-tile lookup data sub_173c7 builds FS from
 uint8_t* v2_vm_get_shadow_gs_tiledata();
 
-// Segment resolver: maps segment value to shadow buffer pointer.
-// For standalone v2: fake segments → shadow buffers.
-// For verify mode: real segments → real memory via v2_m2c_base.
-// The segment words are read from the state g, the buffers are its engine's.
-uint8_t* v2_resolve_segment(uint16_t seg, const GameState& g);
-
 // Called from asm.cpp's INT 21h/48h handler after each successful DosMemAlloc: the returned segment and the 16-byte
 // MCB header DOS wrote before it (replayed into the shadow buffers, so the comparisons see no MCB diffs).
 void v2_record_alloc(uint16_t seg, const uint8_t* mcb_ptr);
@@ -139,12 +150,13 @@ void v2_record_alloc(uint16_t seg, const uint8_t* mcb_ptr);
 // so such an address is found by walking them in the order the original allocates them (memory.cpp has the
 // list). The allocation a segment belongs to is the one it is the segment of, as DOS handed it out, and, for a
 // segment that is none's, the one whose paragraphs it lies in (a normalized pointer); the original's allocations do
-// not overlap, so the two never disagree there. v2_resolve_segment + offset is the same byte as long as the offset
-// stays inside the segment's allocation;
-// these are for the readers and writers whose offset may leave it — a stream that starts at [si-1] with si = 0
-// starts at offset FFFFh.
+// not overlap, so the two never disagree there. The offset may leave the allocation — a stream that starts at [si-1]
+// with si = 0 starts at offset FFFFh. An address that is no allocation's is the program's: its data segment is the
+// state's own (V2_SEG_DATA), what lies in front of it the image's; what lies behind it — the stack, the free
+// memory — is not modelled.
 //   v2_far_run    where the byte at seg:off is, and how many bytes from there (one or more) lie in the same buffer
-//                 before the offset wraps — the step of a byte cursor (V2FarCursor). write: the caller stores there.
+//                 before the offset wraps — the step of a byte cursor (V2FarCursor). write: the caller stores there;
+//                 nullptr then for a byte of the data segment, which the state stores itself (v2_far_put).
 //                 An address outside everything v2 models gives a byte that reads 0 and keeps no store, and is
 //                 reported.
 //   v2_far_get    the byte at seg:off.
@@ -185,7 +197,8 @@ struct V2Seg {
     uint16_t seg = 0;
     uint8_t* base = nullptr;   // the bytes at offsets 0 .. own-1
     uint32_t own = 0;          // how many: at most 10000h; 0 = none at hand (every access walks)
-    uint32_t held = 0;         // the same for a store: own, but in a function test on the original's memory
+    uint32_t held = 0;         // the same for a store: own, but 0 where the buffer is not the place for one — in the data segment,
+                               // whose bytes the state stores, and in a function test on the original's memory
     V2Seg() = default;         // no segment yet: made to be assigned
     V2Seg(const GameState& g_, uint16_t seg_);
     uint8_t  byte(uint16_t off) const { return off < own ? base[off] : v2_far_get(seg, off, *g); }
@@ -205,13 +218,14 @@ struct V2FarCursor {
     uint32_t run = 0;
     V2FarCursor(uint16_t seg_, uint16_t off_, bool write_, const GameState& g_)
         : seg(seg_), off(off_), write(write_), g(g_) {}
-    uint8_t* step() {
+    // the next byte of the run at hand; false — it is the data segment's, and the cursor one that stores: it goes through the state
+    bool step() {
         if (!run) at = v2_far_run(seg, off, &run, write, g);
         run--; off++;
-        return at++;
+        return at != nullptr;
     }
-    uint8_t get() { return *step(); }
-    void put(uint8_t v) { *step() = v; }
+    uint8_t get() { return step() ? *at++ : v2_far_get(seg, (uint16_t)(off - 1), g); }
+    void put(uint8_t v) { if (step()) *at++ = v; else v2_far_put(seg, (uint16_t)(off - 1), v, g); }
 };
 // n bytes are about to be stored from seg:off on — the first 10000h - off of them before the offset wraps: when
 // the address lies in one of the four segments v2 keeps longer (above), its offset is raised to the end of that
@@ -229,5 +243,6 @@ extern bool v2_replay_verify_active;
 extern uint8_t * v2_vm_real_ds_ptr;
 uint16_t v2_get_alloc_size_para(uint16_t seg_val);
 uint16_t v2_para_advance_10e85(uint16_t es_in, uint16_t di_in);   // sub_10e85: es behind a load that ended at es:di
+constexpr uint16_t V2_DOS_FREE = 0x343A;   // the first paragraph behind the program: the first control block is there
 uint16_t v2_alloc_recorded_10d9f(GameState& g, uint16_t paragraphs);
 void v2_alloc_segments_12ab8(GameState& g);

@@ -4,13 +4,12 @@
 #include <map>
 #include "v2_gamestate.h"   // GameState
 
-// Bridge getter: the real-world AIL instance needs the m2c DS paragraph.
-uint16_t v2_ail_get_real_ds(void);
-
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
 extern thread_local bool v2_in_replay_anim;
+// the size of the sound chunk that has been loaded at a segment of the sound arena
+void v2_sound_chunk_note(GameState& g, uint16_t seg, uint32_t size);
 bool v2_snes_lane(const GameState& g);   // the console's sound lane hears this state's calls: the option is on and its world is the audible one
 // orig sub_178d6 (vikings.exe_seg000.cpp:16062): if music not muted, replay it.
 void v2_music_start_178d6_v2(GameState& g);

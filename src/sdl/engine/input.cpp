@@ -139,10 +139,7 @@ void v2_mirror_int9_char(GameState& g, uint8_t dos_scan) {
         g.last_char(val);
     }
 #ifndef V2_ONLY
-    if (v2_m2c_base && v2_current_ds_val) {
-        uint8_t* rds = v2_m2c_base + ((uint32_t)v2_current_ds_val << 4);
-        v2gs(rds).last_char(ld16u(rds + off));
-    }
+    if (uint8_t* const rds = v2_vm_real_ds_ptr) v2gs(rds).last_char(ld16u(rds + off));
 #endif
 }
 

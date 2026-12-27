@@ -321,7 +321,7 @@ void v2_game_loop_post_render(GameState& g, bool include_anim_queue) {
 // frame behind its level-load branch; the branch was taken on its only call in either build, the copy never ran.)
 // ============================================================================
 void v2_game_entry(GameState& g, uint16_t ds_val) {
-    if (!v2_m2c_base || !myDrawInfo_v2) return;
+    if (!myDrawInfo_v2) return;
     g.eng.frame.vm_in_frame = true;
 
     v2_vm_init_table();
@@ -356,7 +356,7 @@ void v2_game_entry(GameState& g, uint16_t ds_val) {
 // ============================================================================
 
 void v2_phase_frame_begin(GameState& g, uint16_t ds_val) {
-    if (!v2_m2c_base || !myDrawInfo_v2) return;
+    if (!myDrawInfo_v2) return;
     (void)ds_val;
     v2_watch_clock(V2_AT_FRAME);            // 001E: the port's clock steps here; in test mode the original stands until it has
     v2_watch_frame_begin(V2_FRAME_BEGIN_ENTRY);

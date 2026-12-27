@@ -232,7 +232,6 @@ void v2_vm_replay_anim_cmd(uint8_t* ds_before, uint8_t* ds_after, uint8_t* es_pt
     GameState replay{image};
     V2VM vm{replay};
     vm.es = v2_fntest_seg_at(replay, es_ptr);
-    vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = obj_idx;
     vm.slot = obj_idx / 2;
     vm.running = true;

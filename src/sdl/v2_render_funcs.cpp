@@ -75,7 +75,6 @@ static inline const GameState& v2_render_state() { return v2_tls_state ? *v2_tls
 static inline Engine& v2_render_eng() { return v2_render_state().eng; }
 
 // V2 rendering state — definitions (declared extern in v2_render_funcs.h)
-uint8_t* v2_m2c_base = nullptr;
 // (The render buffer — up to 240 rows, 224 on an LVX_TALL224 level, and up to V2_FB_MAX_W columns with v2_fbw
 // live — and the HUD band are the engine's frame.render_buf and frame.hud_buf.)
 uint8_t  v2_display_buf[V2_FB_MAX_W*240];
@@ -713,10 +712,6 @@ std::atomic<bool> v2_display_palette_valid{false};
 uint8_t v2_display_hud_buf[320*64] = {};
 V2DisplayBadge v2_display_badge[3] = {};   // UX stage 8 step 2 (co-op): the player badge per viking portrait
 
-void v2_set_m2c_base(void* base) {
-    if (!v2_m2c_base) v2_m2c_base = (uint8_t*)base;
-}
-
 // ============================================================================
 // v2_draw_tiles: Renders visible tiles from the tile map and tile graphics.
 //
@@ -836,7 +831,7 @@ static void v2_draw_parallax(const GameState& g, uint8_t* buf) { v2_draw_paralla
 // prio 0 = the layer under the tiles, 1 = its priority-1 cells over the sprites
 void v2_draw_parallax_layer(uint16_t ds_val, int prio) {
     V2Frame& frame = v2_render_eng().frame;
-    if (!myDrawInfo_v2 || !v2_m2c_base) return;
+    if (!myDrawInfo_v2) return;
     const GameState& g = v2_render_state();
     uint8_t* buf = v2_tls_out ? v2_tls_out : frame.render_buf;
     v2_draw_parallax_pass(g, buf, prio ? 0x2000 : 0);
@@ -847,7 +842,7 @@ void v2_draw_tiles(uint16_t ds_val) {
     V2Pages& pages = v2_render_eng().pages;
     V2Video& video = v2_render_eng().video;
     if (!v2_tls_presenter && !frame.vm_in_frame && !frame.compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
-    if (!myDrawInfo_v2 || !v2_m2c_base) return;
+    if (!myDrawInfo_v2) return;
 
     const GameState& g = v2_render_state();
     uint8_t* buf = v2_tls_out ? v2_tls_out : frame.render_buf;   // UX stage 9: the presenter's own buffer
@@ -1229,17 +1224,15 @@ static void v2_raster_sprite(uint8_t* buf, const SpriteDraw& draw) {
     int sprite_w = bytes_per_row * 4;  // 4 planes
     if (sx0 >= v2_fbw || sx0 < -sprite_w || sy0 >= v2_clip_h || sy0 < -sprite_h) return;
 
-    // Sprite data: resolve segment to shadow buffer, add offset.
+    // Sprite data: the segment's bytes (engine/memory.h).
     // sprite_off = 1-based offset to first data byte; mask at offset-1.
-    uint8_t* seg_base = rec_data ? nullptr : v2_resolve_segment(sprite_seg, v2_render_state());
-    if (!seg_base && !rec_data) return;
     // The stream from the live bank: 4 sections of num_strips strips, 9 bytes each, from offset-1 as the original's
     // [si-1] walks it (v2_far_read, engine/memory.h): with sprite_off = 0 that is offset FFFFh — the first mask is
     // the byte behind the sprite segment's allocation, the rest the head of the segment.
     static thread_local std::vector<uint8_t> gathered;
     const uint32_t stream_len = 36u * (uint32_t)num_strips;
-    if (seg_base && gathered.size() < stream_len) gathered.resize(stream_len);
-    const uint8_t* sprite = seg_base ? v2_far_read(sprite_seg, (uint16_t)(sprite_off - 1), stream_len, gathered.data(), v2_render_state()) : nullptr;
+    if (!rec_data && gathered.size() < stream_len) gathered.resize(stream_len);
+    const uint8_t* sprite = rec_data ? nullptr : v2_far_read(sprite_seg, (uint16_t)(sprite_off - 1), stream_len, gathered.data(), v2_render_state());
 
     // sx(col) computes the screen x for a given data column.
     auto sx = [&](int col) -> int {
@@ -1407,7 +1400,7 @@ static void v2_raster_glyph(uint8_t* buf, int sx0, int sy0, const uint64_t* dead
 void v2_tile_bases(const GameState& g, const uint8_t** tgfx, const uint8_t** gs) {
     *tgfx = nullptr; *gs = nullptr;
     const uint16_t tgfx_seg = g.seg_tilegfx(), gs_seg = g.seg_gs();
-    if (!(tgfx_seg && gs_seg && v2_m2c_base)) return;
+    if (!(tgfx_seg && gs_seg)) return;
     V2Frame& frame = g.eng.frame;
     *tgfx = v2_far_read(tgfx_seg, 0, sizeof frame.tgfx_window, frame.tgfx_window, g);
     *gs = v2_far_read(gs_seg, 0, sizeof frame.gsm_window, frame.gsm_window, g);
@@ -1420,7 +1413,7 @@ static void v2_fg_bases(const GameState& g, const uint8_t** tgfx, const uint8_t*
 }
 void v2_draw_list(const V2DrawList& L, const int16_t* pos_x, const int16_t* pos_y, int which) {
     V2Frame& frame = v2_render_eng().frame;
-    if (!v2_m2c_base || !myDrawInfo_v2) return;
+    if (!myDrawInfo_v2) return;
     const GameState& g = v2_render_state();                     // the presenter's snapshot DS (camera)
     uint8_t* buf = v2_tls_out ? v2_tls_out : frame.render_buf;
     V2Camera cam = v2_effective_camera(g);
@@ -1483,8 +1476,6 @@ static const uint8_t* v2_cmd_live_data(const V2DrawCmd& c) {
         return v2_glyph_bytes(v2_render_state(), c.off, cell);
     }
     if (!c.seg) return nullptr;
-    uint8_t* seg_base = v2_resolve_segment(c.seg, v2_render_state());
-    if (!seg_base) return nullptr;
     // the rasteriser's stream: v2_cmd_data_len bytes from offset-1, each where the original's memory has it
     // (v2_far_read); gathered bytes stay valid until this thread's next call
     static thread_local std::vector<uint8_t> gathered;
@@ -2108,7 +2099,7 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
     const GameState& g = v2_render_state();
     V2Frame& frame = g.eng.frame;
     V2Pages& pages = g.eng.pages;
-    if (!v2_m2c_base || !myDrawInfo_v2) return;
+    if (!myDrawInfo_v2) return;
     frame.compose_at_flip = true;
     v2_page_tile_init();
     pages.tile_override = pages.tile[v2_page_idx(page)];   // the page's own tile words (v2_render_funcs.h)
@@ -2240,9 +2231,9 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
       if (tr < 0) { const char* e = dbg::var("V2_SPR_TRACE"); tr = 0; if (e && sscanf(e, "%d-%d", &f0, &f1) == 2) tr = 1; }
       if (tr && !v2_tls_presenter && g_engine.game_frame >= f0 && g_engine.game_frame <= f1)
           v2_log(Log::Render, "V2-SPRPASS f%d %s in_frame=%d base=%d late_list=%d/%d\n", g_engine.game_frame, late_gate ? "late " : "early",
-                  (int)frame.vm_in_frame, (int)(v2_m2c_base != nullptr && myDrawInfo_v2 != nullptr), (int)pages.late_valid, pages.late_n); }
+                  (int)frame.vm_in_frame, (int)(myDrawInfo_v2 != nullptr), (int)pages.late_valid, pages.late_n); }
     if (!v2_tls_presenter && !frame.vm_in_frame && !frame.compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
-    if (!v2_m2c_base || !myDrawInfo_v2) return;
+    if (!myDrawInfo_v2) return;
 
     const GameState& g = v2_render_state();
 
@@ -2361,7 +2352,7 @@ void v2_draw_flagged_tiles(uint16_t ds_val) {
     V2Frame& frame = v2_render_eng().frame;
     V2Pages& pages = v2_render_eng().pages;
     if (!v2_tls_presenter && !frame.vm_in_frame && !frame.compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
-    if (!myDrawInfo_v2 || !v2_m2c_base) return;
+    if (!myDrawInfo_v2) return;
 
     const GameState& g = v2_render_state();
     uint8_t* buf = v2_tls_out ? v2_tls_out : frame.render_buf;   // UX stage 9
@@ -2459,7 +2450,7 @@ void v2_draw_ui(uint16_t ds_val) {
     V2Frame& frame = v2_render_eng().frame;
     V2Video& video = v2_render_eng().video;
     if (!v2_tls_presenter && !frame.vm_in_frame && !frame.compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
-    if (!myDrawInfo_v2 || !v2_m2c_base) return;
+    if (!myDrawInfo_v2) return;
 
     const GameState& g = v2_render_state();
     uint8_t* buf = v2_tls_out ? v2_tls_out : frame.render_buf;   // UX stage 9
@@ -2640,7 +2631,6 @@ static inline void v2_hud_pixel(V2Frame& frame, int x, int y, uint8_t color) {
 void v2_draw_hud_background(uint16_t ds_val, uint16_t chunk_seg, uint16_t plane_size) {
     V2Frame& frame = v2_render_eng().frame;
     if (!frame.vm_in_frame) return;
-    if (!v2_m2c_base) return;
 
     // V2 VM loads chunk into the chunk segment (v2_read_raw_chunk). A plane's bytes are read as the original's
     // REP MOVSB reads them — ds:[si] with si 16 bits wide, running on from plane to plane: plane p starts at
@@ -2669,11 +2659,10 @@ void v2_draw_hud_background(uint16_t ds_val, uint16_t chunk_seg, uint16_t plane_
 // ============================================================================
 void v2_draw_viewport_chunk(uint16_t chunk_seg, uint16_t plane_size) {
     V2Frame& frame = v2_render_eng().frame;
-    if (!v2_m2c_base) return;
 
     // Orig: VGA Mode X 4 planes at display_offset; v2: equivalent rectangle in the engine's frame.render_buf.
     { static const bool tr = dbg::is_set("V2_FLIP_DUMP");   // debug: every picture blit
-      if (tr) v2_log(Log::Render, "V2-VPCHUNK: seg %04X plane_size %u resolved %s\n", chunk_seg, plane_size, v2_resolve_segment(chunk_seg, v2_render_state()) ? "yes" : "NO"); }
+      if (tr) v2_log(Log::Render, "V2-VPCHUNK: seg %04X plane_size %u\n", chunk_seg, plane_size); }
     v2_fbw = 320;   // UX stage 9 step 4: the planes below are written 320-stride — the frame is the 320-px raster from here on
     // Plane interleave x = (i % pitch) * 4 + plane, y = i / pitch. pitch=86 = 320/4 + slack. A plane's bytes are
     // read as the original's REP MOVSB reads them — ds:[si], si 16 bits wide, running on from plane to plane.
@@ -2728,7 +2717,6 @@ void v2_draw_hud_portrait(uint16_t ds_val, uint16_t viking_di, uint16_t portrait
     { if (!(g_game.byte(0x25CF) & 1)) return; }
 
     if (!frame.vm_in_frame) return;
-    if (!v2_m2c_base) return;
 
     const GameState& g = v2_render_state();
 
@@ -2767,7 +2755,6 @@ void v2_draw_hud_item(uint16_t ds_val, uint16_t slot_di, uint16_t item_ax) {
     { if (!(g_game.byte(0x25CF) & 1)) return; }
 
     if (!frame.vm_in_frame) return;
-    if (!v2_m2c_base) return;
 
     const GameState& g = v2_render_state();
 
@@ -2825,7 +2812,6 @@ void v2_draw_hud_selector(uint16_t ds_val, uint16_t slot_di) {
     { if (!(g_game.byte(0x25CF) & 1)) return; }
 
     if (!frame.vm_in_frame) return;
-    if (!v2_m2c_base) return;
 
     const GameState& g = v2_render_state();
     uint8_t sel_held[256];
@@ -2893,7 +2879,6 @@ void v2_draw_hud_healthbar(uint16_t ds_val, uint16_t health_ax, uint16_t viking_
     { if (!(g_game.byte(0x25CF) & 1)) return; }
 
     if (!frame.vm_in_frame) return;
-    if (!v2_m2c_base) return;
 
     const GameState& g = v2_render_state();
 

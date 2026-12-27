@@ -40,6 +40,7 @@ struct V2StateView;
 void v2_mt32_publish(const V2StateView& game_state, uint16_t ds_para,
                      uint8_t* arena, uint16_t arena_para, uint32_t arena_size,
                      uint16_t bank_para, uint16_t sfx_para, uint16_t track_para);   // at the audible driver's boot: the paragraphs the game's pointers use
+void v2_mt32_paragraphs(uint16_t sfx_para, uint16_t track_para);   // ... of the effects and the track, as a world restored from an image has them
 void v2_mt32_service();                 // every tick: the option on/off, status toasts
 void v2_mt32_prepare();                 // v2_main, before the game thread: with MT32 chosen at start, the chunks and Munt (the ROMs) come up now, so the world is ready when the driver boots and the OPL is never heard
 void v2_mt32_set_mix_rate(uint32_t rate);   // audio_device.cpp, from sound_init: the device rate v2_mt32_prepare opens Munt at

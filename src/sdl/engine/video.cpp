@@ -939,10 +939,8 @@ static void v2_draw_type1_1ce78(GameState& g, int16_t slot) {
     // src: seg [94D] offset [84D] + cs:[word_1C834*2 + 0x3D] (=cs:[0x3D])
     uint16_t spr_seg = g.obj_at((uint16_t)slot).spr_seg();
     uint16_t spr_off = g.obj_at((uint16_t)slot).spr_off();
-    uint16_t cs3d = v2_m2c_base
-        ? ld16u(v2_m2c_base + (uint32_t)0x0E25 * 16 + 0x3D) : 0;
-    uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g) : nullptr;
-    if (sp) {
+    uint16_t cs3d = v2_exe_word(V2_SEG_BLITS, 0x3D);
+    if (spr_seg) {
         int hflip = (g.obj_at((uint16_t)slot).spr_flags() & SPRF_HFLIP) ? 1 : 0;
         // engine mask sits at [si-1]; [84D] is the 1-based data
         // offset (si), so the strip stream starts at si-1: 4 plane passes of 2 strips, 9 bytes each.
@@ -958,7 +956,6 @@ static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
     int16_t px = (int16_t)g.obj_at((uint16_t)slot).spr_x();   // 37490
     int16_t py = (int16_t)g.obj_at((uint16_t)slot).spr_y();   // 37491
     uint16_t col_mask = 0xFFFF, clip_bot = 0, clip_top = 0;        // 37492-37494 word_1C830/32/34
-    uint32_t cs3 = (uint32_t)0x0E25 * 16;                          // seg003 linear base
     int16_t edge;
 
     // X right edge: viewport_X + 0x140 (orig 37495-37508).
@@ -970,8 +967,7 @@ static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
     if (px >= edge) {                                              // 37501 (margin zone)
         g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2));                              // 37502
         uint16_t idx = (uint16_t)((uint16_t)(px - edge) >> 2) << 1; // 37503-37506
-        if (v2_m2c_base)
-            col_mask = ld16u(v2_m2c_base + cs3 + 0x1379 + idx); // 37507-37508
+        col_mask = v2_exe_word(V2_SEG_BLITS, (uint16_t)(0x1379 + idx)); // 37507-37508
     }
     // X left edge: −0x140 (orig 37511-37523).
     edge -= (int16_t)g.eng.view_w;                                    // 37511 (0x140 = W)
@@ -982,8 +978,7 @@ static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
     if (px < edge) {                                               // 37516 (margin zone)
         g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2));                              // 37517
         uint16_t idx = (uint16_t)((uint16_t)(edge - px) >> 2) << 1; // 37518-37521
-        if (v2_m2c_base)
-            col_mask = ld16u(v2_m2c_base + cs3 + 0x138B + idx); // 37522-37523
+        col_mask = v2_exe_word(V2_SEG_BLITS, (uint16_t)(0x138B + idx)); // 37522-37523
     }
     // Y bottom edge: viewport_Y + 0xB0 (orig 37526-37535); 224 on an LVX_TALL224 level.
     edge = (int16_t)g.viewport_y() + g.eng.view_h;
@@ -1016,7 +1011,7 @@ static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
     // locations jpt_1da02=0e25:2570, jpt_1d514=0e25:2170, jpt_1d703=0e25:2370,
     // jpt_1dbfe=0e25:2770 (src/_data.h; the m2c case COMMENTS belong to
     // overlapping tables — do not trust).
-    if (v2_m2c_base) {
+    {
         uint16_t y = (uint16_t)(g.obj_at((uint16_t)slot).spr_y() + clip_top); // 37554-37555
         uint16_t ylow = g.word((uint16_t)(((y & 7) * 2) - 0x71A8));  // 37556-37562
         uint16_t prow_idx = (uint16_t)(((uint16_t)(y & 0xFFF8) >> 2)
@@ -1026,14 +1021,12 @@ static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
         uint16_t di_vga = (uint16_t)(ylow + prow + (xw >> 2));                 // 37569-37570
         int pan = xw & 3;                                                       // 37566-37568
         uint16_t spr_off = g.obj_at((uint16_t)slot).spr_off();            // 37571
-        uint16_t skip_top = ld16u(v2_m2c_base + cs3 + 0x3D + clip_top*2); // 37572-37574
+        uint16_t skip_top = v2_exe_word(V2_SEG_BLITS, (uint16_t)(0x3D + clip_top * 2)); // 37572-37574
         uint16_t rows = (uint16_t)(g.obj_at((uint16_t)slot).spr_strips()
                         - clip_top - clip_bot);                                 // 37578-37580
-        uint16_t skip_tail = ld16u(v2_m2c_base + cs3 + 0x3D
-                        + (uint16_t)((clip_bot + clip_top) * 2));               // 37617-37620
+        uint16_t skip_tail = v2_exe_word(V2_SEG_BLITS, (uint16_t)(0x3D + (clip_bot + clip_top) * 2));               // 37617-37620
         uint16_t spr_seg = g.obj_at((uint16_t)slot).spr_seg();
-        uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g) : nullptr;
-        if (sp && (int16_t)rows > 0) {
+        if (spr_seg && (int16_t)rows > 0) {
             int hflip = (g.obj_at((uint16_t)slot).spr_flags() & SPRF_HFLIP) ? 1 : 0; // 37582
             // normal engine: AND word_1C830, 0xFF (low byte);
             // hflip variant: SHR word_1C830, 8 (high byte holds the
@@ -1054,7 +1047,6 @@ static void v2_draw_type4_1d3b2(GameState& g, int16_t slot) {
     int16_t px = (int16_t)g.obj_at((uint16_t)slot).spr_x();   // 36968
     int16_t py = (int16_t)g.obj_at((uint16_t)slot).spr_y();   // 36969
     uint16_t col_mask = 0xFFFF, clip_bot = 0, clip_top = 0;        // word_1C830/32/34
-    uint32_t cs3 = (uint32_t)0x0E25 * 16;
     int16_t edge;
 
     // X right edge (orig 36973-36986).
@@ -1066,7 +1058,7 @@ static void v2_draw_type4_1d3b2(GameState& g, int16_t slot) {
     if (px >= edge) {                                              // 36979 (margin zone)
         g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2));                              // 36980
         uint16_t idx = (uint16_t)((uint16_t)(px - edge) >> 2) << 1; // 36981-36984
-        if (v2_m2c_base) col_mask = ld16u(v2_m2c_base + cs3 + 0x0E92 + idx); // 36985-36986
+        col_mask = v2_exe_word(V2_SEG_BLITS, (uint16_t)(0x0E92 + idx)); // 36985-36986
     }
     // X left edge (orig 36989-37001).
     edge -= (int16_t)g.eng.view_w;                                    // 36989 (0x140 = W)
@@ -1077,7 +1069,7 @@ static void v2_draw_type4_1d3b2(GameState& g, int16_t slot) {
     if (px < edge) {                                               // 36994 (margin zone)
         g.obj_at((uint16_t)slot).spr_dirty_lob((uint8_t)(2));                              // 36995
         uint16_t idx = (uint16_t)((uint16_t)(edge - px) >> 2) << 1; // 36996-36999
-        if (v2_m2c_base) col_mask = ld16u(v2_m2c_base + cs3 + 0x0E9A + idx); // 37000-37001
+        col_mask = v2_exe_word(V2_SEG_BLITS, (uint16_t)(0x0E9A + idx)); // 37000-37001
     }
     // Y bottom edge (orig 37004-37014); 224 on an LVX_TALL224 level.
     edge = (int16_t)g.viewport_y() + g.eng.view_h;
@@ -1103,7 +1095,7 @@ static void v2_draw_type4_1d3b2(GameState& g, int16_t slot) {
     // loc_1D471: all bounds passed → sub_1CD7B(si=3, bp=3).
     v2_sprite_draw_1cd7d(g, px, py, 3, 3);                         // 37029-37030
     // shadow-VGA: exact type-4 VGA render (seg003 eips 0xC47..0xCCA).
-    if (v2_m2c_base) {
+    {
         uint16_t y = (uint16_t)(g.obj_at((uint16_t)slot).spr_y() + clip_top); // 37031-37032 (rows)
         clip_top >>= 1;                                                             // 37033 rows → units
         uint16_t ylow = g.word((uint16_t)(((y & 7) * 2) - 0x71A8));      // 37034-37040
@@ -1114,13 +1106,11 @@ static void v2_draw_type4_1d3b2(GameState& g, int16_t slot) {
         uint16_t di_vga = (uint16_t)(ylow + prow + (xw >> 2));                  // 37047-37048
         int pan = xw & 3;                                                        // 37044-37046
         uint16_t spr_off = g.obj_at((uint16_t)slot).spr_off();  // 37049
-        uint16_t skip_top = ld16u(v2_m2c_base + cs3 + 0x3D + clip_top*2); // 37050-37052
+        uint16_t skip_top = v2_exe_word(V2_SEG_BLITS, (uint16_t)(0x3D + clip_top * 2)); // 37050-37052
         uint16_t units = (uint16_t)(8 - clip_top - clip_bot);                   // 37056-37058
-        uint16_t skip_tail = ld16u(v2_m2c_base + cs3 + 0x3D
-                        + (uint16_t)((clip_bot + clip_top) * 2));                // 37095-37098
+        uint16_t skip_tail = v2_exe_word(V2_SEG_BLITS, (uint16_t)(0x3D + (clip_bot + clip_top) * 2));                // 37095-37098
         uint16_t spr_seg = g.obj_at((uint16_t)slot).spr_seg();
-        uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g) : nullptr;
-        if (sp && (int16_t)units > 0) {
+        if (spr_seg && (int16_t)units > 0) {
             int hflip = (g.obj_at((uint16_t)slot).spr_flags() & SPRF_HFLIP) ? 1 : 0; // 37060
             uint8_t mand = hflip ? (uint8_t)(col_mask >> 8) : (uint8_t)(col_mask & 0xFF);
             g.eng.draw_clip.drawn = 1; g.eng.draw_clip.mand = mand; g.eng.draw_clip.clip_top = (uint8_t)clip_top; g.eng.draw_clip.clip_bot = (uint8_t)clip_bot;   // the page lists (units)
@@ -1170,10 +1160,7 @@ void v2_late_sprites_1dd9c(GameState& g) {
         // loc_1DDD2 (orig 38021-38024): dispatch cs:[(flags&7)*2 + 15CBh].
         {
             uint16_t sprite_type = g.obj_at((uint16_t)slot).spr_flags() & SPRF_TYPE;
-            uint16_t handler = 0;
-            if (v2_m2c_base)
-                handler = ld16u(v2_m2c_base + (uint32_t)0x0E25 * 16
-                                       + sprite_type * 2 + 0x15CB);
+            uint16_t handler = v2_exe_word(V2_SEG_BLITS, (uint16_t)(0x15CB + sprite_type * 2));
             if (handler == 0x0648 || handler == 0x1078 || handler == 0x0B82)
                 v2_late_list_add((uint16_t)slot);   // the display list: this object is drawn by the late layer
             g.eng.draw_clip.drawn = 0;                  // the page lists: the handler reports what it paints

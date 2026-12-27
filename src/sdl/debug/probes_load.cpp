@@ -14,7 +14,7 @@
 #include "engine/words.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
-#include "v2_render_funcs.h"   // v2_m2c_base
+#include "v2_render_funcs.h"
 
 // sub_10cd8: a raw picture chunk is read and is about to be shown.
 void v2_probe_chunk_blit(GameState& g, uint16_t ax, uint16_t di, uint16_t plane_size, uint16_t chunk_seg) {

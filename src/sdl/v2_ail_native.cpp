@@ -508,6 +508,8 @@ void v2_ailnat_assign_voice_1a5a(uint16_t si) {
 void v2_ailnat_set_far_read(nat_far_rd_fn f) { g_natw->far_rd = f; }
 
 void v2_ailnat_map_segment(uint16_t para, uint8_t* ptr, uint32_t size) {
+    for (int i = 0; i < g_natw->map_n; i++)
+        if (g_natw->map[i].para == para) { g_natw->map[i] = { para, ptr, size }; return; }   // the paragraph is mapped anew
     if (g_natw->map_n < 8) g_natw->map[g_natw->map_n++] = { para, ptr, size };
 }
 void v2_ailnat_map_state(uint16_t para, const V2StateView& st) {

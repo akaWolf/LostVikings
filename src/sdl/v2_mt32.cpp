@@ -69,6 +69,9 @@ uint8_t  g_trk_stage[TRACK_SLOTS][0x10000]; uint32_t g_trk_stage_len[TRACK_SLOTS
 // thread reads them after it has seen the flag)
 struct Pub { uint16_t ds_para; uint8_t* arena; uint16_t arena_para; uint32_t arena_size; uint16_t bank_para, sfx_para, track_para; };
 Pub g_pub; std::atomic<bool> g_published{false};
+// Where the game has its effects and its track — the words [2E6D] and [2E6B] of its DS: at the boot, and as a restored world
+// has them (v2_mt32_paragraphs). The game thread's: it notes a registration with the MT-32 set's own paragraphs in it.
+uint16_t g_sfx_para = 0, g_track_para = 0;
 // The game's DS as it stood at that boot, 64 KB — taken by the game thread, under the driver's lock, when it
 // publishes (v2_mt32_publish). The world starts from this copy whenever it is built: what it reads of the DS is
 // the table of the state blocks' offsets ([9920h]..) and the blocks its own registrations fill — as the game
@@ -402,7 +405,6 @@ void run_call(const Ent& e) {
         return;
     case 0x97: {   // register: the same call (the preload ran in the init tail; here only if the boot chain was never seen)
         if (!g_preloaded) preload();
-        if (a[2] == g_pub.sfx_para) a[2] = P_SFX; else if (a[2] == g_pub.track_para) a[2] = P_TRACK;   // the XMIDI data: the MT-32 set
         const uint16_t mt = icall(0x97, a, argc);
         if (e.ret < 256) g_hmap[e.ret] = (mt == 0xFFFF) ? -1 : (int16_t)mt;
         if (a[4] == ld16u_wrap(g_ds, 0x9920)) { g_slot0 = (mt == 0xFFFF) ? -1 : (int16_t)mt; g_fm_slot0 = e.ret; }   // the music slot (si = 0): the game overwrites [990C] in both worlds
@@ -514,13 +516,18 @@ void v2_mt32_note_call(uint16_t fn_code, const uint16_t* args, int argc, uint16_
     if (fn_code == 0x67) return;             // the audible driver's timer ticks: the MT-32 world ticks on its own sample clock (v2_mt32_pump)
     Ent e; e.kind = K_CALL; e.code = fn_code; e.ret = ret; e.argc = (uint8_t)(argc > 10 ? 10 : argc); e.slot = 0;
     memset(e.args, 0, sizeof e.args); for (int i = 0; i < e.argc; i++) e.args[i] = args[i];
+    const bool published = g_published.load(std::memory_order_acquire);
+    const bool track = published && fn_code == 0x97 && argc >= 3 && args[2] == g_track_para;
+    if (published && fn_code == 0x97 && argc >= 3) {   // the XMIDI data of a registration: the MT-32 set
+        if (args[2] == g_sfx_para) e.args[2] = P_SFX; else if (track) e.args[2] = P_TRACK;
+    }
     if (!g_init_done) {                      // the boot chain, kept for a world that starts later
         if (g_init_n < 24) g_init[g_init_n++] = e;
         if (fn_code == 0x9A || (fn_code == 0x99 && ret == 0)) g_init_done = true;
     }
     // the music memo: a registration with the track paragraph (sub_176bd), its start, its stop
-    if (g_published.load(std::memory_order_acquire)) {
-        if (fn_code == 0x97 && argc >= 3 && args[2] == g_pub.track_para) {
+    if (published) {
+        if (track) {
             g_memo.have = (ret != 0xFFFF); g_memo.live = false; g_memo.reg = e;
         } else if (g_memo.have && argc >= 2 && args[1] == g_memo.reg.ret) {
             if (fn_code == 0xAA) { g_memo.live = true; g_memo.start = e; }
@@ -558,9 +565,11 @@ void v2_mt32_note_stop_all(uint16_t si_start, uint16_t fm_slot0_handle) {
     g_wr.store(nx, std::memory_order_release);
 }
 
+void v2_mt32_paragraphs(uint16_t sfx_para, uint16_t track_para) { g_sfx_para = sfx_para; g_track_para = track_para; }
 void v2_mt32_publish(const V2StateView& game_state, uint16_t ds_para, uint8_t* arena, uint16_t arena_para, uint32_t arena_size,
                      uint16_t bank_para, uint16_t sfx_para, uint16_t track_para) {
     g_pub = { ds_para, arena, arena_para, arena_size, bank_para, sfx_para, track_para };
+    v2_mt32_paragraphs(sfx_para, track_para);
     {   // the DS for the world, taken here: this is the thread the state belongs to, and the driver's ticks — the
         // audio thread's — store their words into it under this lock
         v2_ail_interp_lock();

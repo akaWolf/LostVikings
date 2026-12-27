@@ -1192,6 +1192,20 @@ struct V2StateView {
     void     behind_clear() {
         if (V2GsEvac* c = fields()) __builtin_memset(c->behind, 0, V2_DS_BEHIND);
         if (ds) __builtin_memset(ds + 0x10000, 0, V2_DS_BEHIND); }
+    // The byte at `at` of the segment and the V2_DS_BEHIND bytes behind it, as a far address into the data segment names
+    // it (engine/memory.cpp, the far walk): where it is to be read, and in *run how many from there lie in one piece —
+    // the image's bytes, or the one of the field that owns it.
+    const uint8_t* far_byte(uint32_t at, uint32_t* run) const {
+        if (ds) { *run = V2_DS_IMAGE_SIZE - at; return ds + at; }
+        *run = 1;
+        if (at >= 0x10000u) return &own->behind[at - 0x10000u];
+        v2_gs_route_build();
+        return v2_gs_member(*own, (uint16_t)at); }
+    // ... and a byte stored there.
+    void     far_byte(uint32_t at, uint8_t v) {
+        if (at < 0x10000u) { byte((uint16_t)at, v); return; }
+        if (V2GsEvac* c = fields()) c->behind[at - 0x10000u] = v;
+        if (ds) ds[at] = v; }
     // This state made a copy of another: its segment and the bytes behind it — the fields from the other's fields,
     // or from its image if it is an image alone; the image, where this state has one, likewise.
     void     copy_of(const V2StateView& from) {

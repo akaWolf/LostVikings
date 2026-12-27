@@ -44,94 +44,19 @@ GameState g_game{v2_vm_shadow_ds};   // the game's state over it (v2_gamestate.h
 // (ds:0x2E69), built from ES (tilemap) + GS (tile masks) by sub_173c7 and used by the original's VGA rendering
 // (sub_16dd9) — is one v2's own rendering does not read from; it is maintained for state consistency.)
 
-bool v2_replay_verify_active = false; // when true, resolve_segment uses real memory
+bool v2_replay_verify_active = false;   // a unit runs the mirror on the original's own memory: every far address is there
 
-// ============================================================================
-// V2 Segment Resolver — maps segment:offset to shadow buffer pointers.
-// In standalone mode, segment values are fake (assigned by v2_alloc_segments_12ab8).
-// This function maps them to the correct shadow buffer + offset.
-// ============================================================================
-// fn-test hook (wave A, cmd14 unit): the anim decompressor writes through
-// [slot+0x94D]/[0x B4D] segment fields; when a unit points them at the game
-// DS segment, the oracle writes into its own DS image (compared byte-for-
-// byte), and v2 must write into ITS scratch DS — not the m2c fallback zone
-// (which is the oracle's restored image). Zero = off.
-uint16_t v2_fntest_ds_seg_override = 0;
-uint8_t* v2_fntest_ds_seg_ptr = nullptr;
+static uint8_t g_exe_image[V2_EXE_STATIC_SIZE];
+uint8_t* v2_exe_image = g_exe_image;
+uint32_t v2_exe_image_size = V2_EXE_STATIC_SIZE;
 
-uint8_t* v2_resolve_segment(uint16_t seg, const GameState& g) {
-    if (v2_fntest_ds_seg_override && seg == v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr)
-        return v2_fntest_ds_seg_ptr;
-    if (v2_replay_verify_active && v2_m2c_base) {
-        return v2_m2c_base + (uint32_t)seg * 16;
-    }
-    V2FarMemory& mem = g.eng.mem;
-    // Check each shadow segment by comparing with stored DS value.
-    // ORDER MATTERS: narrow ranges first, wide ranges last.
-    // Sprite segment: range [base .. base + 0x700 paragraphs]
-    uint16_t sprite_base = g.seg_sprite();
-    if (sprite_base && seg >= sprite_base && seg < (uint16_t)(sprite_base + 0x700)) {
-        return mem.sprite + (uint32_t)(seg - sprite_base) * 16;
-    }
-    // Exact segment matches
-    if (seg == g.seg_tilegfx()) return mem.tilegfx;
-    if (seg == g.seg_gs()) return mem.gs;
-    if (seg == g.seg_tiledata()) return mem.gs_tiledata;
-    if (seg == g.seg_tilemap()) return mem.tilemap;
-    if (seg == g.seg_fs()) return mem.fs;
-    if (seg == g.seg_anim()) return mem.animdata;
-    // Sound buffer alias: 0xE47-paragraph buffer at ds:0x992C contains chunks 1+2+3 (orig
-    // sub_111f8). Any seg in [base, base+0xE47) maps to offset within shadow_sound.
-    // Covers ds:0x2E6F (chunk 2 start), ds:0x2E6D (chunk 3 start), ds:0x2E6B (after).
-    {
-        uint16_t snd_base = g.seg_sound_base();
-        if (snd_base && seg >= snd_base && seg < (uint16_t)(snd_base + 0xE47)) {
-            return mem.sound + (uint32_t)(seg - snd_base) * 16;
-        }
-    }
-    if (seg == g.seg_sound()) return mem.sound;
-    // Animdata: range [base .. base + 0xC00 paragraphs] (for normalized pointers)
-    uint16_t anim_base = g.seg_anim();
-    if (anim_base && seg >= anim_base && seg < (uint16_t)(anim_base + 0xC00)) {
-        return mem.animdata + (uint32_t)(seg - anim_base) * 16;
-    }
-    // Chunk buffer: range [base .. base + 0x2ABA paragraphs] — LAST (widest range)
-    uint16_t chunk_base = g.seg_chunk();
-    if (chunk_base && seg >= chunk_base && seg < (uint16_t)(chunk_base + 0x2ABA)) {
-        static int chunk_dbg = 0;
-        if (chunk_dbg < 3) {
-            chunk_dbg++;
-            v2_log_out(Log::Memory, "V2-RESOLVE-CHUNK: seg=0x%04X chunk_base=0x%04X off=0x%X\n",
-                   seg, chunk_base, (uint32_t)(seg - chunk_base) * 16);
-        }
-        return mem.chunk + (uint32_t)(seg - chunk_base) * 16;
-    }
-    // Fallback to original emulated memory if available
-    if (v2_m2c_base) {
-#ifdef V2_ONLY
-        // V2_ONLY: the fallback lands in the static-EXE snapshot buffer.
-        // Static addresses (< 0x29F00: seg001 text, CS tables) are valid data;
-        // a DYNAMIC segment here means the shadow resolve failed and the
-        // caller reads zeros — make that visible instead of silent.
-        if ((uint32_t)seg * 16 >= V2_EXE_STATIC_SIZE) {
-            static int fb_dyn = 0;
-            if (fb_dyn < 10) {
-                fb_dyn++;
-                v2_log_out(Log::Memory, "V2-RESOLVE-FALLBACK(V2_ONLY): dynamic seg 0x%04X not in "
-                       "shadow tables — returning snapshot zeros [%d/10]\n", seg, fb_dyn);
-            }
-        }
-#endif
-        return v2_m2c_base + (uint32_t)seg * 16;
-    }
-    v2_log_out(Log::Memory, "V2-RESOLVE: unknown segment 0x%04X!\n", seg);
-    return nullptr;
-}
-uint8_t* v2_vm_real_ds_ptr = nullptr;   // where the original's data segment lies: test mode's (v2_set_orig_ds)
+uint8_t* v2_vm_real_ds_ptr = nullptr;   // where the original's data segment lies: test mode's (v2_set_m2c_base)
 #ifndef V2_ONLY
-void v2_set_orig_ds(uint16_t seg) {
-    v2_current_ds_val = seg;
-    v2_vm_real_ds_ptr = v2_m2c_base + ((uint32_t)seg << 4);
+uint8_t* v2_m2c_base = nullptr;
+void v2_set_m2c_base(void* base) {
+    v2_m2c_base = (uint8_t*)base;
+    if (v2_fntest_running) { v2_exe_image = v2_m2c_base; v2_exe_image_size = 0x100000; }
+    else v2_vm_real_ds_ptr = v2_m2c_base + (uint32_t)V2_SEG_DATA * 16u;
 }
 #endif
 
@@ -149,9 +74,8 @@ void v2_set_orig_ds(uint16_t seg) {
 //
 // (the sound arena only with the sound on — sub_12AB8 skips it when both mute words carry bit 15). A far address is
 // resolved by walking that chain: the block the segment lies in, then for every block's worth the offset is past its
-// end the control block and the bytes of the next. The segment values themselves do not matter — test mode replays
-// the original's, the game build numbers its own without the control blocks' paragraphs — only the order and the
-// sizes do. The engine remembers each block as its allocation gave it (V2FarMemory::block_seg, block_bytes).
+// end the control block and the bytes of the next. The segments are the original's in both builds: test mode replays the
+// ones DOS gave it, the game reckons them as DOS does (v2_alloc_recorded_10d9f). The engine remembers each block as its allocation gave it (V2FarMemory::block_seg, block_bytes).
 //
 // The control block of an allocation, as the original's side writes it (src/runtime/memmgr.cpp DosMemAlloc): 4Dh,
 // owner 0001h, the size in paragraphs, eleven zero bytes. test mode checks every recorded one against that
@@ -160,8 +84,8 @@ void v2_set_orig_ds(uint16_t seg) {
 // original's heap is corrupt from there on, which only its exit finds out — v2 keeps the bytes for whoever reads
 // them back.
 //
-// What is not modelled reads as 0 and says so: the memory behind the last allocation (free DOS memory — whatever the
-// machine left there). (The driver at the head of the sound arena runs in place, its variables with it: v2_ail_boot.)
+// What is not modelled reads as 0 and says so: the program's stack behind its data segment, and the memory behind the
+// last allocation (free DOS memory — whatever the machine left there). (The driver at the head of the sound arena runs in place, its variables with it: v2_ail_boot.)
 //
 // Four of the blocks v2 keeps longer than the original allocates them, where a load of the console pack needs it
 // (engine/memory.h: the tile graphics, the tile map, the sprites, the FS window of a packed stream): such a block's
@@ -194,15 +118,14 @@ static_assert(0x8B8 * 16 <= V2_TILEGFX_SHADOW_SIZE && 0x200 * 16 <= V2_GS_SHADOW
 uint32_t v2_dos_block_by_words(int b, const GameState& g, uint16_t* seg) {
     const V2DosBlock& k = g_dos_blocks[b];
     *seg = g.word(k.seg_at);
-    if (*seg == 0) return 0;
+    if (*seg == 0 || *seg == V2_SEG_DATA) return 0;   // no allocation; or a word that names the program's own data, where DOS has none (a function test keeps its map there)
     if (b != V2_DOS_CACHE) return (uint32_t)k.paragraphs * 16u;
     const uint16_t size = g.word(DS_SOUND_FIELD_942);          // the driver's cache size (fn99)
     return size ? ((uint32_t)(size >> 4) + 1u) * 16u : 0;                       // sub_10D96: shr bx,4 / inc bx
 }
 // The allocation a segment belongs to (engine/memory.h): the one it is the segment of, else the one whose paragraphs
 // it lies in — or whose end it names: the paragraph behind a block's last is the next block's control block, sixteen
-// bytes past the block for the walk. (The game build's numbers have no paragraph for a control block: there the one
-// behind a block is the next block's own segment, which the first test finds.) -1 = none; else its segment and its
+// bytes past the block for the walk. -1 = none; else its segment and its
 // size in bytes.
 int v2_dos_block_of(uint16_t seg, const V2FarMemory& mem, uint16_t* base, uint32_t* bytes) {
     int in = -1; uint16_t in_base = 0; uint32_t in_bytes = 0;
@@ -245,41 +168,40 @@ uint8_t* v2_dos_mcb(V2FarMemory& mem, int b, uint32_t bytes, bool write) {
 struct FarUndo { uint8_t* at; uint8_t was; };
 std::vector<FarUndo> g_far_undo;
 #endif
+// Does seg:off, which is no allocation's address, lie in the program's data segment, or in the bytes a state keeps behind
+// it? *at: the offset there.
+bool v2_far_in_data(uint16_t seg, uint32_t off, uint32_t* at) {
+    *at = (uint32_t)seg * 16u + off - (uint32_t)V2_SEG_DATA * 16u;              // an address in front of it wraps: past every offset
+    return *at < V2_DS_IMAGE_SIZE;
+}
 // The byte at seg:off (off = 10000h: the byte behind the segment's 64K, for the high byte of a word at FFFFh); run =
 // how many bytes from there lie in the same buffer. nullptr = not modelled. control (where asked for): the byte is one
 // of a control block's — a buffer that a reader gets as a copy (v2_dos_mcb).
 uint8_t* v2_far_locate(uint16_t seg, uint32_t off, const GameState& g, uint32_t* run, bool write, bool* control = nullptr) {
     if (control) *control = false;
-    if (v2_fntest_ds_seg_override && seg == v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr) {
-        // the unit's scratch DS: an image of a state — the segment and the bytes a state keeps behind it, where the
-        // high byte of a word at FFFFh lies (v2_gamestate.h, V2_DS_IMAGE_SIZE); nothing behind those
-        if (off >= V2_DS_IMAGE_SIZE) return nullptr;
-        *run = (off < 0x10000u ? 0x10000u : (uint32_t)V2_DS_IMAGE_SIZE) - off;
-        return v2_fntest_ds_seg_ptr + off;
-    }
-    if (v2_replay_verify_active && v2_m2c_base) {                               // the replay runs on the original's own memory
-        *run = off < 0x10000u ? 0x10000u - off : 1;
-        uint8_t* const p = v2_m2c_base + (uint32_t)seg * 16u + off;
+    uint32_t at = 0;
+    const uint32_t lin = (uint32_t)seg * 16u + off, data = (uint32_t)V2_SEG_DATA * 16u;
 #ifndef V2_ONLY
+    if (v2_replay_verify_active) {                                              // the replay runs on the original's own memory ...
+        if (v2_far_in_data(seg, off, &at)) return const_cast<uint8_t*>(g.far_byte(at, run));   // ... but for the data segment, which is the state's it is given
+        *run = off < 0x10000u ? 0x10000u - off : 1;
+        if (lin < data && data - lin < *run) *run = data - lin;
+        uint8_t* const p = v2_m2c_base + lin;
         if (write) { g_far_undo.push_back({p, *p}); *run = 1; }                 // each byte stored is noted, to be taken back
-#endif
         return p;
     }
+#else
+    (void)write;
+#endif
     V2FarMemory& mem = g.eng.mem;
     uint16_t base = 0; uint32_t bytes = 0;
     int b = v2_dos_block_of(seg, mem, &base, &bytes);
     if (b < 0) {
-        // not one of the allocations: the program's own image — v2_resolve_segment's last resort, the original's
-        // flat memory in test mode, the static image of the executable in the game build (1 MB)
-        if (!v2_m2c_base) return nullptr;
-        const uint32_t lin = (uint32_t)seg * 16u + off;
-#ifdef V2_ONLY
-        if (lin >= 0x100000u) return nullptr;
-        *run = 0x100000u - lin;
-#else
-        *run = 0x10000u;
-#endif
-        return v2_m2c_base + lin;
+        // not one of the allocations: the program's own memory
+        if (v2_far_in_data(seg, off, &at)) return const_cast<uint8_t*>(g.far_byte(at, run));   // to be read: v2_far_run has no store there
+        if (lin >= v2_exe_image_size) return nullptr;
+        *run = (lin < data ? data : v2_exe_image_size) - lin;
+        return v2_exe_image + lin;
     }
     uint32_t x = (uint32_t)(seg - base) * 16u + off;
     for (;;) {
@@ -323,8 +245,7 @@ const uint8_t* v2_dos_block(const GameState& g, int block, uint16_t* seg, uint32
 }
 
 void v2_far_loading(uint16_t seg, uint16_t off, uint32_t n, const GameState& g) {
-    if (v2_fntest_ds_seg_override && seg == v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr) return;   // a unit's scratch DS
-    if (v2_replay_verify_active && v2_m2c_base) return;                         // the original's own memory
+    if (v2_replay_verify_active) return;                                        // the original's own memory
     uint16_t base = 0; uint32_t bytes = 0;
     const int b = v2_dos_block_of(seg, g.eng.mem, &base, &bytes);
     if (b < 0) return;
@@ -345,8 +266,15 @@ static uint8_t* v2_far_nowhere(uint16_t seg, uint32_t off) {
     return &nowhere;
 }
 
+// Does the walk end in the data segment? Its bytes are the state's: a store goes through the state (v2_data_put).
+static bool v2_far_is_data(uint16_t seg, uint32_t off, const GameState& g, uint32_t* at) {
+    uint16_t base = 0; uint32_t bytes = 0;
+    return v2_far_in_data(seg, off, at) && (v2_replay_verify_active || v2_dos_block_of(seg, g.eng.mem, &base, &bytes) < 0);
+}
+
 uint8_t* v2_far_run(uint16_t seg, uint16_t off, uint32_t* run, bool write, const GameState& g) {
-    uint32_t in_buffer = 0;
+    uint32_t in_buffer = 0, at = 0;
+    if (write && v2_far_is_data(seg, off, g, &at)) { *run = 1; return nullptr; }
     uint8_t* p = v2_far_locate(seg, off, g, &in_buffer, write);
     if (!p) { *run = 1; return v2_far_nowhere(seg, off); }
     const uint32_t to_wrap = 0x10000u - off;                                   // the offset wraps behind FFFFh
@@ -366,14 +294,25 @@ uint16_t v2_far_get16(uint16_t seg, uint16_t off, const GameState& g) {
     return (uint16_t)(v2_far_get(seg, off, g) | (*hi << 8));
 }
 
+// A store into the data segment by a far address: the state's. false — the address is not in it.
+static bool v2_data_put(uint16_t seg, uint32_t off, uint8_t v, const GameState& g) {
+    uint32_t at = 0;
+    if (!v2_far_is_data(seg, off, g, &at)) return false;
+    V2StateView s = g;
+    s.far_byte(at, v);
+    return true;
+}
+
 void v2_far_put(uint16_t seg, uint16_t off, uint8_t v, const GameState& g) {
+    if (v2_data_put(seg, off, v, g)) return;
     uint32_t run = 0;
     *v2_far_run(seg, off, &run, true, g) = v;
 }
 
 void v2_far_put16(uint16_t seg, uint16_t off, uint16_t v, const GameState& g) {
+    v2_far_put(seg, off, (uint8_t)v, g);
+    if (v2_data_put(seg, (uint32_t)off + 1u, (uint8_t)(v >> 8), g)) return;
     uint32_t run = 0;
-    *v2_far_run(seg, off, &run, true, g) = (uint8_t)v;
     uint8_t* hi = v2_far_locate(seg, (uint32_t)off + 1u, g, &run, true);
     if (!hi) hi = v2_far_nowhere(seg, (uint32_t)off + 1u);
     *hi = (uint8_t)(v >> 8);
@@ -386,7 +325,9 @@ V2Seg::V2Seg(const GameState& g_, uint16_t seg_) : g(&g_), seg(seg_) {
     uint32_t run = 0; bool control = false;
     uint8_t* p = v2_far_locate(seg, 0, g_, &run, false, &control);
     if (p && !control) { base = p; own = run < 0x10000u ? run : 0x10000u; }
-    held = v2_replay_verify_active ? 0 : own;                                  // on the original's memory every store is the walk's, which notes it
+    uint32_t at = 0;
+    const bool data = v2_far_in_data(seg, 0, &at) || v2_far_in_data(seg, 0xFFFF, &at);   // the state stores into its own segment
+    held = v2_replay_verify_active || data ? 0 : own;                          // on the original's memory every store is the walk's, which notes it
 }
 
 const uint8_t* v2_far_read(uint16_t seg, uint16_t off, uint32_t n, uint8_t* scratch, const GameState& g) {
@@ -515,13 +456,12 @@ uint16_t v2_alloc_recorded_10d9f(GameState& g, uint16_t paragraphs) {
         return seg;
     }
 #ifdef V2_ONLY
-    // V2_ONLY: orig didn't run, no recorded allocations. Synthesize sequential
-    // segments. v2_resolve_segment uses these as keys to map seg→shadow buffer
-    // (compares with shadow[0x2E5F], 0x2E69, etc). Just need NON-ZERO + UNIQUE.
-    // (From 1000h on; the engine's memory counts the paragraphs it has handed out.)
-    uint16_t seg = (uint16_t)(0x1000 + g.eng.mem.synth_paragraphs);
-    g.eng.mem.synth_paragraphs += paragraphs;
-    v2_log(Log::Memory, "V2: v2_alloc_recorded_10d9f(%04X) → synth seg=%04X\n", paragraphs, seg);
+    // The game: what DOS answers. The program gives back the memory behind its stack at its start (sub_12948, 2948h..2958h:
+    // INT 21h/4Ah to ss + (sp >> 4) + 1), and that is paragraph V2_DOS_FREE; every block lies behind its control block,
+    // one paragraph, and behind the block before it.
+    const uint16_t seg = (uint16_t)(V2_DOS_FREE + g.eng.mem.dos_paragraphs + 1);
+    g.eng.mem.dos_paragraphs += paragraphs + 1;
+    v2_log(Log::Memory, "V2: v2_alloc_recorded_10d9f(%04X) → %04X\n", paragraphs, seg);
     return seg;
 #else
     // Fallback: no recorded value yet (shouldn't happen if original ran first)
@@ -566,17 +506,17 @@ void v2_alloc_segments_12ab8(GameState& g) {
         // Chunk 1: 0x1C7 + ds:0x86B6 → at offset 0 (sound driver)
         uint16_t es = sound_buf_seg;                                                  // 2B09 mov es, ax / mov di, 0
         uint32_t sz = v2_read_chunk(g, (uint16_t)(0x1C7 + g.sound_card()), es, 0);    // 2B0E mov ax, 1C7h / add ax, [86B6h] / call sub_10982
-        g.eng.sound.chunk_sizes[es] = sz;  // mirror orig chunk_sizes record
+        v2_sound_chunk_note(g, es, sz);  // mirror orig chunk_sizes record
         es = v2_para_advance_10e85(es, (uint16_t)sz);                                 // 2B18 call sub_10E85
         g.seg_sound3(es);                                                             // 2B1B mov [2E6Fh], es
         // Chunk 2: 0x20C + ds:0x86B8 (sound bank)
         sz = v2_read_chunk(g, (uint16_t)(0x20C + g.music_card()), es, 0);             // 2B1F mov di, 0 / mov ax, 20Ch / add ax, [86B8h] / call sub_10982
-        g.eng.sound.chunk_sizes[es] = sz;
+        v2_sound_chunk_note(g, es, sz);
         es = v2_para_advance_10e85(es, (uint16_t)sz);                                 // 2B2C call sub_10E85
         g.seg_sound2(es);                                                             // 2B2F mov [2E6Dh], es
         // Chunk 3: 0x207 + ds:0x86B8
         sz = v2_read_chunk(g, (uint16_t)(0x207 + g.music_card()), es, 0);             // 2B33 mov di, 0 / mov ax, 207h / add ax, [86B8h] / call sub_10982
-        g.eng.sound.chunk_sizes[es] = sz;
+        v2_sound_chunk_note(g, es, sz);
         es = v2_para_advance_10e85(es, (uint16_t)sz);                                 // 2B40 call sub_10E85
         g.seg_sound(es);                                                              // 2B43 mov [2E6Bh], es
     }

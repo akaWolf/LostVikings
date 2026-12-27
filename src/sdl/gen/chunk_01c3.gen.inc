@@ -607,10 +607,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p0(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x0D00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x010D;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -32405,10 +32405,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p5(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x0F00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x010F;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -32737,10 +32737,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p5(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x0F00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x010F;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -33548,7 +33548,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x0500);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0005;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           vm.ch4_mul_clobber = false;
           const uint16_t _px = 0x000F;
@@ -33597,7 +33597,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x0600);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0006;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           vm.ch4_mul_clobber = false;
           const uint16_t _px = 0x0015;
@@ -33652,7 +33652,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x0600);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0006;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           vm.ch4_mul_clobber = false;
           const uint16_t _px = 0x000F;
@@ -33687,7 +33687,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x0500);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0005;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           vm.ch4_mul_clobber = false;
           const uint16_t _px = 0x000F;
@@ -33716,7 +33716,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x0400);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0004;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           vm.ch4_mul_clobber = false;
           const uint16_t _px = 0x0015;
@@ -34307,10 +34307,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p6(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x0D00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x010D;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -94706,10 +94706,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x9100);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0091;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -94869,10 +94869,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x9200);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0092;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -94961,10 +94961,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x9300);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0093;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -95124,10 +95124,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x9400);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0094;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -96082,10 +96082,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8000);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0080;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -96245,10 +96245,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8100);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0081;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -96408,10 +96408,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8200);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0082;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -96571,10 +96571,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8300);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0083;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -96755,10 +96755,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8400);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0084;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -96918,10 +96918,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8500);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0085;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -97081,10 +97081,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8600);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0086;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -97265,10 +97265,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8700);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0087;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -97428,10 +97428,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8800);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0088;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -97591,10 +97591,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8900);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0089;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -97754,10 +97754,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8A00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x008A;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -97938,10 +97938,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8B00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x008B;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -98101,10 +98101,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8C00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x008C;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -98264,10 +98264,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8D00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x008D;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -98448,10 +98448,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8E00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x008E;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -98611,10 +98611,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x8F00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x008F;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -98774,10 +98774,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x9000);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0090;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -99304,10 +99304,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3700);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0037;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -99411,10 +99411,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3800);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0038;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -99525,10 +99525,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3900);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0039;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -99632,10 +99632,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3A00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x003A;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -99746,10 +99746,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3B00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x003B;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -99858,10 +99858,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3C00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x003C;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -99970,10 +99970,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3D00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x003D;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -100077,10 +100077,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3E00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x003E;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -100191,10 +100191,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p17(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3F00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x003F;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -102020,10 +102020,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x0D00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x010D;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -102524,10 +102524,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x7C00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x007C;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -102682,10 +102682,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x7D00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x007D;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -102840,10 +102840,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x7E00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x007E;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -102998,10 +102998,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x7F00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x007F;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -103354,10 +103354,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x1900);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0119;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -103517,10 +103517,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x1A08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x011A;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -103611,10 +103611,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x1B08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x011B;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -103776,10 +103776,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x1C08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x011C;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -103947,10 +103947,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x1D00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x011D;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -104110,10 +104110,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x1E08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x011E;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -104275,10 +104275,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x1F08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x011F;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -104446,10 +104446,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2008);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0120;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -104611,10 +104611,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2108);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0121;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -104776,10 +104776,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2200);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0122;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -104939,10 +104939,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2308);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0123;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -105110,10 +105110,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2400);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0124;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -105273,10 +105273,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2508);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0125;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -105438,10 +105438,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2608);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0126;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -105603,10 +105603,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2700);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0127;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -105772,10 +105772,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2808);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0128;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -105937,10 +105937,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2900);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0129;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -106100,10 +106100,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2A08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x012A;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -106271,10 +106271,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2B08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x012B;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -106436,10 +106436,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2C00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x012C;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -106599,10 +106599,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2D08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x012D;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -106770,10 +106770,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2E00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x012E;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -106933,10 +106933,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x2F08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x012F;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -107104,10 +107104,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3000);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0130;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -107267,10 +107267,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3108);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0131;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -107432,10 +107432,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3208);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0132;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -107670,10 +107670,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3300);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0133;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -107833,10 +107833,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3408);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0134;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -107998,10 +107998,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3508);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0135;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -108169,10 +108169,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p18(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3600);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0136;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -108720,10 +108720,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3708);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0137;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -108885,10 +108885,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3800);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0138;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -109048,10 +109048,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3908);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0139;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -109213,10 +109213,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3A00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x013A;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -109382,10 +109382,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3B08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x013B;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -109547,10 +109547,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3C08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x013C;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -109712,10 +109712,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3D00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x013D;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -109875,10 +109875,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3E08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x013E;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -110094,10 +110094,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x3F08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x013F;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -110259,10 +110259,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4008);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0140;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -110424,10 +110424,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4100);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0141;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -110516,10 +110516,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4200);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0142;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -110679,10 +110679,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4308);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0143;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -110850,10 +110850,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4408);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0144;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -111015,10 +111015,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4500);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0145;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -111178,10 +111178,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4608);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0146;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -111343,10 +111343,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4700);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0147;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -111468,10 +111468,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4800);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0148;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -111527,10 +111527,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4900);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0149;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -111657,10 +111657,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4A00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x014A;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -111820,10 +111820,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4B08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x014B;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -111926,10 +111926,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4C00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x014C;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -112056,10 +112056,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4D00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x014D;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -112160,10 +112160,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4E00);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x014E;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -112290,10 +112290,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x4F08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x014F;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -112396,10 +112396,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x5000);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0150;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -112547,10 +112547,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x5108);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0151;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -112712,10 +112712,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x5208);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0152;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -112806,10 +112806,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x5308);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0153;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -112971,10 +112971,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x5400);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0154;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -113063,10 +113063,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x5500);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0155;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -113226,10 +113226,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x5608);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0156;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -113391,10 +113391,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x5700);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0157;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -113575,10 +113575,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x5800);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0158;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -113738,10 +113738,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x5908);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x0159;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;
@@ -113903,10 +113903,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c3_p19(V2VM& vm) {
           vm.ds_write(DS_MODE_WORD, 0x5A08);   // sub_1250b mode word
           vm.ch4_mul_clobber = false;
           const uint16_t _r0 = 0x015A;
-          { uint16_t _tp = v2_text_ptr_of(v2_m2c_base + 0x9480, _r0);   // the language bank first
+          { uint16_t _tp = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), _r0);   // the language bank first
             vm.ds_write(DS_TEXT_IDX, _tp); }   // sub_12515 tail
           { uint16_t _ti = vm.ds_read(DS_TEXT_IDX);
-            const uint8_t* _s1 = v2_m2c_base + 0x9480;
+            const uint8_t* _s1 = v2_exe_at(V2_SEG_TEXTS);
             vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(_s1, _ti));
             vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(_s1, (uint16_t)(_ti + 1))); }
           vm.ch4_mul_clobber = false;

@@ -6,6 +6,12 @@
 #include <SDL2/SDL.h>
 #include "v2_gamestate.h"   // GameState
 
+// Test mode: the engine's image of the program (engine/memory.h) is the translation's memory at its start. The game takes
+// it from exe_static.bin, which has to be the same: another file there ends the process.
+#ifndef V2_ONLY
+void v2_load_exe_image_of(const uint8_t* program);
+#endif
+
 // A fatal exit raised by the game thread (sub_10dba's mirror) shows its console text in a message box: v2_main.cpp
 // calls this after the presenter loop, on the thread a message box belongs to (v2_main.cpp sets the id at its start).
 void v2_fatal_box_at_exit(void);

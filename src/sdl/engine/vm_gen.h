@@ -18,7 +18,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include "v2_render_funcs.h"  // v2_m2c_base
+#include "v2_render_funcs.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"     // GameState: the state a VM runs on
 #include "v2_obj_view.h"      // ObjRef (its u16 / w16 / w8 are defined in engine/vm_core.cpp)
@@ -66,7 +66,6 @@ struct V2VM {
     GameState& g;         // The state the scripts run on: every operand read and store of the VM goes through it
     V2Acc acc;            // The accumulator: that state's word at ds:[8Ah]
     V2Seg es;             // The code segment: an instruction's bytes at es:[pc], wherever the offset falls (engine/memory.h)
-    uint8_t* cs_base = nullptr; // CS segment base (seg000 = m2c_base + 0x1A20)
     uint16_t obj = 0;     // Current object index
     uint16_t pc = 0;      // Bytecode pointer
     bool running = false; // False when opcode 0x00 yields

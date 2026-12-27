@@ -33,7 +33,6 @@ void v2_fntest_call_anim(uint8_t* test_shadow, uint16_t obj, int which) {
     vm.es = v2_fntest_seg_at(w, test_shadow);
     // anim cmds read constant tables from the CS segment (e.g. cmd 0x15's
     // sprite-type table at cs:0x32D7) — point at real seg000 like the game.
-    vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = obj; vm.pc = 0; vm.running = true; vm.carry = false;
     vm.slot = obj / 2;
     FtOnOriginal on_original;

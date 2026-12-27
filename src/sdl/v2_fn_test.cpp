@@ -635,7 +635,7 @@ uint8_t g_synth_orig[0x10010];   // isolated-orig output (the oracle)
 // process binds its world: in a live run the carrier is the game's (v2_fntest_post copies as before).
 long g_ft_carrier_cases = 0, g_ft_carrier_fail = 0;
 uint8_t* g_ft_carrier_world = nullptr;   // the image the carrier is bound to and not settled yet
-// A unit may keep a segment of its own inside the DS image (v2_fntest_ds_seg_ptr: the tile map sub_141e0's unit
+// A unit may keep a segment of its own inside the DS image (a segment word at the data segment: the tile map sub_141e0's unit
 // stores into, the sprite bank anim command 14h decompresses into). What a replica stores into that segment is no
 // store into the DS — in the game the segment is a buffer of its own — and the members under the span follow the
 // image when the case is settled. ft_world_segment(addr, len) names the span while the unit keeps the segment there.
@@ -3804,8 +3804,6 @@ int ft_selftest_anim_cmd(const char* uname, uint8_t cmd, uint32_t seed) {
     }
     case 0x14: {   // loc_134dc: sprite RLE decompressor (ds-seg plan)
         uint16_t dsseg = (uint16_t)(v2_fntest_game_ds_linear() >> 4);
-        v2_fntest_ds_seg_override = dsseg;
-        v2_fntest_ds_seg_ptr = g_scratch;
         const uint16_t TBL = 0xC100, DST = 0xC800;
         ft_world_segment(DST, 128 * 9);           // the destination bank inside the image: 128 strips of a mask and 8 bytes
         // Frame table: [TBL]=frame0 off, [TBL+2]=frame1 off... rel offsets from TBL.
@@ -3889,8 +3887,6 @@ int ft_selftest_anim_cmd(const char* uname, uint8_t cmd, uint32_t seed) {
         }
         ft_carrier_settle();                      // the last case, while its segment is still named
         ft_world_segment(0, 0);
-        v2_fntest_ds_seg_override = 0;
-        v2_fntest_ds_seg_ptr = nullptr;
         break;
     }
     case 0x15: {   // sub_132df: type setup via cs table
@@ -3973,7 +3969,7 @@ int ft_selftest_anim_cmd(const char* uname, uint8_t cmd, uint32_t seed) {
 // ---------------------------------------------------------------------------
 // Wave B1b: tile helpers (14199/141a7/141b3/141ba/141e0) and channel getters
 // (1547e/15485/1549a/154a3) as direct units.
-// Tiles: [2E63] points at the game DS segment (v2_fntest_ds_seg_override) so
+// Tiles: [2E63] points at the game DS segment, so
 // the map lives INSIDE the compared DS image for both sides; a synthetic map
 // (row LUT at [di*2-0x7098], rows at 0xC200+) is planted in g_synth_in.
 // Getters: the byte stream sits in the FT_VM_TESTSEG zone (oracle via
@@ -4040,11 +4036,7 @@ int ft_selftest_b1b(FtId id, uint32_t seed) {
         ft_scratch_load(g_synth_in);
         uint16_t v2_ax = 0, v2_pc = 0;
         if (is_tile) {
-            v2_fntest_ds_seg_override = dsseg;
-            v2_fntest_ds_seg_ptr = g_scratch;
             v2_fntest_call_tile(which, g_scratch, si, di, ax_in, &v2_ax);
-            v2_fntest_ds_seg_override = 0;
-            v2_fntest_ds_seg_ptr = nullptr;
         } else {
             v2_fntest_call_ch_getter(which, g_scratch, 0x100, FT_VM_TESTSEG,
                                      &v2_ax, &v2_pc);
@@ -4134,8 +4126,9 @@ int ft_selftest_b1b(FtId id, uint32_t seed) {
 // Unit: ONE object whose bytecode lives in a scratch code segment inside
 // m2c::m at TESTSEG (linear TESTSEG*16 — heap area, free in the selftest
 // process). The oracle reads it via es=[si+0x1355]=TESTSEG; v2 reads the SAME
-// bytes via v2_resolve_segment's fallback (all shadow segment fields in
-// ds:0x2E5C.. are zeroed in the case input, v2_set_m2c_base points at m2c::m).
+// bytes: no block of the case's world covers TESTSEG (the segment words in
+// ds:0x2E5C.. are zeroed in its input), so the address is the program's own
+// memory, which in a unit's process is m2c::m (engine/memory.h v2_set_m2c_base).
 // Bytecode layout: a 0x00 (yield) carpet with [op][args...] planted at PC —
 // any argument mis-consumption or forward jump lands on yield immediately,
 // identically on both sides. The ES zone is snapshotted/compared/restored
@@ -15401,7 +15394,7 @@ static long ft_selftest_115d2(uint32_t seed)
     long diff_budget = 24;
     FtRng rng(seed);
     v2_set_m2c_base(v2_fntest_m2c_base());
-    v2_fntest_set_current_ds((uint16_t)(v2_fntest_game_ds_linear() >> 4));
+    v2_fntest_orig_ds_known();
     uint8_t* mbase = (uint8_t*)v2_fntest_m2c_base();
     uint8_t* tz = mbase + (uint32_t)FT_VM_TESTSEG * 16;
     uint8_t* fz = mbase + (uint32_t)FT_FS_SEG * 16;
@@ -15929,7 +15922,7 @@ static long ft_selftest_blocking(FtId id)
     const char* nm = g_name[id];
     const int which = id == FT_SUB_1047C ? 0 : id == FT_SUB_103CA ? 1 : id == FT_SUB_1041C ? 2 : id == FT_SUB_10350 ? 3 : id == FT_SUB_11BA5 ? 4 : id == FT_SUB_1086F ? 6 : id == FT_SUB_10138 ? 7 : 5;
     v2_set_m2c_base(v2_fntest_m2c_base());
-    v2_fntest_set_current_ds((uint16_t)(v2_fntest_game_ds_linear() >> 4));
+    v2_fntest_orig_ds_known();
     static uint8_t orig_img[0x10010], shad_img[0x10010];
     uint16_t regs[8];
     long cases = 0, fails = 0, budget = 60;
@@ -16010,8 +16003,8 @@ int v2_fntest_selftest_env(void) {
     v2_fntest_loop_allowed = 1;   // units keep the interpreter loops (test-segment bytecode)
 
     uint32_t ds_lin = v2_fntest_game_ds_linear();
-    if (ds_lin & 0xF) {
-        fprintf(stderr, "FNSELFTEST: game DS base 0x%X not paragraph-aligned — abort\n", ds_lin);
+    if (ds_lin != (uint32_t)V2_SEG_DATA * 16u) {
+        fprintf(stderr, "FNSELFTEST: game DS base 0x%X is not the data segment's, %04X:0000 — abort\n", ds_lin, V2_SEG_DATA);
         return 1;
     }
     fprintf(stderr, "FNSELFTEST: game DS at linear 0x%X (seg 0x%X), oracle = isolated m2c orig\n",
@@ -16550,7 +16543,7 @@ int v2_fntest_selftest_env(void) {
         uint32_t dsl = v2_fntest_game_ds_linear();
         uint8_t* real = (uint8_t*)v2_fntest_m2c_base() + dsl;
         v2_set_m2c_base(v2_fntest_m2c_base());
-        v2_fntest_set_current_ds((uint16_t)(dsl >> 4));
+        v2_fntest_orig_ds_known();
         long fails = 0;
         sdl_int9_note_keydown(0x28 /*SDL_SCANCODE_RETURN*/);
         sdl_spec_snapshot_take();          // frame-begin drain

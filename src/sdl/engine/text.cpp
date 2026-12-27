@@ -41,9 +41,8 @@ void v2_glyph_put_1241e(GameState& g, uint8_t ch, uint16_t& si_col, uint16_t di_
 // Original: SHL ax,1; MOV si,ax; es=seg001; word_2850A = es:[si]; RETN
 // Input: ax = text index. Writes: ds:0x2A (word_2850A).
 void v2_text_lookup_12515(GameState& g, uint16_t ax) {
-    if (!v2_m2c_base) return;
     uint16_t si = ax << 1;                                           // SHL ax, 1
-    uint8_t* seg001 = v2_m2c_base + 0x9480;
+    const uint8_t* seg001 = v2_exe_at(V2_SEG_TEXTS);
     uint16_t text_off = v2_text_ptr_of(seg001, ax);                  // es:[si+0] (UX6: the language bank first)
     g.text_idx(text_off);                                            // MOV word_2850A, ax
     v2_probe_text_lookup(ax, si, text_off);
@@ -53,8 +52,7 @@ void v2_text_lookup_12515(GameState& g, uint16_t ax) {
 // Original: es=seg001; ah=0; word_28514=es:[bx]; word_28516=es:[bx+1]; bx+=2; RETN
 // Input: bx = offset in seg001. Writes: ds:0x34, ds:0x36. Returns: bx advanced by 2.
 void v2_text_dims_12529(GameState& g, uint16_t& bx) {
-    if (!v2_m2c_base) return;
-    uint8_t* seg001 = v2_m2c_base + 0x9480;
+    const uint8_t* seg001 = v2_exe_at(V2_SEG_TEXTS);
     uint16_t width = (uint16_t)v2_text_byte(seg001, bx);             // ah=0; al=es:[bx]
     g.scratch_34(width);                                             // word_28514
     uint16_t height = (uint16_t)v2_text_byte(seg001, (uint16_t)(bx + 1)); // al=es:[bx+1]
@@ -160,8 +158,7 @@ void v2_text_frame_12388(GameState& g, uint16_t si, uint16_t di, uint8_t align) 
 }
 
 void v2_text_render_124c5(GameState& g, uint16_t si, uint16_t di, uint16_t bx) {
-    if (!v2_m2c_base) return;
-    uint8_t* seg001 = v2_m2c_base + 0x9480;
+    const uint8_t* seg001 = v2_exe_at(V2_SEG_TEXTS);
     g.text_col(si);                                     // MOV word_2854C, si
     if (v2_lang_on && v2_lang_wide && bx >= 0x8000 && v2_text_byte(seg001, bx) == 0x01) {   // UX6 phase 2
         v2_text_item_add(g, si, di, (uint16_t)(bx + 1));
@@ -210,7 +207,6 @@ void v2_text_render_124c5(GameState& g, uint16_t si, uint16_t di, uint16_t bx) {
 // Original flow: sub_12515 → sub_12529 → sub_12549 → sub_12388 → loc_124c5.
 // sub_12549 at eip=0x24B9 (recovered: E8 8D 00, decompiler omitted).
 void v2_text_box_124a9(GameState& g, uint16_t ax, uint16_t si, uint16_t di) {
-    if (!v2_m2c_base) return;
     v2_text_lookup_12515(g, ax);                                            // sub_12515: ds:2Ah = the text's place
     uint16_t bx = g.text_idx();                           // MOV bx, word_2850A
     v2_text_dims_12529(g, bx);                                              // sub_12529 (bx += 2)

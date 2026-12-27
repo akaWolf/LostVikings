@@ -448,8 +448,9 @@ extern "C" void v2_fntest_orig_call_pal(int which, uint8_t* ds_image) {
 }
 
 // Class-B (VM opcode) selftests need a scratch code segment inside m2c::m for
-// the oracle's ES and matching v2 reads (v2_resolve_segment falls back to
-// v2_m2c_base + seg*16 for unknown segments). Expose the base pointer.
+// the oracle's ES and matching v2 reads (a segment that is no block's lies in the
+// program's image, which in a unit's process is this memory: engine/memory.h
+// v2_set_m2c_base). Expose the base pointer.
 extern "C" void* v2_fntest_m2c_base(void) { return (void*)&m2c::m; }
 
 // Shadow-stack ret-mismatch counter: POP-through-frame orig-UB paths that
@@ -2828,8 +2829,9 @@ start:
 			// into the original DOS .EXE image (analogous to .text+.rdata+.data
 			// of a modern executable). Covers seg001 (text/menu @+0x9480 read by
 			// sub_12529) and the dialog strings region between seg001 and seg004.
-			// The V2_ONLY build loads this file at startup since it doesn't link
-			// the C++ Initializer.
+			// The engine reads the program's constants in it, in the game and here
+			// (engine/memory.h v2_exe_image): the file has to be the memory the
+			// translation starts with.
 			if (needs_dump("exe_static.bin", 0x29F00)) {
 				uint8_t* m_ptr = (uint8_t*)&m2c::m;
 				FILE* f2 = fopen("exe_static.bin", "wb");
@@ -2838,6 +2840,7 @@ start:
 				                 "(seg001 sample @0x9480: %02X %02X %02X %02X)\n",
 				                 m_ptr[0x9480], m_ptr[0x9481], m_ptr[0x9482], m_ptr[0x9483]); }
 			}
+			v2_load_exe_image_of((const uint8_t*)&m2c::m);
 		}
 	}
 cs=0x1a2;eip=0x000000; 	J(CALL(sub_12948,0));	// 36 call    sub_12948 ;~ 01A2:0000
@@ -2866,7 +2869,7 @@ cs=0x1a2;eip=0x000012; 	J(CALL(sub_108b8,0));	// 42 call    sub_108B8 ;~ 01A2:00
 	// - VGA tables computed (sub_167ff), game state cleared (sub_12ca3), level set (sub_108b8)
 	// From here on the engine runs the same game in a thread of its own, and the two meet at places (sdl/verify/meet.h):
 	// v2_orig_at stops this one until the engine has come to the place and the worlds are compared.
-	if (myDrawInfo_v2) { v2_set_m2c_base((void*)raddr(0,0)); v2_set_orig_ds(ds); v2_game_thread_start(); }
+	if (myDrawInfo_v2) { v2_set_m2c_base((void*)raddr(0,0)); v2_game_thread_start(); }
 	v2_orig_at(V2_AT_STARTUP);
 cs=0x1a2;eip=0x000015; 	J(CALL(sub_11080,0));	// 43 call    sub_11080 ;~ 01A2:0015
 cs=0x1a2;eip=0x000018; 	X(MOV(word_3287c, 1));	// 44 mov     word_3287C, 1 ;~ 01A2:0018

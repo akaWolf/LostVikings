@@ -6,6 +6,7 @@
 #endif
 #include <cerrno>
 #include <string>
+#include <vector>
 #include <SDL2/SDL.h>
 #include "engine/startup.h"
 #include "app/leave.h"
@@ -470,6 +471,26 @@ void v2_startup(GameState& g) {
 
     v2_log_out(Log::Game, "V2-STARTUP: complete\n");
 }
+
+#ifndef V2_ONLY
+void v2_load_exe_image_of(const uint8_t* program) {
+    memcpy(v2_exe_image, program, V2_EXE_STATIC_SIZE);
+    std::string path = "exe_static.bin";
+    FILE* f = v2_open_shipped("exe_static.bin", &path);
+    if (!f) return;                                            // there was none, and none could be written
+    std::vector<uint8_t> file(V2_EXE_STATIC_SIZE + 1);
+    const size_t n = fread(file.data(), 1, file.size(), f);
+    fclose(f);
+    // the program begins at V2_SEG_CODE; in front of it stands what was in the interrupt vectors and in the BIOS's words when
+    // the file was written
+    size_t at = (size_t)V2_SEG_CODE * 16;
+    while (at < n && at < V2_EXE_STATIC_SIZE && file[at] == program[at]) at++;
+    if (n == V2_EXE_STATIC_SIZE && at == n) return;
+    fprintf(stderr, "%s is not the image of this program (%zu bytes of %u, the first other one at %05zX): remove it, and test mode writes it anew\n",
+            path.c_str(), n, V2_EXE_STATIC_SIZE, at);
+    v2_leave(1);
+}
+#endif
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.
 #ifndef V2_ONLY

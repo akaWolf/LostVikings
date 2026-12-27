@@ -281,6 +281,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
       g_game.store(0, bytes, 0x10000); }   // UX stage 3: a mid-game load (debug LOAD slot) sets the fields with the bytes (it wrote the image and re-synced the evacuated members)
     g_game.behind_clear();                 // the image does not hold the bytes behind the segment: a loaded state has zeros there
     if (blocks_seen) blocks_apply(); else v2_far_blocks_from_words(g_game);   // where the segments lie
+    v2_ail_world_restored(g_game);         // ... and the sound driver finds its memory there
     if (!pgls_seen) v2_page_lists_drop_records();   // an older image: the pages' sprite images are the old world's (v2_render_funcs.h)
     // Post-load fixups: world bookkeeping that lives outside the DS.
     g_engine.world_loaded = true;

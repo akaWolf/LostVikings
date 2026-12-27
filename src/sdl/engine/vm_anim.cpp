@@ -73,9 +73,7 @@ static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
                 uint16_t di = vm.global_r(DS_CUR_OBJ);
                 printf("V2-VM: BAD anim cmd 0x%02X (cs:0x%04X) at bx=0x%04X obj=%d di=%d\n",
                        cmd, handler, bx_before, vm.obj, di);
-                printf("  es=%p cs_base=%p es-cs_base=0x%lX\n",
-                       (void*)vm.es.base, (void*)vm.cs_base,
-                       vm.es.base ? (long)(vm.es.base - vm.cs_base) : -1);
+                printf("  es=%04X\n", vm.es.seg);
                 printf("  ds:[di+OBJ_ANIM_PC]=0x%04X ds:[di+OBJ_CODE_SEG]=0x%04X ds:0x78=0x%04X ds:[di+OBJ_ANIM_TIMER]=0x%04X\n",
                        vm.obj_at(di).anim_pc(), vm.obj_at(di).code_seg(),
                        vm.ds_read(DS_ANIM_TIMER), vm.obj_at(di).anim_timer());
@@ -524,7 +522,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             uint16_t si_v = type_byte * 2;
 
             // Lookup height from cs:[si+0x32D7]
-            uint16_t ax_height = ld16u(vm.cs_base + 0x32D7 + si_v);
+            uint16_t ax_height = v2_exe_word(V2_SEG_CODE, (uint16_t)(0x32D7 + si_v));
 
             // Original: if si==0 → si=1. if si>4 → si=2, byte_1339e=0xFF
             if (si_v == 0) si_v = 1;

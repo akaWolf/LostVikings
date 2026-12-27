@@ -157,7 +157,7 @@ static bool v2_vm_ch_dispatch_1250b(V2VM& vm, uint8_t& out_mode) {
     if (ch_intr) return true;
     // sub_12515: ax = result * 2; read word from seg001:[ax] → word_2850A (DS:0x002A)
     uint16_t seg001_off = result * 2;
-    uint16_t text_ptr = v2_text_ptr_of(v2_m2c_base + 0x9480, result);   // UX6: the language bank first
+    uint16_t text_ptr = v2_text_ptr_of(v2_exe_at(V2_SEG_TEXTS), result);   // UX6: the language bank first
     vm.ds_write(DS_TEXT_IDX, text_ptr);
     v2_probe_text_ptr(out_mode, result, seg001_off, text_ptr);   // V2_CH_TRACE: the text pointer of the channel dispatch
     return false;
@@ -238,8 +238,7 @@ void v2_vm_op_41_text(V2VM& vm) {
     // 2. sub_12529: read text dimensions from seg001 → word_28514 (0x34), word_28516 (0x36)
     {
         uint16_t text_ptr = vm.ds_read(DS_TEXT_IDX); // word_2850A
-        // seg001 base: 0x9480 from m2c_base
-        uint8_t* seg001 = v2_m2c_base + 0x9480;
+        const uint8_t* seg001 = v2_exe_at(V2_SEG_TEXTS);
         uint16_t w = v2_text_byte(seg001, text_ptr);      // byte → word (ah=0)
         vm.ds_write(DS_SCRATCH_34, w);                // word_28514
         uint16_t h = v2_text_byte(seg001, (uint16_t)(text_ptr + 1));
@@ -311,7 +310,7 @@ void v2_vm_op_44_text_menu(V2VM& vm) {
     // 2. sub_12529
     {
         uint16_t text_ptr = vm.ds_read(DS_TEXT_IDX);
-        uint8_t* seg001 = v2_m2c_base + 0x9480;
+        const uint8_t* seg001 = v2_exe_at(V2_SEG_TEXTS);
         vm.ds_write(DS_SCRATCH_34, (uint16_t)v2_text_byte(seg001, text_ptr));
         vm.ds_write(DS_SCRATCH_36, (uint16_t)v2_text_byte(seg001, (uint16_t)(text_ptr + 1)));
     }

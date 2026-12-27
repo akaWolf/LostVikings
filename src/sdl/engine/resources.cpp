@@ -75,7 +75,7 @@ void v2_far_store(uint16_t seg, uint16_t off, const uint8_t* src, uint32_t n, co
         uint32_t run = 0;
         uint8_t* p = v2_far_run(seg, off, &run, true, g);
         if (run > n) run = n;
-        memcpy(p, src, run);
+        if (p) memcpy(p, src, run); else v2_far_put(seg, off, *src, g);         // the data segment: byte by byte, by the state
         src += run; n -= run; off = (uint16_t)(off + run);
     }
 }
@@ -108,13 +108,11 @@ struct V2ChunkRing {
     V2ChunkRing(uint16_t seg_, const GameState& g_) : seg(seg_), g(g_) {
         uint32_t run = 0;
         uint8_t* p = v2_far_run(seg, 0, &run, true, g);
-        if (run >= 0x1000) at = p;
+        if (p && run >= 0x1000) at = p;
     }
     uint8_t get(uint16_t i) const { return at ? at[i] : v2_far_get(seg, i, g); }
     void put(uint16_t i, uint8_t v) {
-        if (at) { at[i] = v; return; }
-        uint32_t run = 0;
-        *v2_far_run(seg, i, &run, true, g) = v;
+        if (at) at[i] = v; else v2_far_put(seg, i, v, g);
     }
 };
 // `add si, 2` / `mov si, [si-2]`: the word of the stream at the cursor, the cursor behind it. A word at offset

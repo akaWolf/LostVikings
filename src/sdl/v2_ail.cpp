@@ -166,9 +166,7 @@ static constexpr uint16_t DS_A378_BUSY = 0xA378;  // async-install busy flag
 static constexpr uint16_t DS_A39A_INIT = 0xA39A;  // sound-init done flag
 
 // The timbre cache fn9A hands to the driver is the world's own (v2_ail.h V2SoundWorld::cache), mapped at the segment of
-// the block sub_10D96 has from DOS for it. A state image written before the driver was started where the original starts it
-// names the cache by a paragraph above 640K, in the DS and in the driver's memory: it is mapped there as well.
-static constexpr uint16_t OLD_IMAGE_CACHE_PARA = 0xEC00;
+// the block sub_10D96 has from DOS for it.
 uint8_t* v2_ail_cache_data(uint32_t* size) { if (size) *size = (uint32_t)sizeof(g_engine.sound.cache); return g_engine.sound.cache; }
 uint8_t* v2_ail_cache_of(const GameState& g) { return g.eng.sound.cache; }
 // (Whether a world's driver is up and its tick rate are the world's booted and tick_hz.)
@@ -380,7 +378,6 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
         v2_ailnat_set_io(dry_out, dry_in);
         v2_ailnat_map_segment(snd_base, snd, snd_size);
         v2_ailnat_map_state(ds_val, g);
-        v2_ailnat_map_segment(OLD_IMAGE_CACHE_PARA, w.cache, sizeof(w.cache));
         v2_ailnat_set_self_seg(snd_base);
         v2_ailnat_use(was);
         v2_ail_interp_unlock();
@@ -406,7 +403,6 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
 #endif
     v2_ail_interp_map_segment(snd_base, snd, snd_size);       // whole sound arena
     v2_ail_interp_map_state(ds_val, g);                       // the game DS (state blocks!): the state itself
-    v2_ail_interp_map_segment(OLD_IMAGE_CACHE_PARA, w.cache, sizeof(w.cache));
     // The driver runs at the head of the sound arena, where the original has it: the segment it stores as its own.
     if (!v2_ailnat_mode()) v2_ail_interp_set_code_para(snd_base);
 #ifndef HEADLESS
@@ -423,7 +419,6 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
         v2_ailnat_set_io(v2_nopl_sbpro_out, v2_nopl_sbpro_in);
         v2_ailnat_map_segment(snd_base, snd, snd_size);
         v2_ailnat_map_state(ds_val, g);
-        v2_ailnat_map_segment(OLD_IMAGE_CACHE_PARA, w.cache, sizeof(w.cache));
         v2_ailnat_set_self_seg(snd_base);
         v2_log(Log::Ail, "V2-AILNAT: native sequencer surface armed\n");
     }
@@ -546,6 +541,35 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
     v2_log(Log::Ail, "V2-AIL: boot OK — drv=0 desc=%04X:%04X tick=%.0f Hz cache=%04X\n",
             rdw(g, (uint16_t)(DS_98E8_DESC + 2)), rdw(g, DS_98E8_DESC), w.tick_hz, cache_size);
     return 1;
+}
+
+// ---------------------------------------------------------------------------
+// restored — the words of the image say where its arena and its cache lie (v2_ail.h). The numbers are this build's (then
+// nothing changes), those of the game before 2026-12-27, which counted from 1000h on, or, for the cache, a paragraph above
+// 640K from the days when the driver was started at the first sound: none of these ranges covers another one's.
+// ---------------------------------------------------------------------------
+void v2_ail_world_restored(GameState& g) {
+    V2SoundWorld& w = g.eng.sound;
+    if (!w.booted) return;                                               // the sound is off: no driver, no pointers
+    const uint16_t arena = rdw(g, DS_992C_SND), cache = rdw(g, DS_9934_SEG);
+    v2_ail_interp_lock();
+    V2NatWorld* const was = w.audible ? nullptr : v2_ailnat_use(w.nat);
+    if (w.audible) {
+        v2_ail_interp_use(0);
+        v2_ail_interp_map_segment(arena, g.eng.mem.sound, V2_SOUND_SHADOW_SIZE);
+        v2_ail_interp_map_segment(cache, w.cache, sizeof(w.cache));
+        if (!v2_ailnat_mode()) v2_ail_interp_set_code_para(arena);
+    }
+    if (!w.audible || v2_ailnat_mode()) {
+        v2_ailnat_map_segment(arena, g.eng.mem.sound, V2_SOUND_SHADOW_SIZE);
+        v2_ailnat_map_segment(cache, w.cache, sizeof(w.cache));
+        v2_ailnat_set_self_seg(arena);
+    }
+    if (!w.audible) v2_ailnat_use(was);
+    v2_ail_interp_unlock();
+#ifndef HEADLESS
+    if (w.audible) v2_mt32_paragraphs(rdw(g, 0x2E6D), rdw(g, 0x2E6B));
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -798,14 +822,9 @@ int v2_ail_orig_enabled() {
 
 static int v2_ail_orig_lazy_init() {
     if (g_orig_inited) return 1;
-    uint8_t* base = v2_m2c_base ? v2_m2c_base : v2_m2c_arena();
+    uint8_t* base = v2_m2c_arena();
     if (!base) { v2_log(Log::Ail, "V2-AIL-ORIG-FAIL: no m2c arena\n"); return 0; }
-    uint16_t ds_val = v2_ail_get_real_ds();
-    // The first bridged calls (sub_17561 init chain) run BEFORE
-    // v2_set_orig_ds publishes the DS value; the ported EXE's data
-    // segment paragraph is a build constant: seg004 = m2c::m + 0x19F00
-    // (_data.cpp), i.e. paragraph 0x19F0.
-    if (!ds_val) ds_val = 0x19F0;
+    const uint16_t ds_val = V2_SEG_DATA;
     uint8_t* rds = base + ((uint32_t)ds_val << 4);
     uint16_t blob_seg = ld16u_wrap(rds, DS_992C_SND);
     if (!blob_seg) { v2_log(Log::Ail, "V2-AIL-ORIG-FAIL: [992C]=0\n"); return 0; }

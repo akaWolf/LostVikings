@@ -23,7 +23,7 @@ struct V2SoundWorld {
     // driver on another timbre cache than the world it copies and the driver's DS
     // words (slots, timbre offsets) drift apart.
     uint8_t cache[0x10000 + 16] = {};
-    std::map<uint16_t, uint32_t> chunk_sizes;    // the sound chunks' sizes by their segment (engine/sound.cpp)
+    std::map<uint16_t, uint32_t> chunk_sizes;    // the sound chunks' sizes by the paragraph of the arena they begin at (engine/sound.cpp)
     int id_music = 0;                            // the handle of the music playing; 0 = none (engine/sound.cpp)
     // --- a world that is not the audible one ---
     V2NatWorld* nat = nullptr;                   // its driver (the audible world's is the native module's own instance)
@@ -50,6 +50,10 @@ int v2_ail_booted(const GameState& g);
 // the library's end — sub_1C22E(0, 0), called by sub_1754C (engine/sound.cpp v2_ail_exit_1754c): no tick comes any more, and
 // the driver's function 68h stops its sequences and resets the chip
 void v2_ail_shutdown_1c22e(GameState& g);
+// A world has been restored from a state image (app/state_image.cpp). Its segments are where the build that wrote the image
+// had them; the driver's variables and the state blocks in the DS hold addresses of that numbering, so the driver finds the
+// sound arena and the timbre cache there from now on as well, and the MT-32 world the game's track and effects.
+void v2_ail_world_restored(GameState& g);
 
 // music / sequence start — the exact sub_176bd tail. si selects the slot family: 0 = music, 2/4/6/8 = the SFX
 // slots. Returns the driver handle (0xFFFF on failure).

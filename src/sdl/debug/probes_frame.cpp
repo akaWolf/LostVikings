@@ -19,7 +19,7 @@
 #include "headless/headless_dump.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
-#include "v2_render_funcs.h"   // v2_m2c_base, v2_current_ds_val
+#include "v2_render_funcs.h"
 
 // The frame's begin at its entry.
 void v2_probe_hw_wp_channel(void) {

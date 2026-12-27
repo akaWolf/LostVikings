@@ -2,9 +2,9 @@
 // declares them). A part of memory.cpp's translation unit in test mode: the file includes this one at its end under
 // #ifndef V2_ONLY — the wrappers reach its static replicas, and the game is built without them.
 
-// fn-test: the delivery unit runs without the barrier channel that
-// normally publishes the real-DS segment — expose a setter.
-void v2_fntest_set_current_ds(uint16_t v) { v2_current_ds_val = v; }
+// A key is delivered to the two worlds (engine/input.cpp) where the original's data segment is known to lie: test mode's
+// start says so (v2_set_m2c_base), and the units that press keys do.
+void v2_fntest_orig_ds_known() { v2_vm_real_ds_ptr = v2_m2c_base + (uint32_t)V2_SEG_DATA * 16u; }
 // Sprite-shadow window for unit 70's dest-content compare (loop writes from
 // offset 0; also lets the runner 0xCC-baseline / porch-corrupt the window).
 uint8_t* v2_fntest_sprite_shadow_win(uint32_t off) {

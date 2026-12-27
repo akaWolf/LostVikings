@@ -2308,7 +2308,6 @@ static void v2_run_collision_vm(GameState& g, uint16_t obj_si) {
 
     V2VM vm{g};
     vm.es = V2Seg(g, code_seg);
-    vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr; // seg000 CS base
     vm.obj = obj_si; vm.slot = obj_si / 2;
     vm.running = true; vm.carry = false;
     vm.pc = pc;

@@ -163,9 +163,7 @@ static uint16_t v2_tile_read_141ba(GameState& g, uint16_t& si, uint16_t& di) {
     si <<= 1;                                            // 41D0 shl si, 1
     si += g.word((uint16_t)(di - LUT_ROW_BASE));         // 41D2 add si, [di-7098h]
     // 41D7 mov es, ds:2E63h / 41DB mov ax, es:[si] — the word at that far address, wherever the segment word points
-    // and whatever lies at the offset (engine/memory.h V2Seg). (fn-test: a unit may point [2E63] at the game DS segment —
-    // v2_fntest_ds_seg_override — and the word is then its scratch DS's, like the oracle reads its own DS image
-    // through raddr; under v2_replay_verify_active it is m2c::m's, where the oracle's raddr reads it.)
+    // and whatever lies at the offset (engine/memory.h V2Seg).
     return V2Seg(g, g.seg_tilemap()).word(si);
 }
 // ... for the scripts, whose VM follows the two registers.
@@ -364,7 +362,6 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
 
     V2VM vm{g};                                                // the scripts run on the state this function was handed: every read and store goes through it
     vm.es = V2Seg(g, es_seg);
-    vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr; // seg000 CS base
     vm.obj = obj_idx;
     vm.slot = slot;
     vm.running = true;

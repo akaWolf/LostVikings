@@ -22,7 +22,7 @@
 #include "v2_coop.h"          // UX stage 8: --coop=N
 #include "v2_net.h"           // UX stage 8 step 3: --host / --join / --delay
 #include "v2_gamestate.h"   // stage 4 II.c: evac refresh after teleport load
-#include "presenter.h"   // V2_EXE_STATIC_SIZE
+#include "presenter.h"
 #include <csignal>
 #include "v2_main.h"
 #include "headless/headless_main.h"
@@ -66,14 +66,6 @@ namespace m2c {
 }
 
 namespace {
-// Static EXE data: exe_static.bin is dumped from test-mode m2c::m[0..0x29F00]
-// after the C++ Initializer in vikings.exe.cpp populates it. Without this data,
-// seg001 text/menu region (+0x9480) is zero, sub_12529 reads width=0, sub_12388
-// LOOPs cx=0xFFFE = 65k iterations → hang.
-// V2_EXE_STATIC_SIZE comes from v2_render_funcs.h (shared with v2_resolve_segment's
-// V2_ONLY fallback classifier).
-uint8_t v2_m2c_buf[0x100000] = {0};
-
 // The console content pack (the SNES / Genesis material of the UX plan —
 // tools/assets/build_content.py, `make content`): a content/ directory with
 // .compiled/ and exe_static.bin, beside the executable or in the working
@@ -108,6 +100,8 @@ void v2_find_content() {
            g_content_dir.c_str());
 }
 
+// The program's image: exe_static.bin, as test mode writes it out of the translation's memory before the first
+// instruction. Without it the texts are zeros, sub_12529 reads a width of 0 and sub_12388 LOOPs with cx = FFFEh.
 void v2_load_static_data() {
     // V2_EXE_STATIC: alternate image path (the dialog texts
     // live in seg001 of this image; the editor plays patched copies);
@@ -131,7 +125,7 @@ void v2_load_static_data() {
             path.c_str(), ((p && *p) || !g_content_dir.empty()) ? "" : ", there and beside the binary");
         v2_port_fatal(text);
     }
-    size_t n = fread(v2_m2c_buf, 1, V2_EXE_STATIC_SIZE, f);
+    size_t n = fread(v2_exe_image, 1, V2_EXE_STATIC_SIZE, f);
     // LVX1 trailer (extra level slots + their passwords) — it sits
     // PAST the 0x29F00 image, so it must be read separately (the fread
     // above stops exactly at the image size). Absent -> tn == 0 -> no-op.
@@ -139,10 +133,10 @@ void v2_load_static_data() {
     size_t tn = fread(lvx_tail, 1, sizeof(lvx_tail), f);
     fclose(f);
     if (tn) v2_lvx_load(lvx_tail, (uint32_t)tn);
-    else    v2_lvx_load(v2_m2c_buf, (uint32_t)n);
+    else    v2_lvx_load(v2_exe_image, (uint32_t)n);
     v2_log_out(Log::Main, "V2_ONLY: loaded %zu bytes from %s (seg001 sample @0x9480: "
            "%02X %02X %02X %02X)\n",
-           n, path.c_str(), v2_m2c_buf[0x9480], v2_m2c_buf[0x9481], v2_m2c_buf[0x9482], v2_m2c_buf[0x9483]);
+           n, path.c_str(), v2_exe_image[0x9480], v2_exe_image[0x9481], v2_exe_image[0x9482], v2_exe_image[0x9483]);
 }
 }  // namespace
 
@@ -295,9 +289,7 @@ int main(int argc, char* argv[]) {
     }
     v2_net_idle_hook = nullptr;
 
-    // Load baked static EXE data, then point v2 base at it.
-    v2_load_static_data();
-    v2_set_m2c_base(v2_m2c_buf);
+    v2_load_static_data();        // the program's image (engine/memory.h v2_exe_image)
     v2_twin_arm();                // V2_TWIN: a second engine follows the game's (engine/loop.cpp)
     v2_game_entry(g_game, 0);
     v2_twin_entry(0);

@@ -11,18 +11,6 @@
 #include "v2_gamestate.h"   // GameState
 
 // =====================================================================================================================
-// The emulated memory and the frame gate
-// =====================================================================================================================
-// Pointer to emulated memory base (m2c::m), set once at startup
-extern uint8_t* v2_m2c_base;
-
-// Size of the static EXE image (m2c::m[0..0x29F00]) captured in exe_static.bin.
-// In V2_ONLY, addresses below this hold valid snapshot data (seg001 text,
-// CS tables); addresses above are dynamic segments and stay zero.
-constexpr uint32_t V2_EXE_STATIC_SIZE = 0x29F00;
-void v2_set_m2c_base(void* base);
-
-// =====================================================================================================================
 // The frame buffers
 // =====================================================================================================================
 // V2 rendering buffer — single persistent buffer, like drawBuffer in the original.

@@ -11,7 +11,7 @@
 #include "engine/memory.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
-#include "v2_render_funcs.h"   // v2_m2c_base, v2_current_ds_val
+#include "v2_render_funcs.h"
 
 // sub_1241e: the glyph byte is stored.
 void v2_probe_glyph_put(uint16_t addr, uint8_t ch, uint16_t si_col, uint16_t di_row, uint16_t row_off) {

@@ -18,7 +18,7 @@
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_obj_view.h"
-#include "v2_render_funcs.h"   // v2_m2c_base
+#include "v2_render_funcs.h"
 
 // Op 0F (sub_1431c) at its entry, before [334] gets bit 0.
 void v2_probe_op_0f(V2VM& vm) {
