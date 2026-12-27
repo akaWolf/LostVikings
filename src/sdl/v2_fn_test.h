@@ -17,7 +17,9 @@ void v2_fntest_post(int id, const uint8_t* ds_base);
 int v2_fntest_selftest_env(void);
 // Shared with the original's side: the isolated-call marker; the count of escapes (an input that hits an orig-UB
 // path bails out of the group, the hang watchdog bumps it too — "not a comparable case"); the watchdog's enable
-// (1 in the selftest process only).
+// (1 in the selftest process only) and the milliseconds it gives one isolated call (2000 unless a unit sets more
+// for its cases).
 extern "C" int v2_fntest_isolated_active;
 extern long v2_fntest_start_escapes;
 extern int v2_fntest_watchdog_enable;
+extern long v2_fntest_watchdog_ms;

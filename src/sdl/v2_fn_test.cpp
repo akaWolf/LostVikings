@@ -72,6 +72,7 @@
 extern "C" { int v2_fntest_isolated_active = 0; }   // C linkage: the C scaffolding of src/rendering holds a weak default of it
 long v2_fntest_start_escapes = 0;
 int  v2_fntest_watchdog_enable = 0;   // =1 in the selftest process only
+long v2_fntest_watchdog_ms = 2000;    // what the watchdog gives one isolated call; a unit may give its cases more
 int  v2_fntest_vm_soft = 0;           // 1: v2 VM FATALs become soft aborts; 2: one fired
 
 namespace {
@@ -10764,10 +10765,16 @@ int ft_selftest_hudvga(FtId id, uint32_t seed) {
 
     switch (which) {
     case 0: {   // 117ad: gate off/on
-        static const FtWr w0[] = {{0x25CF, 0x0000}};
-        CASE(0, 0, 0, 0, w0, 1, "grid", grid);
-        static const FtWr w1[] = {{0x25CF, 0x0001}};
-        CASE(0, 0, 0, 0, w1, 1, "grid", grid);
+        // The open gate reads the HUD's raw chunk into the chunk segment, and the world's word of it names a
+        // zone, as unit 32's does. The pristine image's word is 0: the 5600h bytes would lie from linear 0 on,
+        // over the oracle's own image of the code segment (01A2:0000 = linear 1A20h) — over cs:word_10980
+        // (linear 23A0h), which the original reads for the four planes' counts after the read (0D54..0D83), and
+        // over cs:byte_128A8 (linear 42C8h), which sub_128A9 tests behind INT 21h (not zero: back into Mode X,
+        // sub_16807, the video memory cleared).
+        static const FtWr w0[] = {{0x25CF, 0x0000}, {DS_SEG_CHUNK, FT_RING_SEG}};
+        CASE(0, 0, 0, 0, w0, 2, "grid", grid);
+        static const FtWr w1[] = {{0x25CF, 0x0001}, {DS_SEG_CHUNK, FT_RING_SEG}};
+        CASE(0, 0, 0, 0, w1, 2, "grid", grid);
         break;
     }
     case 1:     // 117d0: state × vk
@@ -12851,6 +12858,10 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
     static bool meminit_done = false;
     if (!meminit_done) { v2_fntest_meminit(); meminit_done = true; }
     struct Exp { uint16_t addr, val; };
+    // expect_escape: 0 — the call returns (an escape drops the case as orig-UB input), 1 — the call leaves by an
+    // escape, FT_MUST_RETURN — the call returns, and an escape fails the case: for a case that is the procedure's
+    // whole run, with nothing else to tell that the run was made.
+    const int FT_MUST_RETURN = 2;
     auto CASE = [&](const FtWr* w, int nw, FtRegs rin,
                     const Exp* exp, int nexp, const char* tag,
                     int expect_escape = 0) {
@@ -12866,12 +12877,18 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             // An escape at a DOCUMENTED DOS/memmgr boundary is the expected
             // outcome for expect_escape cases: the lines up to the boundary
             // executed, the fault location is the assertion.
-            if (expect_escape) { grid.pass++; return; }
+            if (expect_escape == 1) { grid.pass++; return; }
+            if (expect_escape == FT_MUST_RETURN) {
+                fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: expected a return, the call "
+                        "escaped\n", g_name[id], tag);
+                grid.fail++;
+                return;
+            }
             grid.cases--;
             fprintf(stderr, "FNSELFTEST-UB[%s %s]: escaped\n", g_name[id], tag);
             return;
         }
-        if (expect_escape) {
+        if (expect_escape == 1) {
             fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: expected the DOS-boundary "
                     "escape, got a clean return\n", g_name[id], tag);
             grid.fail++;
@@ -13864,14 +13881,37 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // [25AD]==0x25 endgame gate (114E) skips the 12CE4 call.
         v2_fntest_set_data_file("DATA.DAT");
         v2_fntest_set_data_file_v2("DATA.DAT");
+        // The world is the one the game's boot leaves: the pristine image names no block — every segment word of
+        // the level is 0 — and the loads of the level would lie from linear 0 on, over one another and over the
+        // oracle's own image of the code segment (01A2:0000 = linear 1A20h): over cs:word_10980, the size the
+        // decompressor counts to, and over cs:byte_128A8, the flag of the critical-error handler. While that is
+        // not zero the retrace handler (sub_1797B, 7987) counts no frame and a wait for one (sub_10130) does not
+        // end; a chunk's byte left in it stays until a call of DOS goes through sub_128A9, which clears it
+        // (28A9) — what the procedure did would be a matter of which load ended where. So the boot's
+        // allocator runs first, in the case's process: sub_12AB8 on the case's image — the nine blocks from DOS
+        // (the model's chain, fresh), the sound driver's three chunks, the animation chunk 1C6h and the boot
+        // tables — with the sound configured as that unit's full boot has it. Then the level's load is the
+        // procedure's whole run: the fade, the loads into the blocks, the transition's four flips, the return.
+        // Every wait for a retrace in it is a nap of the port's sub_10130 — 4 ms where V2_FAST_VSYNC is not set,
+        // more than a second of them a case — so the watchdog gives these calls more than its two seconds.
+        v2_fntest_child_pre_hook = []() {
+            v2_fntest_meminit();
+            uint16_t r[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+            v2_fntest_orig_in_case(v2_fntest_orig_fnptr(FT_SUB_12AB8), g_synth_orig, r);
+        };
+        v2_fntest_watchdog_ms = 12000;
         // The 114E gate reads [25AD] AFTER the 113B-113F reload
         // copies [25C9] into it - seed the TARGET level, not the current.
-        {   static const FtWr w[] = { {0x25C9,0x25},{0xA39C,0},{0x92FF,1} };
-            CASE(w,3,r0,nullptr,0,"lvl37",1);
+        {   static const FtWr w[] = { {0x25C9,0x25},{0xA39C,0},{0x92FF,1},
+                                      {0x302,0},{0x304,0},{0x86B6,5},{0x86B8,2} };
+            CASE(w,7,r0,nullptr,0,"lvl37",FT_MUST_RETURN);
         }
-        {   static const FtWr w[] = { {0x25C9,2},{0xA39C,0},{0x92FF,1} };
-            CASE(w,3,r0,nullptr,0,"lvl2",1);
+        {   static const FtWr w[] = { {0x25C9,2},{0xA39C,0},{0x92FF,1},
+                                      {0x302,0},{0x304,0},{0x86B6,5},{0x86B8,2} };
+            CASE(w,7,r0,nullptr,0,"lvl2",FT_MUST_RETURN);
         }
+        v2_fntest_child_pre_hook = nullptr;
+        v2_fntest_watchdog_ms = 2000;
         break;
     }
     case FT_SUB_16563: {

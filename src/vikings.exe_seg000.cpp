@@ -573,8 +573,10 @@ static bool v2_fntest_orig_isolated_body(void* fn, uint8_t* ds_image, uint16_t* 
         sigaction(SIGABRT, &sa, nullptr);
         if (sigsetjmp(v2_fntest_hang_jb, 1) == 0) {
             // 2s: long-but-legit paths exist (e.g. a ~2000-step Y tile walk
-            // through the recursive CALL_ chain at -O0 exceeds 500ms).
-            v2_fntest_set_alarm_ms(2000);
+            // through the recursive CALL_ chain at -O0 exceeds 500ms). A unit
+            // whose call is longer by its nature gives its cases more
+            // (v2_fntest_watchdog_ms).
+            v2_fntest_set_alarm_ms(v2_fntest_watchdog_ms);
             ok = m2c::CALL_((m2c::m2cf*)fn, _state, (m2c::_offsets)0);
             v2_fntest_set_alarm_ms(0);
         } else {
@@ -648,6 +650,13 @@ extern "C" void v2_fntest_fork_export_clear(void) { ft_fork_export_n = 0; }
 // a thread created in the parent does not survive fork(), and the child's
 // m2c image is a private COW copy the parent cannot reach).
 extern "C" { void (*v2_fntest_child_pre_hook)(void) = nullptr; }
+// A call of the original from that hook: inside the case's process, on a DS image, made as the isolated call is
+// made — the image is taken and given back the same way, and an escape of it is counted with the case's. For a
+// unit whose procedure runs in the world an earlier procedure of the original leaves outside the DS image: the
+// blocks DOS gave it, and what it loaded into them.
+extern "C" bool v2_fntest_orig_in_case(void* fn, uint8_t* ds_image, uint16_t* io_regs) {
+    return v2_fntest_orig_isolated_body(fn, ds_image, io_regs);
+}
 
 struct FtForkShared {
     uint8_t  ds_image[0x10000];

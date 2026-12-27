@@ -67,10 +67,12 @@ extern "C" int v2_fntest_set_data_file(const char* path);
 
 // The fork isolator's export windows: a unit whose oracle writes OUTSIDE the DS image declares those channels before
 // its cases — the child copies each window back to the parent. The pre-call hook runs inside the case's process
-// right before the isolated body (a helper thread the oracle needs DURING the call must start there).
+// right before the isolated body (a helper thread the oracle needs DURING the call must start there); a call of the
+// original from the hook is v2_fntest_orig_in_case — the isolated call's body, in that process.
 extern "C" void v2_fntest_fork_export(void* ptr, uint32_t len);
 extern "C" void v2_fntest_fork_export_clear(void);
 extern "C" void (*v2_fntest_child_pre_hook)(void);
+extern "C" bool v2_fntest_orig_in_case(void* fn, uint8_t* ds_image, uint16_t* io_regs);
 
 // The oracle's draw target: a scratch draw info for a selftest that runs before the game's init, its drawBuffer
 // (the pixel channel of the K3 render units: linear = vga_byte_addr * 4 + plane), the whole draw state as one
