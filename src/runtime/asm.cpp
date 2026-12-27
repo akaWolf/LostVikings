@@ -33,10 +33,13 @@ bool from_callf=false;
 
 // (orig-write trap defined inside namespace m2c below — placeholder removed)
 
-extern db& byte_128a8;   // _data.cpp global ref (#47 IRQ-defer model)
-// (#60 branch) direct setter for the cs-side INT21-busy flag: the 128D1
-// critical-error ISR tests it BEFORE any INT fires, so the IRQ-defer hook
-// alone cannot reach the 28EB skip arm.
+// cs:byte_128A8 — the critical-error handler's flag: "the screen is in text mode". The handler of INT 24h
+// (01A2:28D1) is its one writer of 1 (28F2, behind INT 10h mode 3); the INT 21h wrapper sub_128A9 clears it
+// before the call and, finding it set after, brings the game's video mode back (sub_16807); the retrace tick
+// (sub_1797B) leaves the VGA alone while it is set.
+extern db& byte_128a8;   // _data.cpp global ref
+// (#60 branch) direct setter of the flag: the handler at 128D1 tests it BEFORE any INT fires, so the model of a
+// critical error inside INT 21h (below) alone cannot reach its 28EB skip arm.
 extern "C" void v2_fntest_set_128a8(int v) { ::byte_128a8 = (db)v; }
 // INT 21h/3Fh and 42h on the archive, the port's file layer (vikings.exe_seg000.cpp, beside its handle): the
 // return is CF.
@@ -400,10 +403,10 @@ static void fntest_trap_or_exit(int code) {
 	exit(code);
 }
 
-// fn-test (#47): reproduce the orig IRQ0 audio-tick race — the real ISR
-// sets cs:byte_128A8=1 when it fires while DOS is busy; sub_128a9's defer
-// arm is unreachable without it under the deterministic INT models.
-extern "C" { int v2_fntest_sim_int21_irq = 0; }
+// fn-test (#47): a critical error inside a DOS call — the handler of INT 24h runs within INT 21h and leaves
+// cs:byte_128A8 = 1; sub_128a9's arm behind the call (28BA: back to the game's video mode) is unreachable
+// without it under the deterministic INT models.
+extern "C" { int v2_fntest_sim_int24 = 0; }
 // fn-test (#47): FNSELFTEST processes skip m2c::init, so first_mcb stays 0
 // and DosMemAlloc walks garbage MCBs from segment 0 (2s hang -> SIGALRM).
 // Same mcb_init call as m2c::init performs.
@@ -420,7 +423,7 @@ X86_REGREF
 	log_debug2("INT %x ax=%x bx=%x cx=%x dx=%x\n",a,ax,bx,cx,dx);
 
 
-	if (a == 0x21 && v2_fntest_sim_int21_irq) ::byte_128a8 = 1;
+	if (a == 0x21 && v2_fntest_sim_int24) ::byte_128a8 = 1;
 	switch(a) {
 	case 0x10:
 		// BIOS VIDEO. ah=0x1A al=0: GET DISPLAY COMBINATION — the game's VGA

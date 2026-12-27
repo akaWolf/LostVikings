@@ -83,13 +83,13 @@ extern "C" uint8_t* v2_fntest_drawinfo_ptr(void);
 extern "C" uint32_t v2_fntest_drawinfo_size(void);
 
 // The hardware models of the oracle (src/runtime/asm.cpp): the game port's byte, the keyboard data port's byte, the
-// PIT jitter, the cs-side INT21-busy flag and the IRQ0 race that sets it, the DOS memory chain a selftest process
-// (which skips m2c::init) needs.
+// PIT jitter, the critical-error handler's flag at cs:128A8 ("the screen is in text mode") and a critical error
+// inside INT 21h that sets it, the DOS memory chain a selftest process (which skips m2c::init) needs.
 extern "C" void v2_fntest_set_in201(int v);
 extern "C" void v2_fntest_set_in60(int v);
 extern "C" int v2_fntest_pit_jitter;
 extern "C" void v2_fntest_set_128a8(int v);
-extern "C" int v2_fntest_sim_int21_irq;
+extern "C" int v2_fntest_sim_int24;
 extern "C" void v2_fntest_meminit(void);
 
 // The runners' watchdog — the same jump buffer / alarm / handlers the oracle uses, so a mirror that diverges into an

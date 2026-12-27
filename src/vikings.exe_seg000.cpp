@@ -342,7 +342,7 @@ extern "C" void* v2_fntest_orig_fnptr(int id) {
     case 424: return (void*)&sub_1292f;  // INT24 vector restore (INT21/25)
     case 425: return (void*)&sub_12948;  // DOS startup: SETBLOCK + vectors + time
     case 426: return (void*)&sub_12989;  // environment registration / detect
-    case 427: return (void*)&sub_128a9;  // INT21 wrapper (audio-tick defer)
+    case 427: return (void*)&sub_128a9;  // INT21 wrapper (the video mode back after a critical error's text)
     case 428: return (void*)&sub_10d96;  // DosMemAlloc bytes->paras head
     case 429: return (void*)&sub_10d9f;  // DosMemAlloc (INT21/48) + fatal arm
     case 430: return (void*)&sub_17512;  // AIL driver-table scan

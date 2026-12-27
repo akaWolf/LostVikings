@@ -43,11 +43,16 @@
     // RETN
 }
 
-// sub_128a9 (seg000): DOS file close + exit handler. No DS writes (only CS temporaries).
-// Verified with seg000 lines 6110+. INT 21h calls for file operations.
-[[maybe_unused]] static void v2_dos_file_close_128a9(GameState& /*g*/) {
-    // INT(21h, AH=3Eh) — close file handle — commented
-    // INT(21h, AH=4Ch) — terminate program — commented
+// sub_128a9 (seg000 28A9): the INT 21h wrapper of the file calls — `mov cs:byte_128A8, 0 / int 21h / pushf /
+// test cs:byte_128A8, 0FFh / jz` and, the flag set, sub_16807 between a push and a pop of every register, then
+// `popf / retn`: CF and AX are DOS's. The flag is the critical-error handler's (INT 24h, seg000 28D1: it puts the
+// screen into text mode for its prompt and raises the flag at 28F2), sub_16807 is the entry into the game's video
+// mode: the wrapper brings the picture back after such a call. No DS writes (the flag is a byte of the code
+// segment). The port has no DOS and no critical errors: its file calls are the C library's (engine/resources.cpp).
+[[maybe_unused]] static void v2_dos_call_128a9(GameState& /*g*/) {
+    // MOV cs:byte_128A8, 0 — commented (no critical-error handler in the port)
+    // INT 21h — the caller's file call (v2_dos_read_at)
+    // the flag is never set: no sub_16807
 }
 
 // sub_1292f (seg000 292F): the INT 24h critical-error vector goes back — `mov ax,[86AC]; or ax,[86AE]; jz`

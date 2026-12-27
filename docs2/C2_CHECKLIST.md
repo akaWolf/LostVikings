@@ -149,7 +149,7 @@ exec_anim_cmd (647 строк switch на 27 кейсов) и v2_vm_init_table (
 - v2_busy_wait_1237f (v2_vm.cpp:3000, 12)
 - v2_vga_crtc_batch_172d3 (v2_vm.cpp:3012, 7)
 - v2_vga_seq_gc_batch_17337 (v2_vm.cpp:3019, 7)
-- v2_dos_file_close_128a9 (v2_vm.cpp:3026, 7)
+- v2_dos_call_128a9 (v2_vm.cpp:3026, 7; до 2026-12-27 — v2_dos_file_close_128a9)
 - v2_snd_state_check_1292f (v2_vm.cpp:3033, 6)
 - v2_snd_xmi_setup_17512 (v2_vm.cpp:3039, 15)
 - v2_int9_install_16528 (v2_vm.cpp:3054, 15)

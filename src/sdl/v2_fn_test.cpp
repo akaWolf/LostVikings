@@ -13238,18 +13238,19 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_128A9: {
-        // INT21 wrapper: clears the cs pending-flag, forwards the INT
-        // (ah=0x2C time model), PUSHF-tail. The audio-defer arm (28BA+)
-        // needs the flag set DURING the INT — an IRQ-driver artifact that
-        // never happens under the deterministic INT models: documented
-        // unreachable in the isolator. Exercise-only (cs flag + FAR frame).
+        // INT21 wrapper: clears the cs flag "the screen is in text mode",
+        // forwards the INT (ah=0x2C time model), PUSHF-tail. The arm behind
+        // the call (28BA+: sub_16807, back to the game's video mode) needs
+        // the flag set DURING the INT — by the critical-error handler of
+        // INT 24h (128D1), which no deterministic INT model raises.
+        // Exercise-only (cs flag + FAR frame).
         FtRegs r{}; r.ax = 0x2C00;
         CASE(nullptr,0,r,nullptr,0,"fwd-time");
-        // defer arm: the orig IRQ0 ISR sets cs:128A8 while DOS is busy —
-        // the asm.cpp INT21 model reproduces that under this flag.
-        v2_fntest_sim_int21_irq = 1;
-        CASE(nullptr,0,r,nullptr,0,"irq-defer");
-        v2_fntest_sim_int21_irq = 0;
+        // that arm: a critical error inside the DOS call leaves cs:128A8 = 1
+        // — the asm.cpp INT21 model does the same under this flag.
+        v2_fntest_sim_int24 = 1;
+        CASE(nullptr,0,r,nullptr,0,"int24-text");
+        v2_fntest_sim_int24 = 0;
         break;
     }
     case FT_SUB_10D96: {
@@ -13334,7 +13335,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
     }
     case FT_SUB_167FF: {
         // sub_167ff has NO RETN — it falls through into sub_16807 (the
-        // audio tick), whose DS effects ride along ([92FF] flag etc.):
+        // entry into Mode X), whose DS effects ride along ([92FF] flag etc.):
         // exercise-only, and the fall-through covers part of 16807 too.
         CASE(nullptr,0,r0,nullptr,0,"save-mode");
         break;
@@ -13357,7 +13358,8 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_1797B: {
-        // Render tick: [92FF] gate → cs:128A8 busy gate → panning OUTs
+        // Render tick: [92FF] gate (the game's video mode is up) → cs:128A8
+        // gate (a critical error's text is not on the screen) → panning OUTs
         // + DEC [A39C] + palette dispatch off_17974 by [7EFE] (0=nullsub,
         // 2=sub_10ffc, 4=sub_10fe6 — both have direct units; transitive
         // here). The m2c body exits the dispatch group with a plain
@@ -13380,8 +13382,8 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         }
         {   v2_fntest_set_128a8(1);
             static const FtWr w[] = { {0x92FF,1},{0xA39C,5},{0x7EFE,0} };
-            CASE(w,3,r0,nullptr,0,"int21-busy",1);    // busy → no DEC either
-            a39c(5, "int21-busy");
+            CASE(w,3,r0,nullptr,0,"int24-text",1);    // text mode up → no DEC either
+            a39c(5, "int24-text");
             v2_fntest_set_128a8(0);
         }
         {   static const FtWr w[] = { {0x92FF,1},{0xA39C,5},{0x7EFE,0},{0x92CE,0x22} };
@@ -13931,20 +13933,22 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             t.join();
             sdl_spec_state[0x7F] = 0; sdl_spec_snapshot_take();
         }
-        {   // (branch) vsync armed ([92FF]!=0) and DOS idle: the 28E3
-            // fall-through — INT10 mode 3 + the cs busy-flag write 28F2.
+        {   // (branch) the game's video mode is up ([92FF]!=0) and the
+            // text mode is not: the 28E3 fall-through — INT10 mode 3 + the
+            // cs flag's write 28F2.
             std::thread t = key_thread(0x7F, 1);
             static const FtWr w[] = { {0x92FF,1} };
-            CASE(w,1,r0,nullptr,0,"ra-vsync",1);
+            CASE(w,1,r0,nullptr,0,"ra-gfx",1);
             t.join();
             sdl_spec_state[0x7F] = 0; sdl_spec_snapshot_take();
         }
-        {   // (branch) vsync armed but INT21 already in progress
-            // (cs:128A8=1): the 28EB skip of the mode-switch.
+        {   // (branch) the video mode is up and the text mode already is
+            // too (cs:128A8=1: an earlier error of the same DOS call): the
+            // 28EB skip of the mode-switch.
             v2_fntest_set_128a8(1);
             std::thread t = key_thread(0x7F, 1);
             static const FtWr w[] = { {0x92FF,1} };
-            CASE(w,1,r0,nullptr,0,"ra-vsync-busy",1);
+            CASE(w,1,r0,nullptr,0,"ra-gfx-text",1);
             t.join();
             v2_fntest_set_128a8(0);
             sdl_spec_state[0x7F] = 0; sdl_spec_snapshot_take();

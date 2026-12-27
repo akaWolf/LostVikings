@@ -28,7 +28,7 @@ sub_1250b v2_vm_ch_dispatch_1250b RESTRUCTURED 15473-getter → V2VM-канал-
 sub_125a3 v2_vm_ch_escape_125a3 RESTRUCTURED тот же канал-класс
 sub_125fa v2_vm_text_xy_125fa RESTRUCTURED тот же канал-класс
 sub_1265b v2_text_print_1265b PAIR-RENDER 124c5 = v2-рендер-двойник текст-канала
-sub_128a9 v2_dos_file_close_128a9 PORT 16807 за file-op моделью
+sub_128a9 v2_dos_call_128a9 PORT 16807 — возврат видеорежима после текста критической ошибки INT 24h: в порте их нет
 sub_12948 v2_dos_init_12948 PORT 16528 INT9-install модель
 sub_12989 v2_open_data_dat_12989 PORT fopen/fread-модель всей цепи
 sub_1303a v2_vm_anim_interp_1303a WRAPPER 13084 = SFX-обёртка → fx::(177bb); СВЕРИТЬ тело 13084 при 1303a-волне
