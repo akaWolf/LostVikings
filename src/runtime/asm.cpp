@@ -10,7 +10,7 @@
 #include "../sdl/v2_gamestate.h"
 #include "../sdl/v2_input_recorder.h"
 #include "../sdl/v2_keymap.h"
-#include "../sdl/v2_midi.h"
+#include "../sdl/app/leave.h"
 #include "../sdl/v2_native_opl.h"
 #include "../sdl/v2_orig.h"
 #include "../sdl/debug/probes.h"
@@ -505,7 +505,7 @@ X86_REGREF
 			need_quit = true;
 			v2_game_thread_stop();
 			headless_golden_dump();  // direction V: DOS terminate is a clean exit (all builds)
-			fflush(stdout); fflush(stderr);
+			v2_last_words();
 #ifdef FT_COV_BUILD
 			__gcov_dump();
 #endif
@@ -653,8 +653,7 @@ static void asm_sigint_handler(int sig) {
     v2_audit_dump_final();
     v2_dump_opcode_coverage();
     v2_dump_psnap_summary();
-    v2_midi_shutdown();
-    _exit(128 + sig);
+    v2_leave(128 + sig);
 }
 
 static void v2_terminate_handler() {

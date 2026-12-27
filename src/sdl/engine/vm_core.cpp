@@ -5,10 +5,10 @@
 #include <cstdio>
 #include <cstdlib>
 #ifndef _WIN32
-#include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
 #endif
 #include <SDL2/SDL.h>
 #include "engine/vm_core.h"
+#include "app/leave.h"
 #include "app/log.h"
 #include "debug/coverage.h"
 #include "debug/probes.h"
@@ -422,7 +422,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
                 fprintf(stderr, "FATAL: #96 pc 0x%04X outside the generated model "
                         "(obj=%d tmpl=0x%04X) — interpreter loop is retired\n",
                         vm.pc, obj_idx, g.template_chunk());
-                need_quit = true; SDL_Delay(50); _exit(1);
+                v2_leave_running(1);
             }
             if (g_ok) return;   // gen path is complete
             // fn-test: fall through to the loop below (unit worlds may stitch
@@ -437,7 +437,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     if (v2_gencode_enabled() && !v2_fntest_loop_allowed && !g.eng.gen_tmpl_dirty) {
         fprintf(stderr, "FATAL: #96 interpreter loop entered outside fn-test "
                 "(obj=%d es=%04X pc=%04X)\n", obj_idx, es_seg, init_pc);
-        need_quit = true; SDL_Delay(50); _exit(1);
+        v2_leave_running(1);
     }
 #endif
     // loc_142A6: fetch, dispatch, again — until an instruction ends the pass. The original's loop counts nothing,
@@ -462,12 +462,12 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
         if (opcode > 0xD7) {
             if (v2_fntest_vm_soft) { v2_fntest_vm_soft = 2; return; }  // fn-test: soft abort → runner scores it
             fprintf(stderr, "FATAL: VM opcode 0x%02X > 0xD7 at pc=%04X obj=%d\n", opcode, pc_before, obj_idx);
-            need_quit = true; SDL_Delay(50); _exit(1);
+            v2_leave_running(1);
         }
         if (!v2_vm_optable[opcode]) {
             if (v2_fntest_vm_soft) { v2_fntest_vm_soft = 2; return; }
             fprintf(stderr, "FATAL: unimplemented VM opcode 0x%02X at pc=%04X obj=%d\n", opcode, pc_before, obj_idx);
-            need_quit = true; SDL_Delay(50); _exit(1);
+            v2_leave_running(1);
         }
         v2_vm_optable[opcode](vm);
 

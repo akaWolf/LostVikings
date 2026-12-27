@@ -22,6 +22,7 @@
 #include "../verify/render_compare.h"   // the dirty-lag counters of the pixel compare (test mode)
 #endif
 #include "../v2_render_funcs.h"
+#include "app/leave.h"
 #include "engine/engine.h"
 #ifdef __linux__
 #include <execinfo.h>
@@ -239,9 +240,8 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
         return;
     }
     fprintf(stderr, "=== Dump complete. Exit code 1. ===\n");
-    fflush(stdout); fflush(stderr);
     need_quit = true;
-    _exit(1);
+    v2_leave(1);
 }
 
 namespace {

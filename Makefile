@@ -281,6 +281,7 @@ ENGINE_SRCS := \
   src/sdl/app/cli.cpp \
   src/sdl/app/log.cpp \
   src/sdl/app/config_dir.cpp \
+  src/sdl/app/leave.cpp \
   src/sdl/net/coop_engine.cpp \
   src/sdl/net/wire.cpp \
   $(VERIFY_SRCS) \
@@ -566,7 +567,7 @@ $(OWN_OBJS): CXXFLAGS += $(WARN)
 $(GEN_OBJS): CXXFLAGS += -Wno-tautological-constant-out-of-range-compare -Wno-type-limits
 $(filter-out $(GEN_OBJS),$(OWN_OBJS)): CXXFLAGS += $(SAN_FLAGS)
 
-.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check camera-scene-check obj-trace-check dump-dir-check cli-check log-channels-check unit-tests debug-vars-check declarations-check opcode-names-check state-access-check compdb
+.PHONY: all clean keymap_editor content content-check content-smoke content-regress content-tools-check sound-header-check quit-chain-check leave-check camera-scene-check obj-trace-check dump-dir-check cli-check log-channels-check unit-tests debug-vars-check declarations-check opcode-names-check state-access-check compdb
 
 all: $(EXE_NAME)
 
@@ -597,6 +598,9 @@ sound-header-check:
 	bash tests/sound_header_check.sh
 quit-chain-check:
 	bash tests/quit_chain_check.sh
+# What the game leaves behind when it ends: the recording's last line, the exit code (needs the game build).
+leave-check:
+	bash tests/leave_check.sh
 # The presenter's own camera (CAMERA SMOOTH) leads and leashes in interactive play only: in a
 # scene — the attract demo included — it is the exact logical camera (needs the game build).
 camera-scene-check:

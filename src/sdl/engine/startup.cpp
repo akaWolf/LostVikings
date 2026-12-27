@@ -3,12 +3,12 @@
 #include <cstring>
 #include <cstdio>
 #ifndef _WIN32
-#include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
 #endif
 #include <cerrno>
 #include <string>
 #include <SDL2/SDL.h>
 #include "engine/startup.h"
+#include "app/leave.h"
 #include "app/log.h"
 #include "engine/engine.h"
 #include "engine/fntest.h"
@@ -26,7 +26,6 @@
 #include "v2_fn_test.h"
 #include "v2_gamestate.h"
 #include "v2_main.h"
-#include "v2_midi.h"   // UX stage 11: the MIDI lane's dump at exit
 #include "v2_render_funcs.h"
 #include "engine/words.h"
 
@@ -139,9 +138,7 @@ static void v2_dos_exit_fatal(const std::string& text) {
     }
 #endif
     headless_golden_dump();                                // the DOS exits are clean exits (all builds), as at the quit sites
-    need_quit = true; SDL_Delay(50);
-    v2_midi_shutdown();
-    _exit(0);                                              // INT 21h/4C00
+    v2_leave_running(0);                                   // INT 21h/4C00
 }
 void v2_fatal_box_at_exit(void) {                          // v2_main.cpp, after the presenter loop (the main thread)
     if (v2_fatal_box_text.empty()) return;
@@ -152,9 +149,7 @@ void v2_fatal_box_at_exit(void) {                          // v2_main.cpp, after
     const char* vd = SDL_GetCurrentVideoDriver();
     if (!(vd && strcmp(vd, "dummy") == 0))                 // no display behind the dummy driver (the stands)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "PC Vikings", t.c_str(), myWindow_v2);
-    fflush(stdout); fflush(stderr);
-    v2_midi_shutdown();
-    _exit(0);                                              // INT 21h/4C00
+    v2_leave(0);                                           // INT 21h/4C00
 }
 // The port's own fatal exit (engine/startup.h): no exit of the original's — a file of the port is missing. It
 // is raised by the startup, on the thread the window belongs to.
@@ -168,8 +163,7 @@ void v2_port_fatal(const std::string& text) {
             SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "PC Vikings", text.c_str(), myWindow_v2);
     }
 #endif
-    v2_midi_shutdown();
-    _exit(1);
+    v2_leave(1);
 }
 // loc_10e35 (seg000 0E35–0E83): the quit to DOS — the way out of the F10 / Alt-X / Alt-Q quit (sub_10350:
 // 037C with the game mode 8000h, 0386 with the level flag 8), of the quit prompt's "End game" (sub_103ca
@@ -177,8 +171,7 @@ void v2_port_fatal(const std::string& text) {
 // unreachable in the port, which has no DOS memory). The chain of the fatal exit less the messages:
 //   0E35 sub_16546 — the keyboard interrupt vector back to the one sub_16528 saved (the port hooks no INT 9)
 //   0E38 sub_1754c — the AIL exit ([A39A] != 0: far 1C22E(0, 0) into the driver); in the port the sound stops
-//        with need_quit — the audio pump's choke sees it (v2_native_opl.cpp) — and v2_midi_shutdown closes the
-//        MIDI dump
+//        with need_quit — the audio pump's choke sees it (v2_native_opl.cpp)
 //   0E3B..0E6F INT 21h/49 ×6 — es = [2E5F] [2E5D] [2E61] [2E63] [2E67] [2E77]: the DOS memory blocks (none here)
 //   0E71 INT 21h/3E bx=[2BB2] — closes the archive (the engine's archive)
 //   0E7A sub_1686f — the VGA mode restore: [92FF] = 0 unless [9300] == FF (v2_vga_mode_restore_1686f)
@@ -186,9 +179,8 @@ void v2_port_fatal(const std::string& text) {
 //   0E80 INT 21h/4C al=0 — back to DOS
 // The port's own, in this order: the golden end-state dump (direction V) after the chain's DS write — the
 // state the original leaves at INT 21h/4C — and before need_quit, because the audio pump exits the process
-// on need_quit (v2_only_clean_exit) and the dump must be on disk first; then the flushes, need_quit with
-// 50 ms for the render threads to leave their Mesa call (static destructors would run mid-call otherwise),
-// _exit. The V2-QUIT line names the frame and the two bytes for the stands (tests/quit_chain_check.sh).
+// on need_quit (v2_only_clean_exit) and the dump must be on disk first; then out, the threads told
+// (app/leave.h v2_leave_running). The V2-QUIT line names the frame and the two bytes for the stands (tests/quit_chain_check.sh).
 // Never returns (the menu site keeps the fn-test isolator's guard before the call).
 void v2_quit_to_dos_10e35(GameState& g) {
     // 0E35 sub_16546: no INT 9 hook in the port — nothing to restore
@@ -203,9 +195,7 @@ void v2_quit_to_dos_10e35(GameState& g) {
             g.eng.game_frame, page_flag_before, g.vga_page_flag_b(), g.vga_mode_byte_b());
     headless_golden_dump();                                                    // direction V: a quit is a clean exit (all builds)
     fflush(stdout); fflush(stderr);
-    need_quit = true; SDL_Delay(50);                    // 0E38's effect in the port: the sound stops, the threads finish
-    v2_midi_shutdown();                                                        // UX stage 11: V2_MIDI_DUMP (_exit skips atexit)
-    _exit(0);                                                                  // 0E80 INT 21h/4C00
+    v2_leave_running(0);                                                       // 0E38's effect in the port — need_quit: the sound stops, the threads finish —, 0E80 INT 21h/4C00
 }
 
 void v2_fatal_10dba(GameState& g, uint16_t msg_off, uint16_t code) {

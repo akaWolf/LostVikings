@@ -8,7 +8,6 @@
 // The headless test build's command line is the table below (k_keys; app/cli.h): --replay-input=<file> is
 // required, an argument outside the table ends the run with the usage.
 
-#include "../v2_midi.h"   // UX stage 11: V2_MIDI_DUMP is written before the _exit paths
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -19,6 +18,7 @@
 extern "C" void __gcov_dump(void);   // libgcov: flush counters before _exit
 #endif
 #endif
+#include "app/leave.h"
 #include "engine/engine.h"
 #include "headless_dump.h"
 #include "../v2_input_recorder.h"
@@ -129,8 +129,7 @@ int headless_check_exit(void) {
         v2_fntest_report();   // fn-test infra is not part of the V2_ONLY build
 #endif
         v2_net_shutdown();    // UX stage 8 step 3: the peers see the close, the summary line lands (no-op without a game)
-        v2_midi_shutdown();   // UX stage 11: V2_MIDI_DUMP
-        fflush(stdout); fflush(stderr);
+        v2_last_words();
         // COV_SEG000 builds: flush gcov counters before the atexit-skipping
         // _exit — replays feed the merged coverage profile (step 1).
         // (a block-scope weak declaration silently dropped the attribute and

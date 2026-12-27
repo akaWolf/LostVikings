@@ -3,10 +3,10 @@
 #include <cstdint>
 #include <cstdio>
 #ifndef _WIN32
-#include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
 #endif
 #include <SDL2/SDL.h>
 #include "engine/vm_collision.h"
+#include "app/leave.h"
 #include "debug/coverage.h"
 #include "debug/probes.h"
 #include "engine/engine.h"
@@ -2357,12 +2357,12 @@ static void v2_run_collision_vm(GameState& g, uint16_t obj_si) {
         if (opcode > 0xD7) {
             if (v2_fntest_vm_soft) { v2_fntest_vm_soft = 2; return; }
             fprintf(stderr, "FATAL: collision VM opcode 0x%02X > 0xD7 at pc=%04X obj=%d\n", opcode, vm.pc-1, obj_si);
-            need_quit = true; SDL_Delay(50); _exit(1);
+            v2_leave_running(1);
         }
         if (!v2_vm_optable[opcode]) {
             if (v2_fntest_vm_soft) { v2_fntest_vm_soft = 2; return; }
             fprintf(stderr, "FATAL: unimplemented collision VM opcode 0x%02X at pc=%04X obj=%d\n", opcode, vm.pc-1, obj_si);
-            need_quit = true; SDL_Delay(50); _exit(1);
+            v2_leave_running(1);
         }
         v2_op_main_count[opcode]++;  // B5 coverage
         // The instruction's two ends are reported (engine/watch.h): test mode keeps the watched words from before

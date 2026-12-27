@@ -3,10 +3,10 @@
 #include <cstdint>
 #include <cstdio>
 #ifndef _WIN32
-#include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
 #endif
 #include <SDL2/SDL.h>
 #include "engine/vm_ops.h"
+#include "app/leave.h"
 #include "app/log.h"
 #include "debug/coverage.h"
 #include "debug/probes.h"
@@ -75,7 +75,7 @@ void v2_vm_ch67_ub_guard(V2VM& vm, const char* site) {
     fprintf(stderr, "FATAL: off_30C98 ch6/7 at %s — orig RETNs onto a data word "
             "(jump into arbitrary code / stale-register DS write), "
             "non-representable in v2\n", site);
-    need_quit = true; SDL_Delay(50); _exit(1);
+    v2_leave_running(1);
 }
 
 // 0x05 = sub_142c1 (same as call-jump): save alt_pc, then jump

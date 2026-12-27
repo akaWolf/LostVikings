@@ -6,6 +6,7 @@
 
                 #include "vikings.exe.h"
 #include "sdl/render.h"
+#include "sdl/app/leave.h"
 #include "sdl/presenter.h"
 #include "sdl/v2_ail.h"
 #include "sdl/v2_callcount.h"
@@ -2898,7 +2899,7 @@ loc_1001e:
    // std::terminate (no join/detach). Causes "terminate called without an active
    // exception" on SDL_QUIT.
    { v2_game_thread_stop(); }
-   SDL_Delay(50); _exit(0);
+   SDL_Delay(50); v2_leave(0);
  }
  // MON pixel monitor — commented (debug, 167 lines/run)
 	// Signal FRAME_BEGIN BEFORE sub_12352 — so v2 compare sees pre-input DS
@@ -3183,7 +3184,7 @@ ret_1a2_135:
  if (need_quit) {
    printf("quitting main thread\n");
    { v2_game_thread_stop(); }
-   SDL_Delay(50); _exit(0);
+   SDL_Delay(50); v2_leave(0);
  }
  // ===================================================================
  // sub_10130: VGA vsync wait. Original (DOS):
@@ -4396,10 +4397,7 @@ loc_10e30:
 	// 4534
 cs=0x1a2;eip=0x000e30; 	T(MOV(ax, 0x4C00));	// 1889 mov     ax, 4C00h ;~ 01A2:0E30
 cs=0x1a2;eip=0x000e33; 	R(_INT(0x21));	// 1890 int     21h             ; DOS - 2+ - QUIT WITH EXIT CODE (EXIT) ;~ 01A2:0E33
-// Tell render threads to stop, give them a tick to finish their current Mesa
-// call, then _exit. Without the delay, _exit kills threads mid-libgallium
-// call → SEGV reported even though process exits.
-need_quit = true; SDL_Delay(50); _exit(0);
+v2_leave_running(0);
 seg000_e35_proc:
 	// 1898
 loc_10e35:
@@ -4433,10 +4431,7 @@ cs=0x1a2;eip=0x000e7a; 	J(CALL(sub_1686f,0));	// 1931 call    sub_1686F ;~ 01A2:
 cs=0x1a2;eip=0x000e7d; 	J(CALL(sub_1292f,0));	// 1932 call    sub_1292F ;~ 01A2:0E7D
 cs=0x1a2;eip=0x000e80; 	T(MOV(ax, 0x4C00));	// 1933 mov     ax, 4C00h ;~ 01A2:0E80
 cs=0x1a2;eip=0x000e83; 	R(_INT(0x21));	// 1934 int     21h             ; DOS - 2+ - QUIT WITH EXIT CODE (EXIT) ;~ 01A2:0E83
-// Tell render threads to stop, give them a tick to finish their current Mesa
-// call, then _exit. Without the delay, _exit kills threads mid-libgallium
-// call → SEGV reported even though process exits.
-need_quit = true; SDL_Delay(50); _exit(0);
+v2_leave_running(0);
 sub_10e85:
 	// 1940
 cs=0x1a2;eip=0x000e85; 	X(PUSH(ax));	// 1942 push    ax ;~ 01A2:0E85

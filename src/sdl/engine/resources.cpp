@@ -3,7 +3,6 @@
 #include <cstring>
 #include <cstdio>
 #ifndef _WIN32
-#include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
 #endif
 #include <cerrno>
 #include <dirent.h>    // the archive's case-insensitive lookup (v2_open_data_dat; mingw-w64 has it too)
@@ -11,6 +10,7 @@
 #include <strings.h>   // strcasecmp
 #include <SDL2/SDL.h>
 #include "engine/resources.h"
+#include "app/leave.h"
 #include "app/log.h"
 #include "app/parallax.h"
 #include "debug/probes.h"
@@ -208,7 +208,7 @@ uint32_t v2_chunk_10982(GameState& g, uint16_t ax, Out& out) {
                 fprintf(stderr, "FATAL: chunk %04X: compressed block of %u bytes exceeds v2's "
                         "FS window (0x%X) — repack it in smaller parts\n", ax, stream,
                         (unsigned)(V2_FS_SHADOW_SIZE - 0x1000));
-                _exit(1);
+                v2_leave(1);
             }
             const uint16_t fs = g.seg_fs();
             v2_far_loading(fs, 0x1000, stream, g);              // the FS segment is as long as this stream while it is decompressed

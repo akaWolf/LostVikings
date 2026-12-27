@@ -702,10 +702,8 @@ int v2_input_poll_event(SDL_Event* e) {
 // thread, tagged with the frame (the engine's game_frame, wait-loop gating)
 // AND the 12352 call number (seq column — intra-frame delivery coordinate;
 // see g_sub12352_seq note). No-op outside RECORD mode.
-void v2_input_record_drain(void) {
-    if (g_mode != MODE_RECORD || !g_record_file) return;
-    std::lock_guard<std::mutex> lk(g_pending_mutex);
-    if (g_pending_record.empty()) return;
+static void record_drain_locked(void) {
+    if (!g_record_file || g_pending_record.empty()) return;
     for (const auto& p : g_pending_record)
         fprintf(g_record_file, "%d %s %s %ld\n", g_engine.game_frame,
                 p.kind == 0 ? "KD" : p.kind == 1 ? "KU" : "KR",
@@ -714,9 +712,18 @@ void v2_input_record_drain(void) {
     g_pending_record.clear();
 }
 
+void v2_input_record_drain(void) {
+    if (g_mode != MODE_RECORD) return;
+    std::lock_guard<std::mutex> lk(g_pending_mutex);
+    record_drain_locked();
+}
+
+// Called where the process ends (app/leave.cpp), on whatever thread that is: the file is closed under the drain's lock —
+// the game thread may be about to write.
 void v2_input_recorder_shutdown(void) {
+    std::lock_guard<std::mutex> lk(g_pending_mutex);
     if (g_record_file) {
-        v2_input_record_drain();  // flush any key edges captured but not yet written
+        record_drain_locked();    // flush any key edges captured but not yet written
         // Persist the frame the recording session actually ended on, so the
         // replay can run for exactly the same number of frames (run to the last
         // frame reached during recording — not the last input event, not an

@@ -5,7 +5,7 @@
 // bootstrap; the test-mode entry (asm.cpp) never includes SDL.h before
 // main so it dodges this — V2_ONLY must opt out explicitly.
 #define SDL_MAIN_HANDLED
-#include "v2_midi.h"   // UX stage 11: V2_MIDI_DUMP is written before the _exit paths
+#include "app/leave.h"
 #include "v2_sc55.h"   // UX stage 11: the SC-55 module boots before the game thread starts
 #include "v2_mt32.h"   // UX stage 11: the MT-32 world (chunks, Munt) comes up before the game thread starts
 #include "v2_ui.h"     // v2_options
@@ -50,8 +50,6 @@
 // it already, so <windows.h> never defines min/max in a C++ unit here (a second definition only draws a warning).
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>  // SetConsoleOutputCP
-#else
-#include <unistd.h>   // _exit (glibc pulls it in through other headers, other libcs do not)
 #endif
 
 namespace {
@@ -158,16 +156,14 @@ int g_v2only_max_frames = 0;   // read by the frame-boundary stop (engine/loop.c
 
 
 #if defined(V2_ONLY) && !defined(HEADLESS)
-// The windowed game build's clean exit from the GAME thread: the golden dump, the MIDI
-// dump, the flushes, _exit. Reached at the --max-frames frame boundary (v2_phase_post_flip3
+// The windowed game build's clean exit from the GAME thread: the golden dump, then out
+// (app/leave.h). Reached at the --max-frames frame boundary (v2_phase_post_flip3
 // and v2_blocking_loop_tick — the same points as the headless builds' headless_check_exit,
 // so a replay's tail is the same every run) and from the v2_nopl_pump choke on need_quit.
 void v2_only_clean_exit(const char* why) {
     v2_log(Log::Main, "V2_ONLY: %s reached in the game thread (frame %d), exiting cleanly\n", why, g_engine.game_frame);
     headless_golden_dump();
-    v2_midi_shutdown();   // UX stage 11: V2_MIDI_DUMP (_exit skips atexit)
-    fflush(stdout); fflush(stderr);
-    _exit(0);
+    v2_leave(0);
 }
 #endif
 
@@ -342,9 +338,10 @@ int main(int argc, char* argv[]) {
     v2_log_out(Log::Main, "V2_ONLY: quitting\n");
     v2_game_thread_stop();
     v2_net_shutdown();          // UX stage 8 step 3: tell the peers, close the sockets
-    v2_midi_shutdown();   // UX stage 11: V2_MIDI_DUMP
     // Golden end-state channel at the max-frames/window-close exit — same
     // idempotent dump the quit sites call (V2_GOLDEN_DUMP / V2_SAVE_STATE).
     headless_golden_dump();
-    return 0;
+    // Not by a return: the threads' objects would be destroyed, and the one that loads the console sound's sets
+    // (v2_snes_sound.cpp) stays unjoined behind its last load — std::terminate, the exit code 134 on a Ctrl-C.
+    v2_leave(0);
 }

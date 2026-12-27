@@ -1,4 +1,5 @@
 #include <SDL2/SDL.h>
+#include "app/leave.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include <thread>
@@ -866,13 +867,11 @@ void updateDraw()
 
 				 case SDL_QUIT:
 				   v2_log(Log::Main, "SDL_QUIT received — _exit\n");
-				   fflush(stderr);
-				   _exit(0);
+				   v2_leave(0);
 				 case SDL_WINDOWEVENT:
 				   if (event.window.event == SDL_WINDOWEVENT_CLOSE) {
 					 v2_log(Log::Main, "SDL_WINDOWEVENT_CLOSE (windowID=%u) — _exit\n", event.window.windowID);
-					 fflush(stderr);
-					 _exit(0);
+					 v2_leave(0);
 				   }
 				   break;
 			      }

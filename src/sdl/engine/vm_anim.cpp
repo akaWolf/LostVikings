@@ -2,9 +2,9 @@
 #include <cstdint>
 #include <cstdio>
 #ifndef _WIN32
-#include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
 #endif
 #include <SDL2/SDL.h>
+#include "app/leave.h"
 #include "app/log.h"
 #include "debug/coverage.h"
 #include "debug/probes.h"
@@ -53,7 +53,7 @@ static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
     if (v2_gencode_enabled() && !v2_fntest_loop_allowed && !vm.g.eng.gen_tmpl_dirty) {
         fprintf(stderr, "FATAL: #96 anim bx 0x%04X outside the generated model "
                 "(obj=%d) — interpreter loop is retired\n", anim_bx, vm.obj);
-        need_quit = true; SDL_Delay(50); _exit(1);
+        v2_leave_running(1);
     }
 #endif
     // loc_13091: fetch a command, call its handler, again — until a handler ends the frame's run. sub_13084 counts
@@ -753,7 +753,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             }
             fprintf(stderr, "FATAL: unimplemented anim cmd 0x%02X (handler=0x%04X) obj=%d pc=%04X\n",
                 cmd, handler, vm.obj, vm.pc);
-            need_quit = true; SDL_Delay(50); _exit(1);
+            v2_leave_running(1);
         }
     } // end switch
     return true; // default: continue

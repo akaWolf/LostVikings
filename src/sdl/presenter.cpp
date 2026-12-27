@@ -1,4 +1,4 @@
-#include "v2_midi.h"   // UX stage 11: V2_MIDI_DUMP is written before the _exit paths
+#include "app/leave.h"
 #include "app/log.h"
 #include "third_party/xbrz/xbrz.h"   // UX stage 11 tail: FILTER < XBRZ >
 extern "C" { void hqxInit(void); void hq2x_32(const uint32_t*, uint32_t*, int, int); void hq3x_32(const uint32_t*, uint32_t*, int, int); void hq4x_32(const uint32_t*, uint32_t*, int, int); }   // third_party/hqx: FILTER < HQX >
@@ -1110,10 +1110,7 @@ void v2_presenter_iteration(void)
           case SDL_QUIT:
               need_quit = true;
               v2_net_shutdown();          // UX stage 8 step 3: tell the peers before the hard exit
-              fflush(stdout);
-              v2_midi_shutdown();   // UX stage 11: V2_MIDI_DUMP (_exit skips atexit)
-              _exit(0);
-              break;
+              v2_leave(0);
           case SDL_KEYDOWN:
           case SDL_KEYUP: {
               // F11 = toggle desktop-fullscreen (handled before keymap so it

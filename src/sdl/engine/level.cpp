@@ -5,7 +5,6 @@
 #include <cstdlib>
 #include <atomic>
 #ifndef _WIN32
-#include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
 #endif
 #include "engine/level.h"
 #include "app/log.h"

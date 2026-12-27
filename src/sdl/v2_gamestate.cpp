@@ -7,6 +7,7 @@
 // that no byte has two owners.
 
 #include "v2_gamestate.h"
+#include "app/leave.h"
 #include "v2_coop.h"        // UX stage 8 step 2: the co-op line of the golden dump
 #if __has_include(<sys/syscall.h>)
 #include <sys/syscall.h>   // SYS_gettid for the evac diff lines (glibc and musl have it; mingw has no <sys/syscall.h>; Emscripten has the header without SYS_gettid)
@@ -516,8 +517,7 @@ int v2_gs_evac_check(const uint8_t* ds) {
         if (strict) {
             fprintf(stderr, "FATAL: stage-4 evac desync — %d words changed "
                     "behind the view accessors\n", diffs);
-            fflush(stderr);
-            _exit(1);
+            v2_leave(1);
         }
         // report-only: resync so each bypass site logs once per change
         v2_gs_evac_refresh(ds);

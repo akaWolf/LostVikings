@@ -5,10 +5,10 @@
 #include <cstdlib>
 #include <mutex>
 #ifndef _WIN32
-#include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
 #endif
 #include <SDL2/SDL.h>
 #include "verify/vm_trace.h"
+#include "app/leave.h"
 #include "debug/probes.h"
 #include "debug/vars.h"
 #include "engine/engine.h"
@@ -520,11 +520,7 @@ void v2_vm_trace_compare() {
                     frame, i, orig_trace_len, v2_trace_len, why);
                 headless_dump_divergence("trace", frame, buf);
 #endif
-                // Tell render threads to stop, give them a tick to finish their
-                // current Mesa call, then _exit to bypass static destructors.
-                // Without this, render thread mid-libgallium SEGVs during shutdown.
-                need_quit = true; SDL_Delay(50);
-                _exit(1);
+                v2_leave_running(1);
             }
             total_err++;
             if (!obj_match) break;
@@ -586,8 +582,7 @@ void v2_vm_trace_compare() {
             orig_trace_len, v2_trace_len);
         headless_dump_divergence("trace-len", frame, buf);
 #endif
-        need_quit = true; SDL_Delay(50);
-        _exit(1);
+        v2_leave_running(1);
     }
     v2_trace_len = 0;
     orig_trace_len = 0;

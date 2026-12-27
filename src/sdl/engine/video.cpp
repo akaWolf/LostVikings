@@ -6,10 +6,10 @@
 #include <cstdlib>
 #include <vector>
 #ifndef _WIN32
-#include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
 #endif
 #include <SDL2/SDL.h>
 #include "engine/video.h"
+#include "app/leave.h"
 #include "app/locale.h"
 #include "app/lvx.h"
 #include "debug/probes.h"
@@ -1210,7 +1210,7 @@ void v2_late_sprites_1dd9c(GameState& g) {
                 // Unknown non-zero handler — not implemented, fatal
                 fprintf(stderr, "FATAL: unknown render handler 0x%04X for type %d slot %d flags=%04X\n",
                     handler, sprite_type, slot, g.obj_at((uint16_t)slot).spr_flags());
-                need_quit = true; SDL_Delay(50); _exit(1);
+                v2_leave_running(1);
             }
             // handler=0 (types 0,3,5,6,7): NOP — no render, no DS writes
         }
