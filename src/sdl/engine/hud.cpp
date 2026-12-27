@@ -105,35 +105,31 @@ static void v2_vga_selector_118ad(GameState& g, uint16_t di_in) {
                             g.byte((uint16_t)(0x637D + e.so + i)));
 }
 
-// sub_12e2d: find next alive viking starting at si (in/out). If the current
-// one is alive (or si>=6) — return unchanged; else blink ([34E]/[350]=5) and
-// probe up to two next slots (wrap 6→0, skipping the [3C2] start); all dead →
-// 0xFFFF. Compares against ds:0x3C2 (unmodified inside — equivalent to the
-// entry value).
-// The compares with 6 are signed (CMP si,6 / JGE at 2E2D, / JL at 2E4B and 2E63): a negative si —
-// 0xFFFF is the [3C2] of "nobody left" — is not ">= 6" and goes on to the word at [si+16ED], the
-// address wrapped to 16 bits (16EC for 0xFFFF). They stood here as unsigned compares, which
-// returned a negative si at once.
-static uint16_t v2_viking_death_scan_12e2d(GameState& g, uint16_t si) {
-    if ((int16_t)si >= 6) return si;                                                   // 2E2D CMP si,6 / JGE
-    if ((int16_t)g.obj_at(si).type() >= 0) return si;                      // 2E32 CMP [si+16ED],0 / JNS
-    g.scroll_delta_x(5);
-    g.scroll_delta_y(5);
-    uint16_t start = g.active_viking();
-    si += 2; if ((int16_t)si >= 6) si = 0;                                             // 2E45 ADD si,2; CMP si,6; JL
-    if (si != start && (int16_t)g.obj_at(si).type() >= 0) return si;
-    si += 2; if ((int16_t)si >= 6) si = 0;                                             // 2E5D ADD si,2; CMP si,6; JL
-    if (si != start && (int16_t)g.obj_at(si).type() >= 0) return si;
-    return 0xFFFF;
+// sub_12e2d: the viking to control, from the one at si on. Himself while he is alive — or no viking's slot, 6 and
+// above; behind a dead one the first living of the two slots after him, around the three, with the scroll's hurry
+// ([34E]/[350] = 5); 0xFFFF when nobody is left. The slot passed over is the one ds:3C2 holds, which the caller
+// stores the answer into only afterwards: a caller with another si gets the original's answer, no compare with si.
+// The compares with 6 are signed (JGE at 2E30, JL at 2E4B and 2E63): a negative si — 0xFFFF is the [3C2] of
+// "nobody left" — goes on to the word at [si+16ED], the address wrapped to 16 bits (16EC for 0xFFFF).
+static uint16_t v2_viking_pick_next_12e2d(GameState& g, uint16_t si) {
+    const auto alive = [&](uint16_t vk) { return (int16_t)g.obj_at(vk).type() >= 0; };   // cmp word ptr [si+16EDh], 0 / jns
+    if ((int16_t)si >= 6) return si;                                                     // 2E2D cmp si, 6 / 2E30 jge
+    if (alive(si)) return si;                                                            // 2E32, 2E37
+    g.scroll_delta_x(5);                                                                 // 2E39 mov word ptr ds:34Eh, 5
+    g.scroll_delta_y(5);                                                                 // 2E3F mov word ptr ds:350h, 5
+    for (int turn = 0; turn < 2; turn++) {                                               // 2E45..2E5B, 2E5D..2E73
+        si += 2;                                                                         // add si, 2
+        if ((int16_t)si >= 6) si = 0;                                                    // cmp si, 6 / jl / mov si, 0
+        if (si != g.active_viking() && alive(si)) return si;                             // cmp si, ds:3C2h / jz; cmp [si+16EDh], 0 / jns
+    }
+    return 0xFFFF;                                                                       // 2E75 mov si, 0FFFFh
 }
 
-// sub_12e16: viking death check — [3C2] = scan result; all dead → game over
-// flag ds:0x334 |= 2.
+// sub_12e16: viking death check — [3C2] = the viking to control; nobody left → the game is over.
 void v2_viking_death_next_12e16(GameState& g) {
-    uint16_t si = g.active_viking();
-    si = v2_viking_death_scan_12e2d(g, si);
-    g.active_viking(si);
-    if (si == 0xFFFF) g.frame_flags(g.frame_flags() | (2));
+    const uint16_t si = v2_viking_pick_next_12e2d(g, g.active_viking());                 // 2E16, 2E1A
+    g.active_viking(si);                                                                 // 2E1D
+    if (si == 0xFFFF) g.frame_flags(g.frame_flags() | FRAMEF_OVER);                      // 2E21..2E27 or word ptr ds:334h, 2
 }
 
 // sub_12e84: viking cycling by the input edges INPUT_PREV_VIKING, INPUT_NEXT_VIKING (ds:0x3B8);
@@ -532,58 +528,6 @@ void v2_hud_full_reinit_117ad(GameState& g) {
     v2_hud_items_full_1201d(g);
     v2_hud_reset_12034(g);
     (void)v2_hud_selectors_120d1(g);
-}
-
-// sub_11b0b portrait state sync — must run per-frame to mirror orig sub_11792 call
-// in sub_115d2 (orig eip 0x163B per frame). Without this, ds:0x423/0x425/0x427 stay at
-// init value while orig updates them to match ds:0x15AD/0x15AF/0x15B1.
-void v2_portrait_sync_11b0b_per_frame(GameState& g) {
-    // Same gating as orig sub_11792: only run if HUD active and not on level 0x2C.
-    if (!(g.level_flags_b() & LEVELF_HUD) || g.level() == 0x2C) return;
-    // Viking 1
-    if (g.shield(0) != g.shield_shown(0) ||
-        g.obj_at(0).health() != g.health_shown(0)) {
-        g.shield_shown(0, g.shield(0));
-        g.health_shown(0, g.obj_at(0).health());
-    }
-    // Viking 2
-    if (g.shield(1) != g.shield_shown(1) ||
-        g.obj_at(2).health() != g.health_shown(1)) {
-        g.shield_shown(1, g.shield(1));
-        g.health_shown(1, g.obj_at(2).health());
-    }
-    // Viking 3
-    if (g.shield(2) != g.shield_shown(2) ||
-        g.obj_at(4).health() != g.health_shown(2)) {
-        g.shield_shown(2, g.shield(2));
-        g.health_shown(2, g.obj_at(4).health());
-    }
-}
-
-// sub_12E2D (seg000 6065-6099): pick the viking to control. Returns the slot
-// unchanged when it is not a viking row (>=6) or still alive; a dead slot
-// sets the death-scroll deltas (5,5) and walks forward (0→2→4 with wrap) up
-// to two steps to the first living slot; 0xFFFF when nobody is left.
-// Orig compares against ds:3C2, which still holds the start slot until the
-// caller stores the result.
-// The compares with 6 are signed (JGE / JL), the slot addresses wrap at 16 bits, and the skipped
-// slot is the one ds:3C2 holds — the caller passes [3C2] as si, but the function reads the word
-// itself: a caller with another si gets the original's answer, not a compare with its own si.
-uint16_t v2_viking_pick_next_12e2d(GameState& g, uint16_t si) {
-    if ((int16_t)si >= 6) return si;                                 // 6065-6066 (JGE: signed)
-    if ((int16_t)g.obj_at(si).type() >= 0) return si; // 6067-6068
-    uint16_t start = g.active_viking();                              // ds:3C2 (6077, 6089)
-    g.scroll_delta_x(5);                                             // 6069
-    g.scroll_delta_y(5);                                             // 6070
-    si += 2; if ((int16_t)si >= 6) si = 0;                           // 6071-6074 (JL: signed)
-    if (si != start &&                                               // 6077-6078
-        (int16_t)g.obj_at(si).type() >= 0) // 6079-6080
-        return si;
-    si += 2; if ((int16_t)si >= 6) si = 0;                           // 6083-6086 (JL: signed)
-    if (si != start &&                                               // 6089-6090
-        (int16_t)g.obj_at(si).type() >= 0) // 6091-6092
-        return si;
-    return 0xFFFF;                                                   // 6095
 }
 
 // sub_12250: probe ONE inventory category di (0..3). Returns true with

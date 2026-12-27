@@ -31,7 +31,7 @@ void v2_fntest_call_hud(int which, uint8_t* test_shadow, uint16_t si_in,
     case 1: v2_hud_item_sync_12199(w); break;
     case 2: r = v2_hud_selectors_120d1(w); break;
     case 3: v2_viking_death_next_12e16(w); break;
-    case 4: r = v2_viking_death_scan_12e2d(w, si_in); break;
+    case 4: r = v2_viking_pick_next_12e2d(w, si_in); break;
     case 5: v2_viking_cycle_12e79(w); break;
     case 6: v2_viking_cycle_12e84(w); break;
     case 7: v2_hud_items_full_1201d(w); break;
@@ -43,7 +43,6 @@ void v2_fntest_call_hud(int which, uint8_t* test_shadow, uint16_t si_in,
     case 13: v2_text_print_1265b(w, si_in & 0xFF, (uint16_t)(si_in >> 8), 0x0F); break;
     case 14: v2_cmd_text_12709(w, si_in); break;
     case 15: v2_demo_input_12d72(w); break;
-    case 16: r = v2_viking_pick_next_12e2d(w, si_in); break;   // sub_12e2d's second form, the frame loop's
     }
     if (out_si) *out_si = r;
 }

@@ -10541,30 +10541,6 @@ int ft_selftest_b3c1(FtId id, uint32_t seed) {
             pdiffs++;
         }
         if (diffs + pdiffs) st.fail++; else st.pass++;
-        // sub_12e2d stands in the engine twice: the frame loop calls a form of its own
-        // (v2_viking_pick_next_12e2d). The same case through that one, judged against the same
-        // oracle run: a case of its own, its lines marked "pick".
-        if (id == FT_SUB_12E2D) {
-            st.cases++;
-            ft_scratch_load(g_synth_in);
-            uint16_t si2 = 0; long d2 = 0;
-            v2_fntest_call_hud(16, g_scratch, si_in, &si2);
-            if (regs[4] != si2) {
-                if (diff_budget-- > 0)
-                    fprintf(stderr, "FNSELFTEST-DIFF[%s %s pick]: SI orig=%04X v2=%04X (in=%04X)\n",
-                            g_name[id], tag, regs[4], si2, si_in);
-                d2++;
-            }
-            for (uint32_t a = 0; a < 0x10000; a++) {
-                if (g_scratch[a] == g_synth_orig[a]) continue;
-                if (v2_fntest_ds_skip(a)) continue;
-                if (diff_budget-- > 0)
-                    fprintf(stderr, "FNSELFTEST-DIFF[%s %s pick]: addr=%04X orig=%02X v2=%02X (in=%02X)\n",
-                            g_name[id], tag, a, g_synth_orig[a], g_scratch[a], g_synth_in[a]);
-                d2++;
-            }
-            if (d2) st.fail++; else st.pass++;
-        }
     };
 
     // shared field helpers

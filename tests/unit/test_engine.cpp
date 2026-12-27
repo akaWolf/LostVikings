@@ -8,10 +8,13 @@
 #include "unit.h"
 #include "engine/engine.h"
 #include "engine/host.h"
+#include "engine/loop.h"
 #include "engine/memory.h"
 #include "v2_ail.h"
+#include "v2_coop.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
+#include "v2_obj_view.h"
 #include "v2_render_funcs.h"
 
 namespace {
@@ -241,4 +244,43 @@ UNIT_TEST(engine_a_world_that_is_not_audible_ticks_by_its_engines_frames) {
     v2_ail_pump(w.g);
     CHECK(s.tick_acc == 0.0);
     CHECK_EQ(s.opl_count, 0u);                         // its chip heard nothing: no driver ran
+}
+
+UNIT_TEST(engine_a_dead_vikings_player_gets_a_free_one) {
+    // the frame behind its first flip (0074 call sub_12E16): the DOS game hands on the next living viking; with more
+    // players a viking somebody holds is not free, and whose viking died gets one that is
+    const auto world = [](World& w, uint16_t dead, uint16_t seconds) {
+        w.eng.frame_active = true;
+        w.g.level(3); w.g.obj_count(6);
+        for (uint16_t vk = 0; vk < 6; vk += 2) {
+            const bool lives = !(dead >> vk & 1);
+            w.g.obj_at(vk).type(lives ? vk >> 1 : 0xFFFF);
+            w.g.obj_at(vk).health(lives ? 3 : 0);
+        }
+        w.g.active_viking(0);
+        w.eng.coop.sync_level = 3;
+        w.eng.coop.p[0].active = 0;
+        w.eng.coop.p[1].active = seconds;
+    };
+    { World w; world(w, 1 << 0, 0xFFFF);                            // one player: Erik is dead, Baleog comes
+      v2_phase_post_flip1(w.g, 0);
+      CHECK_EQ(w.g.active_viking(), 2); }
+    v2_coop_set_players(2);
+    { World w; world(w, 0, 2);                                      // everybody lives: nothing changes hands
+      v2_phase_post_flip1(w.g, 0);
+      CHECK_EQ(w.g.active_viking(), 0);
+      CHECK_EQ(w.eng.coop.p[0].active, 0); CHECK_EQ(w.eng.coop.p[1].active, 2); }
+    { World w; world(w, 1 << 0, 2);                                 // Erik is dead, Baleog is the second player's: Olaf
+      v2_phase_post_flip1(w.g, 0);
+      CHECK_EQ(w.g.active_viking(), 4);
+      CHECK_EQ(w.eng.coop.p[0].active, 4); CHECK_EQ(w.eng.coop.p[1].active, 2); }
+    { World w; world(w, 1 << 0 | 1 << 4, 2);                        // nobody is free: the first player looks on
+      v2_phase_post_flip1(w.g, 0);
+      CHECK_EQ(w.g.active_viking(), 2);
+      CHECK_EQ(w.eng.coop.p[0].active, 0xFFFF); CHECK_EQ(w.eng.coop.p[1].active, 2); }
+    { World w; world(w, 1 << 2, 2);                                 // the second player's Baleog is dead: Olaf
+      v2_phase_post_flip1(w.g, 0);
+      CHECK_EQ(w.g.active_viking(), 0);
+      CHECK_EQ(w.eng.coop.p[0].active, 0); CHECK_EQ(w.eng.coop.p[1].active, 4); }
+    v2_coop_set_players(1);
 }

@@ -652,10 +652,6 @@ void v2_phase_pre_vm(GameState& g, uint16_t ds_val) {
     // Snapshot ds:0x32F BEFORE pre-VM modifies it (sub_10138 INC)
     g.eng.pre_vm_transition = g.transition();
     v2_game_loop_pre_vm(g, ds_val);
-    // sub_11b0b: portrait/sound state sync. orig calls this per-frame from sub_115d2
-    // (eip 0x163B). v2 missed this — caused ds:0x423 to stay at init value 6 while
-    // orig updated it to ds:0x15AD.
-    v2_portrait_sync_11b0b_per_frame(g);
     v2_hw_wp_drain(); // read HW watchpoint samples
 
     v2_watch_pre_vm_end();
@@ -743,64 +739,13 @@ void v2_phase_render1(GameState& g, uint16_t ds_val) {
 void v2_phase_post_flip1(GameState& g, uint16_t ds_val) {
     if (!g.eng.frame_active) return;
     v2_watch_phase_entry(V2_AT_POST_FLIP1);
-    // sub_12E16 (seg000 6049-6057): active-viking death check — advance
-    // [3C2] to the next living viking; none left → FRAME_FLAGS bit1.
-    {
-        uint16_t si = v2_viking_pick_next_12e2d(g, g.active_viking());
-        g.active_viking(si);                     // 6051
-        if (si == 0xFFFF) g.frame_flags(g.frame_flags() | FRAMEF_OVER);     // 6052-6054
-    }
-    // sub_15530: collision pass 2
-    v2_coll_sweep_15530(g);
-    // sub_10704: scroll clamp 1
-    {
-        auto scroll_lr = [&](int dir, uint16_t amount) {
-            if (g.scroll_lock_x() != 0) return;
-            int16_t ax;
-            if (dir < 0) {
-                ax = (int16_t)g.viewport_x() - (int16_t)amount;
-                if (ax < 0) ax = 0;
-            } else {
-                ax = g.viewport_x() + amount;
-                uint16_t limit = g.scroll_limit_x();
-                if ((uint16_t)ax >= limit) ax = limit;
-            }
-            uint16_t dx = (dir < 0) ? (g.viewport_x() - (uint16_t)ax) : ((uint16_t)ax - g.viewport_x());
-            g.viewport_x((uint16_t)ax);
-            g.scroll_col((uint16_t)ax >> 3);
-            g.scroll_delta_x(dx);
-        };
-        auto scroll_ud = [&](int dir, uint16_t amount) {
-            if (g.scroll_lock_y() != 0) return;
-            int16_t ax;
-            if (dir < 0) {
-                ax = (int16_t)g.viewport_y() - (int16_t)amount;
-                if (ax < 0) ax = 0;
-            } else {
-                ax = g.viewport_y() + amount;
-                uint16_t limit = g.scroll_limit_y();
-                if ((uint16_t)ax >= limit) ax = limit;
-            }
-            uint16_t dx = (dir < 0) ? (g.viewport_y() - (uint16_t)ax) : ((uint16_t)ax - g.viewport_y());
-            g.viewport_y((uint16_t)ax);
-            g.scroll_row((uint16_t)ax >> 3);
-            g.scroll_delta_y(dx);
-        };
-        uint16_t v;
-        v = g.scroll_amt_left();
-        if (v != 0) scroll_lr(-1, g.word((uint16_t)(v * 2 + DS_SCROLL_STEP1_TBL)));
-        else { v = g.scroll_amt_right(); if (v != 0) scroll_lr(1, g.word((uint16_t)(v * 2 + DS_SCROLL_STEP1_TBL))); }
-        v = g.scroll_amt_up();
-        if (v != 0) scroll_ud(-1, g.word((uint16_t)(v * 2 + DS_SCROLL_STEP1_TBL)));
-        else { v = g.scroll_amt_down(); if (v != 0) scroll_ud(1, g.word((uint16_t)(v * 2 + DS_SCROLL_STEP1_TBL))); }
-    }
-    // sub_12fcb: sub-sprite position update, delta type 1 — consolidated.
-    v2_subsprite_walk_12fcb(g);
-    // sub_12d2c: invincibility timer
-    v2_flash_timers_12d2c(g);   // extracted (unit 69) — was an inline copy
-
-    // sub_10130: VGA vsync wait (eip 0x0083) — last in POST_FLIP1 block
-    v2_vsync_wait_10130(g);
+    v2_viking_death_next_12e16(g);          // 0074 call sub_12E16
+    v2_coop_death(g);                       // UX stage 8: the other players' dead vikings, and the free one for player 1 (inert with one player)
+    v2_coll_sweep_15530(g);                 // 0077 call sub_15530
+    v2_scroll_step1_10704(g);               // 007A call sub_10704
+    v2_subsprite_walk_12fcb(g);             // 007D call sub_12FCB
+    v2_flash_timers_12d2c(g);               // 0080 call sub_12D2C
+    v2_vsync_wait_10130(g);                 // 0083 call sub_10130
 
     v2_watch_post_flip1_end();
 }

@@ -13,9 +13,6 @@ void v2_viking_blink_10813(GameState& g);
 void v2_flash_timers_12d2c(GameState& g);
 void v2_active_viking_init_11784(GameState& g);   // sub_11784: init active viking.
 void v2_hud_full_reinit_117ad(GameState& g);
-void v2_portrait_sync_11b0b_per_frame(GameState& g);
-// sub_12E2D (seg000 6065-6099): pick the viking to control.
-uint16_t v2_viking_pick_next_12e2d(GameState& g, uint16_t si);
 // sub_11CBB (seg000 3719-3989): pause-menu inventory interaction, one frame.
 bool v2_pause_items_11cbb(GameState& g);
 void v2_selector_blink_11c52(GameState& g);   // sub_11c52 mirror: pause selector blink animation.
