@@ -60,7 +60,7 @@ def mem_name(addr, lay):
 EXPR = {
     0x02: ('imm16', 'sfx {0}'),                       # v2_vm_op_02_sfx: seq&0xFF
     0x04: ('imm8', 'sfx_stop {0}'),                   # v2_vm_op_04_sfx_stop
-    0x18: ('vel', 'anim_tbl=partner; vel {0},{1}'),   # v2_vm_op_18_vel_tbl_partner
+    0x18: ('vel', 'moved_by=partner; vel {0},{1}'),   # v2_vm_op_18_vel_tbl_partner
     0x19: ('imm16', 'anim {0}'),                      # OBJ_ANIM_PC = imm, timer=1
     0x51: ('imm16', 'acc = {0}'),
     0x52: ('fld', 'acc = self.{0}'),
@@ -117,8 +117,8 @@ EXPR = {
     0x38: ('imm16', 'call when coll_156c0(class={0})'),
     0x3C: ('imm8', 'call when coll_down_1584e(f={0})'),
     # wave 3:
-    0x0E: ('none', 'bits[0x356+sub>>3] |= 1<<(sub&7)'),  # OBJ_ANIM_SUB mark
-    0x12: ('none', 'res_deduct(partner)'),               # sub_15505
+    0x0E: ('none', 'spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)'),
+    0x12: ('none', 'deal_damage(partner)'),               # sub_15505
     0x1F: ('imm8', 'when probe_down({0})'),              # 158d7 + 30C8E[0]
     0x20: ('imm8', 'when probe_l/r({0})'),               # flip-aware 158aa/158b9
     0x21: ('imm8', 'when probe_r/l({0})'),               # anti-flip 158b9/158aa
@@ -138,7 +138,7 @@ EXPR = {
     0x22: ('imm8', 'when probe_up({0})'),             # 158c8 + 30C8E[2]
     0x2E: ('imm16', 'shake_x({0})'),                  # src/gate split of the word
     0x30: ('imm8', 'when probe_front(f={0})'),        # 158e6, carry -> jump
-    0x3A: ('none', 'res_deduct(partner)'),            # same body as 12
+    0x3A: ('none', 'deal_damage(partner)'),            # same body as 12
     0x4F: ('none', 'when !platform'),                 # 163ac, no-carry -> jump
     0x55: ('none', 'acc = random()'),
     0x63: ('mem16', '[{0}] |= acc'),
@@ -166,7 +166,7 @@ EXPR = {
     0x9E: ('maskpfld', 'partner.{2} = partner.{2} & {1} | (acc? {0} : 0)'),
     # wave 6:
     0x09: ('none', 'vflip if !(self.flags&0x80)'),
-    0x17: ('vel', 'anim_tbl=0; vel {0},{1}'),
+    0x17: ('vel', 'moved_by=0; vel {0},{1}'),
     0x24: ('imm8', 'when probe_l/r_fix({0})'),        # like 20 but fixed carry
     0x28: None,                                       # channel+setter — custom
     0x3B: ('imm16', 'shake_y({0})'),
@@ -188,7 +188,7 @@ EXPR = {
     0xCA: ('none', 'spawn_rec[+C] = acc'),
     # waves 7-8:
     0x0A: ('none', 'vflip if self.flags&0x80'),
-    0x1B: ('vel', 'obj0.anim_tbl=self; obj0.vel {0},{1}'),
+    0x1B: ('vel', 'obj0.moved_by=self; obj0.vel {0},{1}'),
     0x25: ('imm8', 'when probe_r/l2({0})'),           # like 21 but 30C8E[2]
     0x31: ('imm8', 'when probe_front2({0})'),         # 158e6 + 30C8E[2]
     0x3E: ('none', 'pal_shade_off'),
@@ -218,7 +218,7 @@ EXPR = {
     0xCE: ('none', 'when !in_viewport(self)'),
     0xD2: ('none', 'pw_chars = password[level]'),
     # final wave — corpus renders 100%:
-    0x11: ('none', 'res_deduct(partner)'),            # same body as 12/3A
+    0x11: ('none', 'take_damage(partner)'),           # sub_15505 with the roles of 12/3A changed
     0x39: ('none', '(discard 3 bytes)'),              # reads b+w, no effect
     0x47: ('none', 'nop47'),                          # nullsub_4
     0x7B: ('none', 'when acc != random()'),

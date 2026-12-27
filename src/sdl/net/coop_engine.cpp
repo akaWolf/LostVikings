@@ -106,7 +106,7 @@ uint16_t v2_coop_view(uint16_t off, uint16_t real, const V2StateView& s) {
     } else if (k < 0 && obj >= 6 && off != DS_ACTIVE_VIKING) {
         uint16_t o = 0;
         for (int j = 1; j < g_v2_coop_players; j++) o |= (off == DS_INPUT_KEYS) ? coop.p[j].keys : coop.p[j].edges;
-        v = (uint16_t)(real | (o & 0xCFC0));
+        v = (uint16_t)(real | (o & (INPUT_BUTTONS | INPUT_ARROWS)));
     }
     // V2_COOP_TRACE=1: the first reads served per player and word
     static const bool s_trace = dbg::is_set("V2_COOP_TRACE");
@@ -125,7 +125,7 @@ uint16_t v2_coop_view(uint16_t off, uint16_t real, const V2StateView& s) {
 
 namespace {
 bool v2_coop_alive(const GameState& g, uint16_t vk) {
-    return vk < 6 && (int16_t)g.obj_at(vk).anim_idx() >= 0;
+    return vk < 6 && (int16_t)g.obj_at(vk).type() >= 0;
 }
 // no other player holds viking vk (`me` = the asking player)
 bool v2_coop_free(const V2Coop& coop, uint16_t vk, int me) {
@@ -346,8 +346,8 @@ void v2_coop_read_inputs(GameState& g) {
         }
     }
 }
-// sub_12e84 per player: 0x20 = previous viking, 0x10 (or the TAB bit 0x2000 for
-// players 2..3) = next; a viking with no portrait word or held by another
+// sub_12e84 per player: INPUT_PREV_VIKING, INPUT_NEXT_VIKING (or INPUT_INVENTORY for
+// players 2..3); a dead viking or one held by another
 // player is skipped; the search gives up when it comes back to the start.
 // Player 1 keeps the DOS side effects (the sprite flag, the redraw mode, the
 // scroll deltas); the other players only move their ownership.
@@ -355,7 +355,7 @@ void v2_coop_cycle(GameState& g) {
     if (g.active_vk_sel_b() == 0) return;     // sub_12e79's gate
     for (int k = 0; k < g_v2_coop_players; k++) {
         uint16_t edges = (k == 0) ? g.word(DS_INPUT_EDGES) : g.eng.coop.p[k].edges;
-        bool prev = (edges & 0x20) != 0, next = (edges & 0x10) != 0 || (k > 0 && (edges & 0x2000) != 0);
+        bool prev = (edges & INPUT_PREV_VIKING) != 0, next = (edges & INPUT_NEXT_VIKING) != 0 || (k > 0 && (edges & INPUT_INVENTORY) != 0);
         if (!prev && !next) continue;
         uint16_t cur = (k == 0) ? g.word(DS_ACTIVE_VIKING) : g.eng.coop.p[k].active;
         if (k == 0 && !v2_coop_free(g.eng.coop, cur, 0)) continue;   // player 1 is a spectator: nothing to cycle from
@@ -364,7 +364,7 @@ void v2_coop_cycle(GameState& g) {
         for (int step = 0; step < 3; step++) {
             if (prev) { si -= 2; if (si < 0) si = 4; } else { si += 2; if (si >= 6) si = 0; }
             if ((uint16_t)si == cur) break;
-            if (g.word((uint16_t)((uint16_t)si + VIK_PORTRAIT)) != 0 && v2_coop_free(g.eng.coop, (uint16_t)si, k)) { found = si; break; }
+            if (g.obj_at((uint16_t)si).health() != 0 && v2_coop_free(g.eng.coop, (uint16_t)si, k)) { found = si; break; }
         }
         if (found < 0) continue;
         if (k == 0) {
@@ -385,8 +385,8 @@ void v2_coop_cycle(GameState& g) {
 // word (free in the original: its keyboard table and joystick reader set none of
 // them, no script tests them — v2_input_bits_mask keeps them out while the option
 // is off) are read as edges right after the cycle (sub_12e84 / v2_coop_cycle),
-// with the cycle's own rules and effects: sub_12e79's gate byte_2AA9A, a viking
-// without a portrait word is not there to take, in co-op a viking another player
+// with the cycle's own rules and effects: sub_12e79's gate byte_2AA9A, a dead
+// viking (OBJ_HEALTH 0) is not there to take, in co-op a viking another player
 // holds is not free, a spectator (player 1 whose viking another player holds)
 // takes nothing; player 1 gets the DOS side effects of a switch (the new viking's
 // sprite flag 0x2000 cleared, its redraw mode 2, the scroll deltas 5 — sub_12e84
@@ -403,7 +403,7 @@ void v2_viking_select(GameState& g) {
         const uint16_t cur = (k == 0) ? g.word(DS_ACTIVE_VIKING) : g.eng.coop.p[k].active;
         if (target == cur) continue;
         if (k == 0 && g_v2_coop_players > 1 && !v2_coop_free(g.eng.coop, cur, 0)) continue;   // a spectator
-        if (g.word((uint16_t)(target + VIK_PORTRAIT)) == 0) continue;          // not in this level / dead
+        if (g.obj_at(target).health() == 0) continue;          // not in this level / dead
         if (!v2_coop_free(g.eng.coop, target, k)) continue;                                     // held by another player
         if (k == 0) {
             const uint16_t di_v = g.obj_at(target).sub_slot();
@@ -503,7 +503,7 @@ void v2_coop_blink(GameState& g) {
         V2CoopPlayer& p = g.eng.coop.p[k];
         if (p.active >= 6) { p.blink_prev = 0xFFFF; p.blink_cnt = 0; continue; }
         if (p.active != p.blink_prev) {
-            if (p.blink_prev < 6 && (int16_t)g.obj_at(p.blink_prev).anim_idx() >= 0) {
+            if (p.blink_prev < 6 && (int16_t)g.obj_at(p.blink_prev).type() >= 0) {
                 ObjMem ps{g, g.obj_at(p.blink_prev).sub_slot()};
                 ps.spr_flags(ps.spr_flags() & (uint16_t)~SPRF_BLINK);
                 ps.spr_dirty(2);

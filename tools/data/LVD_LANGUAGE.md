@@ -29,7 +29,7 @@ state baleog_anim:                 ; @3850
     goto S_5C87
 state baleog_spawn:
     self.state_187d = 0x63
-    self.type_id = 0x2F
+    self.tile_class = 0x2F
     anim baleog_a7
     self.flags |= 0x2000
     anim_step
@@ -89,7 +89,7 @@ once and that statement is not a jump target, the two are written as one:
 
 ```
 self.timer = 0x40            ;  acc = 0x40  +  self.timer = acc
-if 0 != self.state_18a5 call S_197F   ;  acc = 0  +  if acc != self.state_18a5 call …
+if 0 != self.event call S_197F   ;  acc = 0  +  if acc != self.event call …
 [0208] += partner.world_x    ;  acc = partner.world_x  +  [0208] += acc
 ```
 
@@ -136,22 +136,22 @@ the compiler writes back byte for byte — the low form is always accepted too.
     if !(self.flags#08 & 0x40#0C) goto L     ;  acc = bit(1 & 0x1#00); if acc != bit(...) goto L
     if bit(self.flags#08 & 0x40#0C) == 0 goto L   ;  acc = bit(0 & 0x1#00); if acc == bit(...) goto L   (!= 0: the != branch)
     if same_facing(partner) goto L           ;  acc = bit(self.flags#08 & 0x40#0C); if acc == bit(partner.flags#08 & 0x40#0C) goto L
-    if self.spawn_pool & [switches] == self.spawn_pool goto L   ;  [tmp_a] = self.spawn_pool; [tmp_a] &= [switches]; if self.spawn_pool == [tmp_a] goto L
+    if self.spawn_arg & [switches] == self.spawn_arg goto L   ;  [tmp_a] = self.spawn_arg; [tmp_a] &= [switches]; if self.spawn_arg == [tmp_a] goto L
     hurt partner event=7 amount=2 facing     ;  partner.event = 7; partner.event_arg = 2; partner.event_arg = setbit(partner.event_arg, 0x8000#1E, bit(self.flags#08 & 0x40#0C))
-    anim_by_viking erik=A, baleog=B, olaf=C goto L   ;  select self.anim_idx: 0 -> b, 2 -> c; anim A; goto L;  b: anim B; goto L;  c: anim C; goto L
+    anim_by_viking erik=A, baleog=B, olaf=C goto L   ;  select self.type: 0 -> b, 2 -> c; anim A; goto L;  b: anim B; goto L;  c: anim C; goto L
 ```
 
 The four bit-test spellings keep the four opcode pairs apart (the constant bit
 0 or 1, `==` or `!=`); `call` replaces `goto` for the call families. The mask
 gate reads "every bit of A is set in B" (`!=`: not every bit) — the switch
-words `[switches]` / `[switches_b]` / `[hints_done]` against an object's pool.
+words `[switches]` / `[switches_b]` / `[hints_done]` against an object's
+`spawn_arg`.
 `hurt`: the event kind, the amount, and the direction bit of the amount taken
 from the hurter's facing. `anim_by_viking` also stands for the two side states
 (`b`, `c`) the compiler writes right after the block; `fallthrough` at the end
 means the olaf state has no `goto` and falls into the next block. A state whose
 last statement is a jump to itself is written `loop NAME:` with the jump
-implied. Field names come from the dictionary too (`fields`: `event` /
-`event_arg` for the engine's `state_18a5` / `state_18cd`).
+implied.
 
 Tier 2 (state-level idioms, exact and two-way like the lines above; found by
 a statement-shape census of the six scripts):
@@ -176,7 +176,7 @@ its animation (or yields) every frame until the branch fires; the implied
 `goto X` at the end is the loop's own.
 
 Channel forms (opcodes whose operands are typed channels): `spawn(t=10, x=…,
-y=…, pool=…, fl=…)`, `tile[x,y] = v`, `a, b = delta(nearest_vik)`,
+y=…, arg=…, fl=…)`, `tile[x,y] = v`, `a, b = delta(nearest_vik)`,
 `a, b = quad(x, y)`, `l = tile_type(x, y)`, `text(id=…, edge=…, x=…, y=…)`,
 `vel_to(x=…, y=…)`, `aim(x=…, y=…, thr=N)`, `if probe_at(NN, x=…, y=…) goto L`.
 A channel value is a literal, `self.f`, `[g]`, `partner.f`, `random()`, or the
@@ -189,8 +189,8 @@ byte kept for the SNES build), `sfx_stop NAME` stops it (op 04). NAME comes
 from the `sfx` dictionary (`speech_blip`, `arrow_break`, `slide_loop`, …) or
 is the sequence number.
 
-Anything without a nicer form keeps its engine name (`res_deduct(partner)`,
-`cmdq_push(6, N)`, `pal_shade(r,g,b)`, `mark_anim_sub`, …) or the raw
+Anything without a nicer form keeps its engine name (`deal_damage(partner)`,
+`cmdq_push(6, N)`, `pal_shade(r,g,b)`, `spawn_off`, …) or the raw
 `opXX <hex>`.
 
 ## Functions
@@ -318,8 +318,19 @@ three bytes per line, a remainder as `blob`.
 ## Operand tokens
 
 * Fields: the `OBJ_*` names of `src/sdl/v2_ds_layout.h`, lower-case (`world_x`,
-  `timer`, `state_187d`). The byte in the instruction is a field INDEX; when a
-  name is reached by several indices the token carries it: `flags#08`.
+  `health`, `type`, `state_187d`; what each one is stands there). The byte in the
+  instruction is a field INDEX; when a name is reached by several indices the
+  token carries it: `flags#08`.
+* The words the language had before are still read — a text written with
+  `self.anim_idx` (now `type`), `res_handle` (`health`), `res_cost` (`damage`),
+  `spawn_pool` (`spawn_arg`), `type_id` (`tile_class`), `state_idx` (`kind`),
+  `anim_sub` (`spawn_idx`), `anim_table` / `anim_tbl=` (`moved_by`), `state_18a5` /
+  `state_18cd` (`event` / `event_arg`), `mark_anim_sub` (`spawn_off`),
+  `[portrait_snd]` / `[hud_scratch_42b]` / `[hud_scratch_42d]` (`[shield]`, `[shield_baleog]`,
+  `[shield_olaf]`; the whole list: `OLD_FIELDS`, `OLD_GLOBALS` in lvsd.py),
+  `res_deduct(partner)` (`take_damage(partner)`; its `#12`: `deal_damage(partner)`)
+  or `spawn(…, pool=…)` (`arg=`) compiles as it stands; the decompiler prints the
+  new ones.
 * Globals: `[name]` with the layout names (`[level]`), the dictionary names
   of `mem` in lvs_names.json (`[switches]`, `[tmp_a]`, `[crane_ctl_0]` — they
   override the layout name of that word) or `[HHHH]`. A name must map to one
@@ -337,8 +348,8 @@ three bytes per line, a remainder as `blob`.
 `mem` (`"023C": "crane_ctl_0"` — DS words, global to the six scripts), `sfx`
 (`"1C": "arrow_break"` — the sound sequences: `sfx arrow_break vol 0x7F` /
 `sfx_stop slide_loop` in object code and `sfx zap vol 0x7F` in anim streams;
-a number is always accepted instead of the name), `fields` (`"state_18a5":
-"event"` — object fields over the OBJ_* names).
+a number is always accepted instead of the name), `fields` (object fields over
+the OBJ_* names; empty: the engine's own names say what the fields are).
 Anim names come from the states that set the stream (`scorpion_a_attack` from
 `scorpion_attack`), `_cont` for a continuation reached only from another
 stream, `_sub` for a called sub-stream, `<class>_a_default` for a stream no

@@ -388,7 +388,7 @@ void enter_trace_sub12352() {
     if (v2_fntest_running) return;
     int armed = g_enter_trace_arm.load(std::memory_order_relaxed);
     bool any_enter_bit = ((word_30bbe | word_28896 | word_28898 | word_2889a | input_keys
-                           | sdl_input_press_edges.load(std::memory_order_relaxed)) & 0x8000) != 0;
+                           | sdl_input_press_edges.load(std::memory_order_relaxed)) & INPUT_ACTION) != 0;
     if (armed <= 0 && !any_enter_bit) return;
     int seq = g_enter_seq.load(std::memory_order_relaxed);
     uint32_t ms = enter_trace_ms_now();
@@ -675,44 +675,44 @@ void updateDraw()
 				   }
 				   switch( event.key.keysym.sym ){
 					 case SDLK_LEFT:
-					   key_val = 0x200;
+					   key_val = INPUT_LEFT;
 					   break;
 					 case SDLK_RIGHT:
-					   key_val = 0x100;
+					   key_val = INPUT_RIGHT;
 					   break;
 					 case SDLK_UP:
-					   key_val = 0x800;
+					   key_val = INPUT_UP;
 					   break;
 					 case SDLK_DOWN:
-					   key_val = 0x400;
+					   key_val = INPUT_DOWN;
 					   break;
 					 case SDLK_SPACE:
 					 case SDLK_RETURN:
-					   key_val = 0x8000;
+					   key_val = INPUT_ACTION;
 					   break;
 				     case SDLK_LCTRL:
 					 case SDLK_RCTRL:
-					   key_val = 0x20;
+					   key_val = INPUT_PREV_VIKING;
 					   spec_off = 0x9189;  // sc 0x1D byte_31669
 					   break;
 					 case SDLK_TAB:
-					   key_val = 0x2000;
+					   key_val = INPUT_INVENTORY;
 					   break;
 					 case SDLK_e:
-					   key_val = 0x40;
+					   key_val = INPUT_ITEM;
 					   break;
 					 case SDLK_s:
-					   key_val = 0x80;
+					   key_val = INPUT_USE;
 					   spec_off = 0x918B;  // sc 0x1F byte_3166b — mute SFX
 					   break;
 					 case SDLK_d:
-					   key_val = 0x4000;
+					   key_val = INPUT_ACTION_2;
 					   break;
 					 case SDLK_f:
-					   key_val = 0x8000;
+					   key_val = INPUT_ACTION;
 					   break;
 					 case SDLK_ESCAPE:
-					   key_val = 0x1000;
+					   key_val = INPUT_ESC;
 					   break;
 					 case SDLK_m:
 					   spec_off = 0x919E;  // sc 0x32 byte_3167e — mute music
@@ -797,7 +797,7 @@ void updateDraw()
 #else
 					 cur_288ac = v2_shadow_word_288ac();
 #endif
-					 bool intro_mode = (cur_288ac == 0x8000);
+					 bool intro_mode = (cur_288ac == GAME_MODE_DEMO);
 					 if (intro_mode) {
 						 if (!spec_off && !event.key.repeat) {
 							 // Non-special key in intro → orig writes word_30bbe = 0xFFFF.

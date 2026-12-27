@@ -128,7 +128,7 @@ void v2_viewport_init_113d8(GameState& g) {
 // Also copies GS row data to DS at ds:0x2E65 offset.
 void v2_scroll_init_173c7(GameState& g) {
     V2FarMemory& mem = g.eng.mem;
-    if (g.level_flags_b() & 0x42) {                                 // 73C7 test byte ds:25CFh, 42h / jnz
+    if (g.level_flags_b() & LEVELF_NO_MAP) {                                 // 73C7 test byte ds:25CFh, 42h / jnz
         // loc_1744F: chunk/intro level — es = fs = ds:2E69h, di = 0, cx = 3020h, rep stosd of 0: C080h bytes, as many
         // as the block has
         mem.reg_fs = g.seg_fs();

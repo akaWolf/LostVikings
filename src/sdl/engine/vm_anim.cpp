@@ -655,7 +655,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 // reported for the content checks (the original has a few such dormant
                 // lookups of its own; content_check.py lists them, v2_content_miss_report)
                 v2_content_miss_report("V2-ANIM-RES-MISS", vm.g,
-                                       vm.obj_at((uint16_t)vm.global_r(DS_CUR_OBJ)).anim_idx(), res_id, 0xFFFF);
+                                       vm.obj_at((uint16_t)vm.global_r(DS_CUR_OBJ)).type(), res_id, 0xFFFF);
                 di_r = 0; // not found → use entry 0
             }
             // Get resource info
@@ -787,13 +787,13 @@ void v2_vm_anim_tail_135cf(V2VM& vm) {
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     ObjRef self{vm, di};
     // Check if update needed
-    if (self.anim_table() != 0xFFFF) return;
+    if (self.moved_by() != 0xFFFF) return;
 
     // Add scroll delta if flags set
-    if (self.flags() & 0x8000) {
+    if (self.flags() & OBJF_SCROLL_Y) {
         self.anim_dy(self.anim_dy() + vm.ds_read(DS_ANIM_SCROLL_DY));
     }
-    if (self.flags() & 0x4000) {
+    if (self.flags() & OBJF_SCROLL_X) {
         self.anim_dx(self.anim_dx() + vm.ds_read(DS_ANIM_SCROLL_DX));
     }
 

@@ -581,7 +581,7 @@ void v2_glyph_flush_1e0c7(GameState& g) {
     if (g.glyph_dirty_b() == 0) return;                                      // JZ locret_1E16C
 
     // line 3041: TEST byte ptr ds:25CFh, 0E0h                      ; HUD mode bits
-    if (g.level_flags_b() & 0xE0) {                                         // JZ loc_1E0E4
+    if (g.level_flags_b() & LEVELF_TEXT_STAYS) {                                         // JZ loc_1E0E4
         // line 3043: CMP word ptr ds:98DCh, 3                      ; throttle check
         if ((int16_t)g.ui_throttle() > 3) return;          // JG locret_1E16C
         // line 3045: INC word ptr ds:98DCh                         ; throttle increment
@@ -654,7 +654,7 @@ void v2_glyph_flush_1e0c7(GameState& g) {
             // line 3085-3088: dirty flag condition
             bool set_dirty = true;
             if (g.text_fullscreen() == 0) {                          // TEST word ds:9569h
-                if (g.level_flags_b() & 0xE0) {                      // TEST byte ds:25CFh, 0E0h
+                if (g.level_flags_b() & LEVELF_TEXT_STAYS) {                      // TEST byte ds:25CFh, 0E0h
                     set_dirty = false;                               // JNZ loc_1E147 (skip OR)
                 }
             }

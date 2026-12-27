@@ -309,7 +309,7 @@ void v2_cmd_loop_1086f(GameState& g) {
         // Each block annotated with orig eip (01A2:XXXX).
         g.text_fullscreen(1);                      // 01A2:2759 mov word_31A49, 1
         g.ui_throttle(0);                          // 01A2:275F mov word_31DBC, 0
-        if (g.level_flags_b() & 0xE0) {                                // 01A2:2765 test byte_2AAAF, 0E0h
+        if (g.level_flags_b() & LEVELF_TEXT_STAYS) {                                // 01A2:2765 test byte_2AAAF, 0E0h
             v2_page_flip_16775(g); v2_swap_render_buf(g);             // 01A2:276C sub_16775
             v2_vsync_wait_10130(g);                // 01A2:276F sub_10130
             v2_draw_ui(v2_current_ds_val);                     // m2c port: v2_draw_ui (was inline before sub_1E0C7)
@@ -353,7 +353,7 @@ void v2_cmd_loop_1086f(GameState& g) {
         g.fill(DS_GLYPH_BUF, 0x1B8 * 2, 0);                    // 01A2:27CC..27D4 rep stosw (ax=0, cx=1B8)
         bx_read += 2;                                          // 01A2:27D7 add bx, 2
     } else if (cmd_type == 4) {
-        g.frame_flags(g.frame_flags() | (4));
+        g.frame_flags(g.frame_flags() | FRAMEF_WAIT);
         bx_read += 2;
     } else {
         bx_read += 2;

@@ -200,7 +200,7 @@ runs) holds the table to the sources: every read has its row, every row is
 read, and a row's builds are the builds that compile the read.
 
 A handler of the script VM carries its opcode's number and the opcode's word:
-`v2_vm_op_3A_res_deduct`, `v2_vm_op_72_je_imm`. The words are one table,
+`v2_vm_op_3A_deal_damage`, `v2_vm_op_72_je_imm`. The words are one table,
 `OP_IDENT` in `tools/data/lvsd.py`, beside the statements the decompiler
 prints for the opcodes; `make opcode-names-check`
 (`tests/opcode_names_check.py`, a text scan the CI runs) holds the engine's

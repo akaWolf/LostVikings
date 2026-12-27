@@ -27,7 +27,7 @@ void v2_fntest_call_hud(int which, uint8_t* test_shadow, uint16_t si_in,
     GameState w{test_shadow};
     uint16_t r = si_in;
     switch (which) {
-    case 0: v2_hud_health_120ff(w); break;
+    case 0: v2_hud_status_120ff(w); break;
     case 1: v2_hud_item_sync_12199(w); break;
     case 2: r = v2_hud_selectors_120d1(w); break;
     case 3: v2_viking_death_next_12e16(w); break;

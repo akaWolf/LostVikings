@@ -342,7 +342,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     // Exact replica of sub_1424c init logic:
     // 1. Check timer flag (0x1000) + timer countdown
     uint16_t flags = g.obj_at(obj_idx).flags();
-    if (flags & 0x1000) {
+    if (flags & OBJF_TIMER) {
         uint16_t timer = g.obj_at(obj_idx).timer();
         if (timer != 0) {
             // Original: DEC [si+0x1715] then FALL THROUGH to loc_14266 (continue VM processing).
@@ -371,14 +371,14 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
 
     // loc_14274: test [si+0x1585], 0x200; JNZ → animation update
     // loc_1427C: cmp ds:0x32F, 0; JZ → skip to loc_142a2
-    bool anim_update = (flags & 0x200) || g.transition() != 0;
+    bool anim_update = (flags & OBJF_OUTSIDE) || g.transition() != 0;
     if (anim_update) {
-        uint16_t anim_idx = g.obj_at(obj_idx).anim_idx();
-        if (anim_idx & 0x8000) return;
-        uint16_t bx_anim = anim_idx * 0x15;
+        uint16_t type = g.obj_at(obj_idx).type();
+        if (type & 0x8000) return;
+        uint16_t record = type * 0x15;
         uint16_t anim_seg = g.seg_anim();
         es_seg = anim_seg;
-        uint16_t new_pc = V2Seg(g, anim_seg).word((uint16_t)(bx_anim + 3));   // 4296 mov es, ds:2E67h / 429A mov ax, es:[bx+3]
+        uint16_t new_pc = V2Seg(g, anim_seg).word((uint16_t)(record + 3));   // 4296 mov es, ds:2E67h / 429A mov ax, es:[bx+3]
         g.obj_at((uint16_t)(obj_idx)).pc(new_pc);
     }
 

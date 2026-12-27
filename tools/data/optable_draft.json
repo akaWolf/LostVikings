@@ -156,7 +156,7 @@
   "body_found": true
  },
  "0D": {
-  "handler": "v2_vm_op_0D_unmark_anim_sub",
+  "handler": "v2_vm_op_0D_spawn_on",
   "comment": "clear bit \u2014 full logic",
   "pc_adds": [],
   "pc_sets": 0,
@@ -168,7 +168,7 @@
   "body_found": true
  },
  "0E": {
-  "handler": "v2_vm_op_0E_mark_anim_sub",
+  "handler": "v2_vm_op_0E_spawn_off",
   "comment": "set bit \u2014 full logic",
   "pc_adds": [],
   "pc_sets": 0,
@@ -204,7 +204,7 @@
   "body_found": true
  },
  "11": {
-  "handler": "v2_vm_op_11_res_deduct",
+  "handler": "v2_vm_op_11_take_damage",
   "comment": "sub_14334: sub_15505(self, linked), 0 bytes",
   "pc_adds": [],
   "pc_sets": 0,
@@ -216,8 +216,8 @@
   "body_found": true
  },
  "12": {
-  "handler": "v2_vm_op_12_res_deduct",
-  "comment": "release animation",
+  "handler": "v2_vm_op_12_deal_damage",
+  "comment": "sub_14340: sub_15505(linked, self), 0 bytes",
   "pc_adds": [],
   "pc_sets": 0,
   "exits": false,
@@ -331,7 +331,7 @@
  },
  "1B": {
   "handler": "v2_vm_op_1B_vel_obj0",
-  "comment": "sub_143fe: obj0 collision + 2 vel bytes, 2 bytes",
+  "comment": "sub_143fe: obj0.moved_by + 2 vel bytes, 2 bytes",
   "pc_adds": [],
   "pc_sets": 0,
   "exits": false,
@@ -756,7 +756,7 @@
   "body_found": true
  },
  "3A": {
-  "handler": "v2_vm_op_3A_res_deduct",
+  "handler": "v2_vm_op_3A_deal_damage",
   "comment": "sub_14340: sub_15505(linked, self), 0 bytes",
   "pc_adds": [],
   "pc_sets": 0,

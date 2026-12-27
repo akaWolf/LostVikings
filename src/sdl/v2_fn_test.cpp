@@ -2088,7 +2088,7 @@ bool ft_synth_case_search(FtId id, uint16_t filter, uint16_t obj,
     ft_wr16(g_synth_in, 0x38, 0xBBBB); ft_wr16(g_synth_in, 0x3A, 0xBBBB);
     ft_wr16(g_synth_in, 0x3B2, 0xBBBB); ft_wr16(g_synth_in, 0x3B4, 0xBBBB);
     FtRng bg(bg_seed);
-    static const uint16_t SF[] = { OBJ_BBOX_X0, OBJ_BBOX_X1, 0x14E5, OBJ_BBOX_Y1, OBJ_FLAGS, OBJ_TYPE_ID, OBJ_VEL_Y };
+    static const uint16_t SF[] = { OBJ_BBOX_X0, OBJ_BBOX_X1, 0x14E5, OBJ_BBOX_Y1, OBJ_FLAGS, OBJ_TILE_CLASS, OBJ_VEL_Y };
     for (uint16_t f : SF)
         ft_wr16(g_synth_in, (uint16_t)(obj + f), bg.w());
     for (int i = 0; i < nw; i++) ft_wr16(g_synth_in, w[i].addr, w[i].val);
@@ -2157,7 +2157,7 @@ bool ft_synth_case_search(FtId id, uint16_t filter, uint16_t obj,
                 ld16u(g_synth_in + obj + OBJ_BBOX_X0), ld16u(g_synth_in + obj + OBJ_BBOX_X1),
                 ld16u(g_synth_in + obj + 0x14E5), ld16u(g_synth_in + obj + OBJ_BBOX_Y1),
                 ld16u(g_synth_in + obj + OBJ_VEL_Y), ld16u(g_synth_in + obj + OBJ_WORLD_X),
-                ld16u(g_synth_in + 2 + OBJ_CODE_SEG), ld16u(g_synth_in + 2 + OBJ_TYPE_ID),
+                ld16u(g_synth_in + 2 + OBJ_CODE_SEG), ld16u(g_synth_in + 2 + OBJ_TILE_CLASS),
                 ld16u(g_synth_in + 2 + OBJ_BBOX_X0), ld16u(g_synth_in + 2 + OBJ_BBOX_X1),
                 ld16u(g_synth_in + 2 + 0x14E5), ld16u(g_synth_in + 2 + OBJ_BBOX_Y1));
         st.fail++; return false;
@@ -2235,7 +2235,7 @@ int ft_selftest_search(FtId id, uint32_t seed) {
         w[nw++] = { FT_ADDR, (uint16_t)(c.f0 | ((c.f1 & 0xFF) << 8)) };
         if (c.o2alive) {
             w[nw++] = { (uint16_t)(2 + OBJ_CODE_SEG), FT_VM_TESTSEG };
-            w[nw++] = { (uint16_t)(2 + OBJ_TYPE_ID), c.o2t };
+            w[nw++] = { (uint16_t)(2 + OBJ_TILE_CLASS), c.o2t };
             w[nw++] = { (uint16_t)(2 + OBJ_BBOX_X0), c.o2xs };
             w[nw++] = { (uint16_t)(2 + OBJ_BBOX_X1), c.o2xe };
             w[nw++] = { (uint16_t)(2 + 0x14E5), c.o2ys };
@@ -2296,7 +2296,7 @@ int ft_selftest_search(FtId id, uint32_t seed) {
         w[nw++] = { FT_ADDR, (uint16_t)(0xFF00 | (rng.next() & 0x3F)) };
         if (rng.next() & 1) {
             w[nw++] = { (uint16_t)(2 + OBJ_CODE_SEG), FT_VM_TESTSEG };
-            w[nw++] = { (uint16_t)(2 + OBJ_TYPE_ID), (uint16_t)(rng.next() & 0x013F) };
+            w[nw++] = { (uint16_t)(2 + OBJ_TILE_CLASS), (uint16_t)(rng.next() & 0x013F) };
             w[nw++] = { (uint16_t)(2 + OBJ_BBOX_X0), rng.w() };
             w[nw++] = { (uint16_t)(2 + OBJ_BBOX_X1), rng.w() };
             w[nw++] = { (uint16_t)(2 + 0x14E5), rng.w() };
@@ -2357,7 +2357,7 @@ bool ft_synth_case_scan(FtId id, uint16_t filter, uint16_t obj,
     ft_wr16(g_synth_in, 0x3A, 0xBBBB);
     ft_wr16(g_synth_in, 0x6C, 0xBBBB); ft_wr16(g_synth_in, 0x6E, 0xBBBB);
     FtRng bg(bg_seed);
-    static const uint16_t SF[] = { OBJ_BBOX_X0, OBJ_BBOX_X1, 0x14E5, OBJ_BBOX_Y1, OBJ_FLAGS, OBJ_TYPE_ID,
+    static const uint16_t SF[] = { OBJ_BBOX_X0, OBJ_BBOX_X1, 0x14E5, OBJ_BBOX_Y1, OBJ_FLAGS, OBJ_TILE_CLASS,
                                    OBJ_VEL_Y, OBJ_VEL_X, OBJ_WORLD_Y, 0x13CD, OBJ_WORLD_X };
     for (uint16_t f : SF)
         ft_wr16(g_synth_in, (uint16_t)(obj + f), bg.w());
@@ -2426,7 +2426,7 @@ bool ft_synth_case_scan(FtId id, uint16_t filter, uint16_t obj,
                 ld16u(g_synth_in + obj + OBJ_VEL_Y), ld16u(g_synth_in + obj + OBJ_VEL_X),
                 ld16u(g_synth_in + obj + OBJ_WORLD_Y), ld16u(g_synth_in + obj + 0x13CD),
                 ld16u(g_synth_in + obj + OBJ_BBOX_Y1), ld16u(g_synth_in + obj + OBJ_WORLD_X),
-                ld16u(g_synth_in + 2 + OBJ_CODE_SEG), ld16u(g_synth_in + 2 + OBJ_TYPE_ID),
+                ld16u(g_synth_in + 2 + OBJ_CODE_SEG), ld16u(g_synth_in + 2 + OBJ_TILE_CLASS),
                 ld16u(g_synth_in + 2 + OBJ_VEL_Y), ld16u(g_synth_in + 2 + OBJ_VEL_X));
         st.fail++; return false;
     }
@@ -2514,7 +2514,7 @@ int ft_selftest_scan(FtId id, uint32_t seed) {
         w[nw++] = { FT_ADDR, 0xFF05 };
         if (!is_afd) {
             w[nw++] = { (uint16_t)(2 + OBJ_CODE_SEG), 1 };      // live partner in slot 2
-            w[nw++] = { (uint16_t)(2 + OBJ_TYPE_ID), 0x0005 }; // type matches filter
+            w[nw++] = { (uint16_t)(2 + OBJ_TILE_CLASS), 0x0005 }; // type matches filter
             w[nw++] = { (uint16_t)(2 + VP), vg.b };
             w[nw++] = { (uint16_t)(2 + OBJ_BBOX_X0), pb.xs };
             w[nw++] = { (uint16_t)(2 + OBJ_BBOX_X1), pb.xe };
@@ -2594,7 +2594,7 @@ int ft_selftest_scan(FtId id, uint32_t seed) {
         if (!is_afd) {
             w[nw++] = { (uint16_t)(OBJ + VF), 0x4220 };
             w[nw++] = { (uint16_t)(2 + OBJ_CODE_SEG), 1 };
-            w[nw++] = { (uint16_t)(2 + OBJ_TYPE_ID), 0x0005 };
+            w[nw++] = { (uint16_t)(2 + OBJ_TILE_CLASS), 0x0005 };
             w[nw++] = { (uint16_t)(2 + VP), (uint16_t)v };
             w[nw++] = { (uint16_t)(2 + OBJ_BBOX_X0), 0x0100 };
             w[nw++] = { (uint16_t)(2 + OBJ_BBOX_X1), 0x0200 };
@@ -2633,7 +2633,7 @@ int ft_selftest_scan(FtId id, uint32_t seed) {
         for (int k = 0; k < live; k++) {
             uint16_t slot = (uint16_t)((k == 0) ? 2 : 4);
             w[nw++] = { (uint16_t)(slot + OBJ_CODE_SEG), 1 };
-            w[nw++] = { (uint16_t)(slot + OBJ_TYPE_ID), (uint16_t)(rng.next() & 0x013F) };
+            w[nw++] = { (uint16_t)(slot + OBJ_TILE_CLASS), (uint16_t)(rng.next() & 0x013F) };
             w[nw++] = { (uint16_t)(slot + OBJ_VEL_Y), rng.w() };
             w[nw++] = { (uint16_t)(slot + OBJ_VEL_X), rng.w() };
         }
@@ -4226,7 +4226,7 @@ bool ft_synth_case_vmop(uint8_t op, const uint8_t* args, int n_args,
     ft_wr16(g_synth_in, (uint16_t)(si + OBJ_CODE_SEG), FT_VM_TESTSEG);
     ft_wr16(g_synth_in, (uint16_t)(si + OBJ_PC), FT_VM_PC);
     ft_wr16(g_synth_in, (uint16_t)(si + OBJ_FLAGS), o.flags);
-    ft_wr16(g_synth_in, (uint16_t)(si + OBJ_ANIM_IDX), o.anim);
+    ft_wr16(g_synth_in, (uint16_t)(si + OBJ_TYPE), o.anim);
     ft_wr16(g_synth_in, (uint16_t)(si + OBJ_TIMER), o.timer);
     ft_wr16(g_synth_in, (uint16_t)(si + OBJ_WORLD_X), o.x);
     ft_wr16(g_synth_in, (uint16_t)(si + OBJ_WORLD_Y), o.y);
@@ -4350,7 +4350,7 @@ int ft_vmop_probe_vec(uint8_t op, const FtVmObj& o, const uint8_t* args16) {
     ft_wr16(g_synth_in, (uint16_t)(si + OBJ_CODE_SEG), FT_VM_TESTSEG);
     ft_wr16(g_synth_in, (uint16_t)(si + OBJ_PC), FT_VM_PC);
     ft_wr16(g_synth_in, (uint16_t)(si + OBJ_FLAGS), o.flags);
-    ft_wr16(g_synth_in, (uint16_t)(si + OBJ_ANIM_IDX), o.anim);
+    ft_wr16(g_synth_in, (uint16_t)(si + OBJ_TYPE), o.anim);
     memset(g_vm_es_in, 0, sizeof(g_vm_es_in));
     g_vm_es_in[FT_VM_PC] = op;
     for (int i = 0; i < 16; i++) g_vm_es_in[FT_VM_PC + 1 + i] = args16[i];
@@ -4634,7 +4634,7 @@ int ft_selftest_vmops() {
             FtWr second[12] = {
                 { 0x372, 8 },
                 { (uint16_t)(2 + OBJ_CODE_SEG), FT_VM_TESTSEG },   // slot 2 alive
-                { (uint16_t)(2 + OBJ_TYPE_ID), 0x0100 },          // type word (hi byte set!)
+                { (uint16_t)(2 + OBJ_TILE_CLASS), 0x0100 },          // type word (hi byte set!)
                 { (uint16_t)(2 + OBJ_BBOX_X0), 0x0100 },          // target X range
                 { (uint16_t)(2 + OBJ_BBOX_X1), 0x0200 },
                 { (uint16_t)(2 + 0x14E5), 0x0140 },          // target Y range
@@ -6145,8 +6145,8 @@ int ft_selftest_sub_15505(uint32_t seed) {
     const uint16_t si = 4, di = 8;
     auto run1 = [&](uint16_t a, uint16_t b, const char* group, FtSynthStats& st) {
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
-        ft_wr16(g_synth_in, (uint16_t)(si + OBJ_RES_HANDLE), a);
-        ft_wr16(g_synth_in, (uint16_t)(di + OBJ_RES_COST),   b);
+        ft_wr16(g_synth_in, (uint16_t)(si + OBJ_HEALTH), a);
+        ft_wr16(g_synth_in, (uint16_t)(di + OBJ_DAMAGE),   b);
         ft_fill_tail(g_synth_in);
         ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_15505(g_scratch, si, di);
@@ -6214,13 +6214,13 @@ int ft_selftest_coll_pass(FtId id, uint32_t seed) {
         ft_wr16(g_synth_in, 0x42, 0xBBBB);   // canary: set to si only when the VM runs
         ft_wr16(g_synth_in, 0x38E, 0xBBBB);
         ft_wr16(g_synth_in, (uint16_t)(si + OBJ_COLL_BITS),  0xCCCC);
-        ft_wr16(g_synth_in, (uint16_t)(si + OBJ_ANIM_TABLE), anim_tbl);
+        ft_wr16(g_synth_in, (uint16_t)(si + OBJ_MOVED_BY), anim_tbl);
         ft_wr16(g_synth_in, (uint16_t)(si + OBJ_CODE_SEG),   code_seg);
         ft_wr16(g_synth_in, (uint16_t)(si + OBJ_PC),         pc);
         // op 0x11 operand fields (self res handle / obj[1995] cost)
-        ft_wr16(g_synth_in, (uint16_t)(si + OBJ_RES_HANDLE), 0x0123);
+        ft_wr16(g_synth_in, (uint16_t)(si + OBJ_HEALTH), 0x0123);
         ft_wr16(g_synth_in, (uint16_t)(si + 0x1995), 8);
-        ft_wr16(g_synth_in, (uint16_t)(8 + OBJ_RES_COST), 0x0023);
+        ft_wr16(g_synth_in, (uint16_t)(8 + OBJ_DAMAGE), 0x0023);
         memset(g_vm_es_in, 0x01, 0x200);     // 0x01 carpet (terminator)
         if (code_len > 0) memcpy(g_vm_es_in + pc, code, (size_t)code_len);
     };
@@ -6273,11 +6273,11 @@ int ft_selftest_coll_sweep(FtId id, uint32_t seed) {
         ft_wr16(g_synth_in, 0x42, 0xBBBB);
         ft_wr16(g_synth_in, 0x38E, 0xBBBB);
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_COLL_BITS),  0xCCCC);
-        ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_ANIM_TABLE), at0);
+        ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_MOVED_BY), at0);
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_CODE_SEG),   cs0);
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_PC),         0x0100);
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_COLL_BITS),  0xCCCC);
-        ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_ANIM_TABLE), at1);
+        ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_MOVED_BY), at1);
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_CODE_SEG),   cs1);
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_PC),         0x0110);
         memset(g_vm_es_in, 0x01, 0x200);
@@ -6346,7 +6346,7 @@ int ft_selftest_coll_check(FtId id, uint32_t seed) {
         ft_wr16(g_synth_in, (uint16_t)((di << 4) + bit38e + OBJ_COLL_TABLE), 0x0002);
         // slot 2 candidate
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_CODE_SEG), 1);
-        ft_wr16(g_synth_in, (uint16_t)(2 + (d6 ? OBJ_STATE_IDX : 0x1625)), filt_val);
+        ft_wr16(g_synth_in, (uint16_t)(2 + (d6 ? OBJ_KIND : 0x1625)), filt_val);
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_X0), 0x0100);
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_X1), 0x0110);
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_Y0), 0x0100);
@@ -6477,13 +6477,13 @@ int ft_selftest_coll_dir(FtId id, uint32_t seed) {
             }
         if (with_obj) {
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_CODE_SEG), 1);
-            ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_TYPE_ID), 0x0030);
+            ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_TILE_CLASS), 0x0030);
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_X0), 0x0100);
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_X1), 0x0110);
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_Y0), 0x0100);
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_Y1), 0x0110);
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_VEL_Y), 0);
-            ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_STATE_IDX), 0x0030);
+            ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_KIND), 0x0030);
         }
         // filter chain for the vel/search families at [0x7000-0x6B34]
         g_synth_in[(uint16_t)(0x7000 - LUT_SCAN_FILTER)]     = 0x30;
@@ -6949,7 +6949,7 @@ int ft_selftest_sub_15788(uint32_t seed) {
             ft_wr16(g_synth_in, (uint16_t)(y * 2 - LUT_ROW_BASE), (uint16_t)(y * 32));
         if (with_obj) {
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_CODE_SEG), 1);
-            ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_TYPE_ID), 0x0030);
+            ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_TILE_CLASS), 0x0030);
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_X0), 0x0100);
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_X1), 0x0110);
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_Y0), 0x0100);
@@ -7108,7 +7108,7 @@ int ft_selftest_sub_1386b(uint32_t seed) {
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
         ft_wr16(g_synth_in, 0x372, 4);
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_CODE_SEG), 1);
-        ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_ANIM_TABLE), at);
+        ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_MOVED_BY), at);
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_WORLD_X), 0x0100);
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_WORLD_Y), 0x0200);
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_VEL_X), velx);
@@ -7190,7 +7190,7 @@ int ft_selftest_sub_1625d(uint32_t seed) {
             // live platform partner for the 15fbe scan: type matches the
             // 0x89-arg chain, Y window spans bottom+1, X ranges overlap.
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_CODE_SEG), 1);
-            ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_TYPE_ID), 0x0077);
+            ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_TILE_CLASS), 0x0077);
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_Y0), (uint16_t)(y1 - 0x10));
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_Y1), (uint16_t)(y1 + 0x10));
             ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_BBOX_X0), (uint16_t)(wx - 8));
@@ -7256,7 +7256,7 @@ int ft_selftest_sub_13916(uint32_t seed) {
         ft_wr16(g_synth_in, 0x372, 4);
         ft_wr16(g_synth_in, 0x6C, 0xBBBB); ft_wr16(g_synth_in, 0x6E, 0xBBBB);
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_CODE_SEG), 1);
-        ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_ANIM_TABLE), at0);
+        ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_MOVED_BY), at0);
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_FLAGS), f0);
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_WORLD_X), 0x0100);
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_WORLD_Y), 0x0200);
@@ -7270,7 +7270,7 @@ int ft_selftest_sub_13916(uint32_t seed) {
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_SUB_SLOT), 0x30);
         ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_SUB_END), (uint16_t)(subs ? 0x34 : 0x30));
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_CODE_SEG), 1);
-        ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_ANIM_TABLE), 0xFFFF);
+        ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_MOVED_BY), 0xFFFF);
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_FLAGS), f2);
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_WORLD_X), 0x0140);
         ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_WORLD_Y), 0x0240);
@@ -7300,7 +7300,7 @@ int ft_selftest_sub_13916(uint32_t seed) {
     // with a live slot 1 on the vel-apply path.
     ctx(0x0100, 0x0000, 0x0000, 0);
     ft_wr16(g_synth_in, (uint16_t)(0 + OBJ_CODE_SEG), 0);
-    ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_ANIM_TABLE), 0x0100);
+    ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_MOVED_BY), 0x0100);
     ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_VEL_X), 0x0008);
     ft_wr16(g_synth_in, (uint16_t)(2 + OBJ_VEL_Y), 0xFFF8);
     run1("grid", grid);
@@ -7379,7 +7379,7 @@ int ft_selftest_sub_13c93(uint32_t seed) {
     FtSynthStats grid, fuzz;
     long diff_budget = 24;
     auto run1 = [&](uint16_t di, uint16_t cnt, uint16_t prev, uint16_t next,
-                    uint16_t te, uint16_t anim_sub, uint16_t flags,
+                    uint16_t te, uint16_t spawn_idx, uint16_t flags,
                     const char* group, FtSynthStats& st) {
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
         ft_wr16(g_synth_in, 0x372, te);
@@ -7393,7 +7393,7 @@ int ft_selftest_sub_13c93(uint32_t seed) {
         ft_wr16(g_synth_in, (uint16_t)(di + OBJ_SUB_END), (uint16_t)(cnt ? 0x34 : 0x30));
         ft_wr16(g_synth_in, (uint16_t)(di + OBJ_PARENT), prev);
         ft_wr16(g_synth_in, (uint16_t)(di + OBJ_CHILD), next);
-        ft_wr16(g_synth_in, (uint16_t)(di + OBJ_ANIM_SUB), anim_sub);
+        ft_wr16(g_synth_in, (uint16_t)(di + OBJ_SPAWN_IDX), spawn_idx);
         ft_wr16(g_synth_in, (uint16_t)(di + OBJ_FLAGS), flags);
         ft_wr16(g_synth_in, (uint16_t)(di + OBJ_ANIM_PC), 0x1234);
         if (prev != 0xFFFF) ft_wr16(g_synth_in, (uint16_t)(prev + OBJ_CHILD), di);
@@ -7403,8 +7403,8 @@ int ft_selftest_sub_13c93(uint32_t seed) {
             ft_wr16(g_synth_in, (uint16_t)(d + OBJ_DIRTY_MODE), 0xCCCC);
         }
         // spawn table terminator (respawn tail probes it when armed)
-        ft_wr16(g_synth_in, (uint16_t)(anim_sub == 0xFFFF ? DS_SPAWN_TABLE
-                             : (uint16_t)(anim_sub * 0x0E + DS_SPAWN_TABLE)), 0xFFFF);
+        ft_wr16(g_synth_in, (uint16_t)(spawn_idx == 0xFFFF ? DS_SPAWN_TABLE
+                             : (uint16_t)(spawn_idx * 0x0E + DS_SPAWN_TABLE)), 0xFFFF);
         ft_fill_tail(g_synth_in);
         ft_scratch_load(g_synth_in);
         v2_fntest_call_sub_13c93(g_scratch, di);
@@ -8576,7 +8576,7 @@ int ft_selftest_sub_13ae0(uint32_t seed) {
         ft_wr16(g_synth_in, 0x033C, scan_start);
         if (dup_slot != 0xFFFF) {
             ft_wr16(g_synth_in, (uint16_t)(dup_slot + OBJ_CODE_SEG), 0x1111);
-            ft_wr16(g_synth_in, (uint16_t)(dup_slot + OBJ_ANIM_SUB), dup_subidx);
+            ft_wr16(g_synth_in, (uint16_t)(dup_slot + OBJ_SPAWN_IDX), dup_subidx);
         }
         ft_scratch_load(g_synth_in);
         uint16_t cf_v2 = (uint16_t)v2_fntest_call_sub_13ae0(g_scratch, si_idx, di_off);
@@ -9124,7 +9124,7 @@ int ft_selftest_sub_135cf(uint32_t seed) {
                     const char* group, FtSynthStats& st) {
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
         ft_wr16(g_synth_in, 0x42, OBJ);
-        ft_wr16(g_synth_in, (uint16_t)(OBJ + OBJ_ANIM_TABLE), tbl);
+        ft_wr16(g_synth_in, (uint16_t)(OBJ + OBJ_MOVED_BY), tbl);
         ft_wr16(g_synth_in, (uint16_t)(OBJ + OBJ_FLAGS), flags);
         ft_wr16(g_synth_in, (uint16_t)(OBJ + OBJ_ANIM_DX), dx);
         ft_wr16(g_synth_in, (uint16_t)(OBJ + OBJ_ANIM_DY), dy);
@@ -10820,7 +10820,7 @@ int ft_selftest_b3c1(FtId id, uint32_t seed) {
             w[n++] = FtWr{0x3C2, cur};
             w[n++] = FtWr{0x25BA, (uint16_t)((id == FT_SUB_12E79 && (m & 4)) ? 0x0000 : 0x0001)};
             for (int vk = 0; vk < 3; vk++)
-                w[n++] = FtWr{(uint16_t)(VIK_PORTRAIT + vk * 2),
+                w[n++] = FtWr{(uint16_t)(OBJ_HEALTH + vk * 2),
                               (uint16_t)((m >> vk) & 1 ? 0x0001 : 0x0000)};
             CASE(w, n, 0, "grid", grid);
         }
@@ -10830,7 +10830,7 @@ int ft_selftest_b3c1(FtId id, uint32_t seed) {
             w[n++] = FtWr{0x3C2, (uint16_t)((rng.next() % 3) * 2)};
             w[n++] = FtWr{0x25BA, (uint16_t)(rng.next() & 1)};
             for (int vk = 0; vk < 3; vk++)
-                w[n++] = FtWr{(uint16_t)(VIK_PORTRAIT + vk * 2), (uint16_t)(rng.next() & 1)};
+                w[n++] = FtWr{(uint16_t)(OBJ_HEALTH + vk * 2), (uint16_t)(rng.next() & 1)};
             CASE(w, n, 0, "fuzz", fuzz);
         }
     }
@@ -11794,7 +11794,7 @@ int ft_selftest_spawn() {
         const FtWr wr[] = { {0x0044,0x0100},{0x0046,0x0100},
                             {0x0372, 2},              // one live slot
                             {(uint16_t)(0 + OBJ_CODE_SEG), 0x1234},   // slot 0 active
-                            {(uint16_t)(0 + OBJ_ANIM_SUB), 0} };      // from spawn idx 0
+                            {(uint16_t)(0 + OBJ_SPAWN_IDX), 0} };      // from spawn idx 0
         ft_spawn_build(recs, 1, T, sizeof(T), wr, 5);
         ft_spawn_case("dedup", grid, diff_budget);
     }
@@ -13553,7 +13553,7 @@ int ft_selftest_sub_10813(uint32_t seed) {
         ft_wr16(g_synth_in, 0x0044, c.wx);
         ft_wr16(g_synth_in, 0x0046, c.wy);
         // prev viking anim + object slots
-        ft_wr16(g_synth_in, (uint16_t)(c.prev + OBJ_ANIM_IDX), c.anim_prev);
+        ft_wr16(g_synth_in, (uint16_t)(c.prev + OBJ_TYPE), c.anim_prev);
         for (int vk = 0; vk < 3; vk++)
             ft_wr16(g_synth_in, OBJ_SUB_SLOT + vk * 2, (uint16_t)(0x10 + vk * 2));
         ft_wr16(g_synth_in, (uint16_t)(c.prev + OBJ_SUB_SLOT), 0x20);
@@ -13578,7 +13578,7 @@ int ft_selftest_sub_10813(uint32_t seed) {
         ft_wr16(g_synth_in, (uint16_t)(act + OBJ_WORLD_Y), (uint16_t)rng.w());
         ft_wr16(g_synth_in, 0x0044, (uint16_t)rng.w());
         ft_wr16(g_synth_in, 0x0046, (uint16_t)(rng.w() & ((rng.w() & 1) ? 0xFFFF : 0)));
-        ft_wr16(g_synth_in, (uint16_t)(prv + OBJ_ANIM_IDX), (uint16_t)rng.w());
+        ft_wr16(g_synth_in, (uint16_t)(prv + OBJ_TYPE), (uint16_t)rng.w());
         for (int vk = 0; vk < 3; vk++)
             ft_wr16(g_synth_in, OBJ_SUB_SLOT + vk * 2, (uint16_t)(0x10 + vk * 2));
         ft_wr16(g_synth_in, (uint16_t)(prv + OBJ_SUB_SLOT), 0x20);

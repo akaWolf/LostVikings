@@ -140,7 +140,7 @@ static void v2_vm_subdispatch_unimpl(V2VM& vm, uint16_t cs_addr) {
 // 0x0F = sub_1431c: [si+0x132D] = bx; OR [si+0x1585], 0x200; POP ax; RETN
 void v2_vm_op_0F_exit(V2VM& vm) {
     v2_probe_op_0f(vm);                     // the first ten exits with the flag
-    vm.g.frame_flags(vm.g.frame_flags() | (1));
+    vm.g.frame_flags(vm.g.frame_flags() | FRAMEF_LOAD);
     vm.running = false;
 }
 
@@ -535,12 +535,12 @@ void v2_vm_init_table() {
     v2_vm_optable[0x05] = v2_vm_op_05_call;
     v2_vm_optable[0x06] = v2_vm_op_06_return;
     v2_vm_optable[0x0C] = v2_vm_op_0C_vflip;  // vertical flip — full logic
-    v2_vm_optable[0x0D] = v2_vm_op_0D_unmark_anim_sub;  // clear bit — full logic
-    v2_vm_optable[0x0E] = v2_vm_op_0E_mark_anim_sub;  // set bit — full logic
+    v2_vm_optable[0x0D] = v2_vm_op_0D_spawn_on;  // clear bit — full logic
+    v2_vm_optable[0x0E] = v2_vm_op_0E_spawn_off;  // set bit — full logic
     v2_vm_optable[0x0F] = v2_vm_op_0F_exit; // exit VM + flag
 
     v2_vm_optable[0x08] = v2_vm_op_08_hflip_if_set;  // horizontal flip
-    v2_vm_optable[0x12] = v2_vm_op_12_res_deduct;  // release animation
+    v2_vm_optable[0x12] = v2_vm_op_12_deal_damage;  // sub_14340: sub_15505(linked, self), 0 bytes
     v2_vm_optable[0x14] = v2_vm_op_14_spawn;  // object search/creation
     v2_vm_optable[0x1E] = v2_vm_op_1E_j_probe_up0;  // sub_1444f: anim load + off_30C8E[0] (sub_158c8 variant)
     v2_vm_optable[0x1F] = v2_vm_op_1F_j_probe_down;  // anim load + off_30C8E[0] (sub_158d7 variant)
@@ -585,11 +585,11 @@ void v2_vm_init_table() {
     v2_vm_optable[0x09] = v2_vm_op_09_vflip_if_clear;  // sub_13743: vflip if flag 0x80 NOT set, 0 bytes
     v2_vm_optable[0x0A] = v2_vm_op_0A_vflip_if_set;  // sub_13733: vflip if flag 0x80 set, 0 bytes
     v2_vm_optable[0x0B] = v2_vm_op_0B_hflip;  // sub_1369c: unconditional hflip
-    v2_vm_optable[0x11] = v2_vm_op_11_res_deduct;  // sub_14334: sub_15505(self, linked), 0 bytes
+    v2_vm_optable[0x11] = v2_vm_op_11_take_damage;  // sub_14334: sub_15505(self, linked), 0 bytes
     v2_vm_optable[0x15] = v2_vm_op_15_delta_active_vik;  // sub_150fc: relative pos to viking → 2x sub_154bf, 1 byte
-    v2_vm_optable[0x1B] = v2_vm_op_1B_vel_obj0;  // sub_143fe: obj0 collision + 2 vel bytes, 2 bytes
+    v2_vm_optable[0x1B] = v2_vm_op_1B_vel_obj0;  // sub_143fe: obj0.moved_by + 2 vel bytes, 2 bytes
     v2_vm_optable[0x24] = v2_vm_op_24_j_probe_lr_fix;  // sub_144ad: flip-aware anim load + off_30C8E[2], 1 byte
-    v2_vm_optable[0x3A] = v2_vm_op_3A_res_deduct;  // sub_14340: sub_15505(linked, self), 0 bytes
+    v2_vm_optable[0x3A] = v2_vm_op_3A_deal_damage;  // sub_14340: sub_15505(linked, self), 0 bytes
     v2_vm_optable[0x47] = v2_vm_op_01_nop;  // nullsub_4: NOP, 0 bytes
     v2_vm_optable[0x17] = v2_vm_op_17_vel;  // sub_143f2: set 141D=0 + read 2 velocity bytes
     v2_vm_optable[0x3E] = v2_vm_op_3E_pal_shade_off;  // sub_14590: clear palette, 0 bytes

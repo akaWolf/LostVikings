@@ -5,6 +5,7 @@
 #include "v2_coop.h"
 #include "app/log.h"
 #include "engine/engine.h"
+#include "v2_ds_layout.h"   // INPUT_*
 #include <SDL2/SDL.h>
 #include <cstdio>
 
@@ -61,23 +62,23 @@ Pad g_pads[V2_COOP_MAX];
 
 uint16_t button_bits(Uint8 b) {
     switch (b) {
-    case SDL_CONTROLLER_BUTTON_A:             return 0x8000;   // action / jump
-    case SDL_CONTROLLER_BUTTON_B:             return 0x4000;   // second button (D)
-    case SDL_CONTROLLER_BUTTON_X:             return 0x80;     // use / talk (S)
-    case SDL_CONTROLLER_BUTTON_Y:             return 0x40;     // item (E)
-    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:  return 0x20;     // previous viking (CTRL)
-    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return 0x10;     // next viking
-    case SDL_CONTROLLER_BUTTON_BACK:          return 0x2000;   // switch (TAB)
-    case SDL_CONTROLLER_BUTTON_START:         return 0x1000;   // pause / menu (ESC)
+    case SDL_CONTROLLER_BUTTON_A:             return INPUT_ACTION;        // action / jump
+    case SDL_CONTROLLER_BUTTON_B:             return INPUT_ACTION_2;      // second button (D)
+    case SDL_CONTROLLER_BUTTON_X:             return INPUT_USE;           // use / talk (S)
+    case SDL_CONTROLLER_BUTTON_Y:             return INPUT_ITEM;          // item (E)
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:  return INPUT_PREV_VIKING;   // (CTRL)
+    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return INPUT_NEXT_VIKING;
+    case SDL_CONTROLLER_BUTTON_BACK:          return INPUT_INVENTORY;     // (TAB); for players 2..3 the next viking (v2_coop_cycle)
+    case SDL_CONTROLLER_BUTTON_START:         return INPUT_ESC;
     default: return 0;
     }
 }
 uint16_t dir_bits(const Pad& p) {
     const int dz = 16000; uint16_t d = 0;
-    if (p.dpad[0] || p.ay < -dz) d |= 0x800;
-    if (p.dpad[1] || p.ay >  dz) d |= 0x400;
-    if (p.dpad[2] || p.ax < -dz) d |= 0x200;
-    if (p.dpad[3] || p.ax >  dz) d |= 0x100;
+    if (p.dpad[0] || p.ay < -dz) d |= INPUT_UP;
+    if (p.dpad[1] || p.ay >  dz) d |= INPUT_DOWN;
+    if (p.dpad[2] || p.ax < -dz) d |= INPUT_LEFT;
+    if (p.dpad[3] || p.ax >  dz) d |= INPUT_RIGHT;
     return d;
 }
 int pad_index(SDL_JoystickID id) {
@@ -127,7 +128,7 @@ int v2_coop_pad_events(const void* sdl_event, V2CoopPadEv* out, int max) {
     // the move bits: report every changed bit as a press / release
     int i = pad_index(e.type == SDL_CONTROLLERAXISMOTION ? e.caxis.which : e.cbutton.which);
     uint16_t nd = dir_bits(g_pads[i]), od = g_pads[i].dir; g_pads[i].dir = nd;
-    static const uint16_t kDirs[4] = {0x800, 0x400, 0x200, 0x100};
+    static const uint16_t kDirs[4] = {INPUT_UP, INPUT_DOWN, INPUT_LEFT, INPUT_RIGHT};
     for (uint16_t bit : kDirs) {
         if ((nd & bit) && !(od & bit)) emit(i, bit, true);
         else if (!(nd & bit) && (od & bit)) emit(i, bit, false);

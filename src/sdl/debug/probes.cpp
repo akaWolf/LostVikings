@@ -483,7 +483,7 @@ void v2_content_sweep_tick(GameState& g) {
     // the previous frame's object of this sweep, when its first tick left it alive
     if (mine_slot >= 0) {
         if (g.obj_at((uint16_t)mine_slot).code_seg() != 0 &&
-            g.obj_at((uint16_t)mine_slot).anim_sub() == (uint16_t)mine_idx) {
+            g.obj_at((uint16_t)mine_slot).spawn_idx() == (uint16_t)mine_idx) {
             uint16_t save_32 = g.mode_word(), save_34 = g.scratch_34(), save_36 = g.scratch_36(),
                      save_38 = g.scratch_38(), save_3a = g.scratch_3a(), save_42 = g.cur_obj();
             V2VM vm{g};
@@ -508,7 +508,7 @@ void v2_content_sweep_tick(GameState& g) {
     uint16_t cls = g.word((uint16_t)(DS_SPAWN_TABLE + off + 8));
     bool pre_live = false;   // the level spawned this entry itself (sub_13ae0's own dedup would refuse it)
     for (uint16_t si = 0; (int16_t)si < (int16_t)g.obj_count(); si += 2)
-        if (g.obj_at(si).code_seg() != 0 && g.obj_at(si).anim_sub() == (uint16_t)idx) { pre_live = true; break; }
+        if (g.obj_at(si).code_seg() != 0 && g.obj_at(si).spawn_idx() == (uint16_t)idx) { pre_live = true; break; }
     bool denied = !pre_live && v2_spawn_gate_13d30(g, (uint16_t)idx);
     bool full = !pre_live && !denied && v2_spawn_slot_13d52(g) < 0;
     if (full && retry < SWEEP_RETRY) { retry++; return; }
@@ -523,7 +523,7 @@ void v2_content_sweep_tick(GameState& g) {
         g.cur_obj(save_42); g.scratch_3a(save_3a); g.scratch_38(save_38);
         g.scratch_36(save_36); g.scratch_34(save_34); g.mode_word(save_32);
         for (uint16_t si = 0; (int16_t)si < (int16_t)g.obj_count(); si += 2)
-            if (g.obj_at(si).code_seg() != 0 && g.obj_at(si).anim_sub() == (uint16_t)idx) { slot = si; break; }
+            if (g.obj_at(si).code_seg() != 0 && g.obj_at(si).spawn_idx() == (uint16_t)idx) { slot = si; break; }
     }
     if (pre_live || slot >= 0) n_spawned++;
     else if (denied) n_denied++;

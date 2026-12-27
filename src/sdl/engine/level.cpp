@@ -94,7 +94,7 @@ void v2_save_game_1450b(GameState& g, uint8_t al, uint16_t si, uint16_t di) {
     g.pal_shade_r_b((uint8_t)(al << 1));                                // SHL al, 1; MOV ds:342h, al
     g.pal_shade_g_b((uint8_t)((uint8_t)si << 1));                       // SHL al, 1; MOV ds:343h, al
     g.pal_shade_b_b((uint8_t)((uint8_t)di << 1));                       // SHL al, 1; MOV ds:344h, al
-    g.pal_flags_b(g.pal_flags_b() | (1));                                                 // OR byte ptr ds:7EFDh, 1
+    g.pal_flags_b(g.pal_flags_b() | PALF_SHADE);                                                 // OR byte ptr ds:7EFDh, 1
     v2_probe_ladder_req4(2);
     g.pal_req(4);                                   // MOV word ptr ds:7EFEh, 4
     g.pal_src_ptr(DS_PAL_OUT);                      // MOV word ptr ds:7F00h, 8202h
@@ -146,7 +146,7 @@ static void v2_clear_sprite_res_12fb3(GameState& g) {
 // if !(byte_2AAAF & 0x42): call sub_16ded (VGA tile row rendering)
 // then jmp sub_16775 (page flip — tail call)
 static void v2_render_flag_init_11439(GameState& g) {
-    if (!(g.level_flags_b() & 0x42)) {
+    if (!(g.level_flags_b() & LEVELF_NO_MAP)) {
         v2_vga_band_16ded(g);                // CALL sub_16DED (extracted, unit 136)
     }
     // jmp sub_16775: page flip (tail call)
@@ -261,25 +261,25 @@ static void v2_game_mode_init_11446(GameState& g) {
         uint16_t y_off_2, y_off_3;
         if (mode == 0x10) { y_off_3 = 0xFFF8; y_off_2 = 0xFFF0; }
         else              { y_off_3 = 0;      y_off_2 = 0;      }
-        // First viking (code_seg = 1) at the base position (2773-2783).
+        // First viking (type 1) at the base position (2773-2783).
         g.spawn_pool_sel(g.spawn_pool0());
         g.text_col(g.spawn_x());
         g.text_row(g.spawn_y());
         g.cur_obj(0xFFFF);
         v2_spawn_object_13809(g, 1, 0xFFFF, g.spawn_anim());
-        // Second viking (code_seg = 0): X ±0x20 by anim bit6, Y + y_off_2
+        // Second viking (type 0): X ±0x20 by anim bit6, Y + y_off_2
         // (2784-2804).
         uint16_t base_x = g.spawn_x();
-        if (g.spawn_anim() & 0x40)
+        if (g.spawn_anim() & OBJF_HFLIP)
             g.text_col(base_x + 0x20);
         else
             g.text_col(base_x - 0x20);
         g.text_row(y_off_2 + g.spawn_y());
         g.cur_obj(0xFFFF);
         v2_spawn_object_13809(g, 0, 0xFFFF, g.spawn_anim());
-        // Third viking (code_seg = 2): X ±0x40, Y + y_off_3 (2805-2830,
+        // Third viking (type 2): X ±0x40, Y + y_off_3 (2805-2830,
         // orig tail-jumps into sub_13809).
-        if (g.spawn_anim() & 0x40)
+        if (g.spawn_anim() & OBJF_HFLIP)
             g.text_col(base_x + 0x40);
         else
             g.text_col(base_x - 0x40);
@@ -287,14 +287,10 @@ static void v2_game_mode_init_11446(GameState& g) {
         g.cur_obj(0xFFFF);
         v2_spawn_object_13809(g, 2, 0xFFFF, g.spawn_anim());
     }
-    // loc_1154A: portrait/sound state → viking rows, mode 6.
-    // (VIK_PORTRAIT aliases the OBJ_RES_HANDLE column of viking row 0 —
-    // write through ObjMem so the stage-4 evac mirror stays in sync; the
-    // raw-pointer store here tripped the STRICT gate the first time a
-    // scene ran the sel=6 head path, hw-watchpoint-proven.)
-    g.obj_at(0).res_handle(g.portrait_prev(0)); // word_29A8D = word_28903 (dst = viking-row object column)
-    g.vk_portrait_snd_2(g.portrait_snd_2()); // word_29A8F = word_28905
-    g.vk_portrait_snd_3(g.portrait_snd_3()); // word_29A91 = word_28907
+    // loc_1154A: the vikings come into the level with the health the band showed last, mode 6.
+    g.obj_at(0).health(g.health_shown(0)); // word_29A8D = word_28903
+    g.obj_at(2).health(g.health_shown(1)); // word_29A8F = word_28905
+    g.obj_at(4).health(g.health_shown(2)); // word_29A91 = word_28907
     g.obj_scan_start(6);    // word_2881C
     g.prev_viking(0xFFFF); // word_288A4
 }
@@ -342,16 +338,16 @@ void v2_viking_health_init_12ce4(GameState& g) {
     g.hud_sel(2, 0);
     for (uint16_t si = 0; si < 0x18; si += 2)
         g.hud_items_at((uint16_t)(si), 0);
-    g.portrait_prev(0, 6);
-    g.portrait_snd_2(6);
-    g.portrait_snd_3(6);
-    g.portrait_snd(0, 0);
-    g.hud_scratch_42b(0);
-    g.hud_scratch_42d(0);
+    g.health_shown(0, 6);
+    g.health_shown(1, 6);
+    g.health_shown(2, 6);
+    g.shield(0, 0);
+    g.shield(1, 0);
+    g.shield(2, 0);
 }
 
 // sub_116E3 (seg000 3005-3075): level-descriptor init at level (re)start.
-// Resets the RNG timer and the 3CE/3D0 scratch pair, then routes by state:
+// Resets the RNG timer and the demo's 3CE/3D0 pair, then routes by state:
 //   password levels 0x2D-0x2F or mode 1     → transition path;
 //   mode 0x8002                             → sub_12CE4 (health init) only;
 //   mode 0x8001                             → clear the 0x800-word object
@@ -364,8 +360,8 @@ void v2_viking_health_init_12ce4(GameState& g) {
 
 static void v2_level_desc_init_116e3(GameState& g) {
     g.rng_timer(0x1E);    // 3005 word_28832
-    g.scratch_3ce(0);     // 3006 word_288AE
-    g.scratch_3d0(0);     // 3007 word_288B0
+    g.demo_count(0);      // 3006 word_288AE
+    g.demo_keys(0);       // 3007 word_288B0
     uint16_t level = g.level_load();              // 3008 word_2AAA9
     bool transition = (level == 0x2D || level == 0x2E || level == 0x2F); // 3009-3014
     if (!transition) {
@@ -830,7 +826,7 @@ static void v2_load_level_data(GameState& g) {
     //   test byte_2AAAF, 0x40;  jnz loc_1127b (intro type 2, retn)
     //   fall through → loc_1121b (tile-based)
     bool tile_based = false;
-    if (flags & 2) {
+    if (flags & LEVELF_PICTURE) {
         // loc_11254 (intro type 1) — exact copy:
         //   ax=word_2AAC1, di=0x20C8/0x66A8/0xAC88, sub_10cd8 ×3
         //   ax=0x180, di=0, sub_10cd8; retn
@@ -840,13 +836,13 @@ static void v2_load_level_data(GameState& g) {
         v2_load_chunk_10cd8(g, chunk, 0xAC88);
         v2_load_chunk_10cd8(g, 0x180, 0);
         g.eng.mem.chunk_valid = true;
-    } else if (flags & 0x20) {
+    } else if (flags & LEVELF_BAND) {
         // loc_112a2 (HUD-only) — exact copy:
         //   ax=0x211, di=0, sub_10cd8; jmp loc_1121b
         v2_load_chunk_10cd8(g, 0x211, 0);
         g.eng.mem.chunk_valid = true;
         tile_based = true;
-    } else if (flags & 0x40) {
+    } else if (flags & LEVELF_PICTURE_2) {
         // loc_1127b (intro type 2) — exact copy:
         //   ax=word_2AAC1, di=0x20C8/0x66A8/0xAC88, sub_10cd8 ×3
         //   ax=0x213, di=0, sub_10cd8; retn
@@ -899,7 +895,7 @@ static void v2_load_level_data(GameState& g) {
         // such combination, and the split-screen band (the engine's frame.hud_buf) kept
         // showing the PREVIOUS intro chunk's bottom rows — seen live.
         // Black the band; dead branch on canonical data.
-        if (!(g.level_flags_b() & 1)) {
+        if (!(g.level_flags_b() & LEVELF_HUD)) {
             memset(g.eng.frame.hud_buf, 0, sizeof(uint8_t) * 320 * 64);
         }
     }

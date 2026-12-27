@@ -607,26 +607,26 @@ void v2_alloc_segments_12ab8(GameState& g) {
     g.pw_chars(1, 0x54); // 'T'
     g.pw_chars(2, 0x52); // 'R'
     g.pw_chars(3, 0x54); // 'T'
-    g.spec_mask_27c(0x800);
-    g.spec_mask_282(0x200);
-    g.spec_mask_286(0x100);
-    g.spec_mask_284(0x400);
-    g.spec_mask_28c(0x400);
-    g.spec_mask_226(0x20);
-    g.spec_mask_27a(0x20);
-    g.spec_mask_290(0x10);
-    g.spec_mask_27e(0x10);
-    g.spec_mask_1ee(0x1000);
-    g.spec_mask_21e(0x1000);
-    g.spec_mask_260(0x2000);
-    g.spec_mask_20a(0x2000);
-    g.spec_mask_22a(0x80);
-    g.spec_mask_22e(0x8000);
-    g.spec_mask_25e(0x8000);
-    g.spec_mask_224(0x8000);
-    g.spec_mask_288(0x8000);
-    g.spec_mask_210(0x40);
-    g.spec_mask_22c(0x4000);
+    g.keybits_up(INPUT_UP);
+    g.keybits_left(INPUT_LEFT);
+    g.keybits_right(INPUT_RIGHT);
+    g.keybits_kp5(INPUT_DOWN);
+    g.keybits_down(INPUT_DOWN);
+    g.keybits_ctrl(INPUT_PREV_VIKING);
+    g.keybits_home(INPUT_PREV_VIKING);
+    g.keybits_ins(INPUT_NEXT_VIKING);
+    g.keybits_pgup(INPUT_NEXT_VIKING);
+    g.keybits_esc(INPUT_ESC);
+    g.keybits_p(INPUT_ESC);
+    g.keybits_caps(INPUT_INVENTORY);
+    g.keybits_tab(INPUT_INVENTORY);
+    g.keybits_s(INPUT_USE);
+    g.keybits_f(INPUT_ACTION);
+    g.keybits_space(INPUT_ACTION);
+    g.keybits_enter(INPUT_ACTION);
+    g.keybits_kpplus(INPUT_ACTION);
+    g.keybits_e(INPUT_ITEM);
+    g.keybits_d(INPUT_ACTION_2);
 
     // Apply DOS MCB headers into shadow buffers — DosMemAlloc placed MCBs at
     // (alloc_seg-1)*16 in m2c flat memory, which aliases into shadow buffers

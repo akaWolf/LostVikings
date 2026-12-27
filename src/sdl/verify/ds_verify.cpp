@@ -504,7 +504,7 @@ void v2_vm_verify_tilemap(uint16_t ds_val) {
         bool found = false;
         for (uint16_t si = 0; (int16_t)si < (int16_t)table_end; si += 2) {
             if (ld16u(shadow + si + OBJ_CODE_SEG) == 0) continue;
-            if (ld16u(shadow + si + OBJ_ANIM_SUB) == spawn_idx) { found = true; break; }
+            if (ld16u(shadow + si + OBJ_SPAWN_IDX) == spawn_idx) { found = true; break; }
         }
         if (!found && spawn_err < 10) {
             printf("V2-SPAWN: obj spawn_idx=%d at (%d,%d) in viewport but NOT in object table\n",
@@ -646,10 +646,8 @@ void v2_phase_verify(const char* phase) {
 }
 
 // ============================================================================
-// Stuck-state + per-frame divergence detector.
-// Catches bugs where some DS field is supposed to change over time (counters,
-// timers, anim_id transitions) but stays stuck due to off-by-one or wrong
-// comparison in a v2 opcode handler. Runs at FRAME_END.
+// Per-frame divergence detector: the first time a column of an object differs, by name of the column. Runs at
+// FRAME_END.
 // ============================================================================
 void v2_frame_end_verify() {
     if (!v2_vm_real_ds_ptr) return;
@@ -661,44 +659,13 @@ void v2_frame_end_verify() {
     uint8_t* r = v2_vm_real_ds_ptr;
     uint16_t lvl = v2gs(s).level();
 
-    // ---- 1) Per-obj anim_id (0x16ED) change tracking ----
-    // For each obj 0..2*0xFE, record this frame's anim_id. If shadow vs real
-    // diverge at any obj's anim_id, flag (orig advances anim, v2 doesn't or v.v.).
-    static uint16_t prev_anim[256] = {0};
-    static int anim_stuck_frames[256] = {0};
-    static bool anim_diverge_logged[256] = {0};
-    for (int oi = 0; oi < 0xFE; oi += 2) {
-        uint16_t s_aid = ld16u(s + oi + OBJ_ANIM_IDX);
-        uint16_t r_aid = ld16u(r + oi + OBJ_ANIM_IDX);
-        // Divergence: orig has different anim_id than v2 → likely the cutscene
-        // controller in orig advanced anim but v2 didn't (or v.v.).
-        if (s_aid != r_aid && !anim_diverge_logged[oi]) {
-            anim_diverge_logged[oi] = true;
-            fprintf(stderr,
-              "V2-FE-ANIM-DIVERGE[f%d]: obj=%02X anim_id real=%04X shadow=%04X (lvl=%04X)\n",
-              _frame, oi, r_aid, s_aid, lvl);
-        }
-        // Stuck detector: same anim_id across 60+ frames in shadow but real changed.
-        if (s_aid == prev_anim[oi]) anim_stuck_frames[oi]++;
-        else anim_stuck_frames[oi] = 0;
-        prev_anim[oi] = s_aid;
-    }
-
-    // ---- 2) Per-obj accumulator-like counter divergence ----
-    // ds:[obj+0x141D] = collision flag, often used as countdown.
-    // ds:[obj+0x1715] = frame counter.
-    // ds:[obj+0x196D], 0x1945 = velocities.
-    // ds:[obj+0x16ED] = anim_id (covered above).
-    // Compare each across all obj slots.
+    // ---- 1) The objects' columns ----
+    // The type (another record means the orig has made another object in the slot, or a viking died on one side),
+    // who moves it, the timer, the velocities, the place in its script and in its animation: each across all slots.
     static const uint16_t per_obj_offsets[] = {
-        OBJ_ANIM_TABLE,  // collision/counter flag
-        OBJ_TIMER,  // frame counter
-        OBJ_VEL_Y,  // Y velocity
-        OBJ_VEL_X,  // X velocity
-        OBJ_PC,  // collision-VM PC
-        0x18AD,  // anim PC (per memory)
+        OBJ_TYPE, OBJ_MOVED_BY, OBJ_TIMER, OBJ_VEL_Y, OBJ_VEL_X, OBJ_PC, OBJ_ANIM_PC,
     };
-    static bool per_obj_logged[6][256] = {};
+    static bool per_obj_logged[sizeof per_obj_offsets / sizeof per_obj_offsets[0]][256] = {};
     int field_idx = 0;
     for (uint16_t off : per_obj_offsets) {
         for (int oi = 0; oi < 0xFE; oi += 2) {
@@ -714,7 +681,7 @@ void v2_frame_end_verify() {
         field_idx++;
     }
 
-    // ---- 3) Global accumulator (ds:0x8A) divergence ----
+    // ---- 2) Global accumulator (ds:0x8A) divergence ----
     {
         uint16_t sv = v2gs(s).accumulator(), rv = v2gs(r).accumulator();
         static bool logged = false;
@@ -725,27 +692,7 @@ void v2_frame_end_verify() {
         }
     }
 
-    // ---- 4) Stuck-state detection: per-frame change count for key fields ----
-    // If v2 hasn't changed a critical field in N frames during gameplay, log.
-    // Helps catch "counter stuck" bugs where v2's opcode never decrements past 1.
-    static uint16_t prev_obj_141D[256] = {0};
-    static int stuck_141D[256] = {0};
-    static bool stuck_141D_logged[256] = {0};
-    for (int oi = 0; oi < 0xFE; oi += 2) {
-        uint16_t v = ld16u(s + oi + OBJ_ANIM_TABLE);
-        if (v == prev_obj_141D[oi]) stuck_141D[oi]++;
-        else stuck_141D[oi] = 0;
-        prev_obj_141D[oi] = v;
-        // Flag if stuck for 60+ frames AND value is suspicious (1, 0xFFFF, near-zero non-zero)
-        if (stuck_141D[oi] == 60 && (v == 1 || v == 2 || (v != 0 && v < 10)) && !stuck_141D_logged[oi]) {
-            stuck_141D_logged[oi] = true;
-            fprintf(stderr,
-              "V2-FE-STUCK[f%d]: obj=%02X ds:OBJ_ANIM_TABLE=%04X stuck for 60 frames (likely off-by-one counter, lvl=%04X)\n",
-              _frame, oi, v, lvl);
-        }
-    }
-
-    // ---- 5) Per-frame DS hash divergence summary (every 30 frames) ----
+    // ---- 3) Per-frame DS hash divergence summary (every 30 frames) ----
     if (_frame % 30 == 0) {
         // Count diff bytes (excluding skip-list addresses)
         int total_diff = 0;
@@ -763,10 +710,10 @@ void v2_frame_end_verify() {
 uint32_t v2_obj_hash(uint8_t* ds, uint16_t obj_idx) {
     uint32_t h = 0;
     static const uint16_t offs[] = {
-        OBJ_CODE_SEG, OBJ_PC, OBJ_ALT_PC, OBJ_ANIM_TABLE, OBJ_WIDTH, OBJ_HEIGHT, OBJ_BBOX_Y0, OBJ_BBOX_Y1,
-        OBJ_BBOX_X0, OBJ_BBOX_X1, OBJ_FLAGS, OBJ_RES_HANDLE, OBJ_RES_COST, OBJ_STATE_IDX, OBJ_CLASS_BITS, OBJ_ANIM_DX,
-        OBJ_ANIM_DY, OBJ_SPAWN_POOL, OBJ_ANIM_SUB, OBJ_ANIM_IDX, OBJ_TIMER, OBJ_WORLD_X, OBJ_WORLD_Y, OBJ_VEL_X_MAX,
-        OBJ_VEL_Y_MAX, OBJ_TYPE_ID, OBJ_PARENT, OBJ_CHILD, OBJ_SPRITE_BASE, OBJ_STATE_187D, OBJ_STATE_18A5, OBJ_STATE_18CD,
+        OBJ_CODE_SEG, OBJ_PC, OBJ_ALT_PC, OBJ_MOVED_BY, OBJ_WIDTH, OBJ_HEIGHT, OBJ_BBOX_Y0, OBJ_BBOX_Y1,
+        OBJ_BBOX_X0, OBJ_BBOX_X1, OBJ_FLAGS, OBJ_HEALTH, OBJ_DAMAGE, OBJ_KIND, OBJ_CLASS_BITS, OBJ_ANIM_DX,
+        OBJ_ANIM_DY, OBJ_SPAWN_ARG, OBJ_SPAWN_IDX, OBJ_TYPE, OBJ_TIMER, OBJ_WORLD_X, OBJ_WORLD_Y, OBJ_VEL_X_MAX,
+        OBJ_VEL_Y_MAX, OBJ_TILE_CLASS, OBJ_PARENT, OBJ_CHILD, OBJ_SPRITE_BASE, OBJ_STATE_187D, OBJ_EVENT, OBJ_EVENT_ARG,
         OBJ_STATE_18F5, 0x191D, OBJ_VEL_X, OBJ_VEL_Y, OBJ_FRAC_X, OBJ_FRAC_Y, OBJ_ANIM_PC, OBJ_SUB_SLOT,
         OBJ_SUB_END, OBJ_SUB_COUNT, OBJ_X_PREV, OBJ_Y_PREV, OBJ_COLL_BITS, OBJ_HALF_W, OBJ_HALF_H,
     };

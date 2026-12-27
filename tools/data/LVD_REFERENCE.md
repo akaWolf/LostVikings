@@ -37,13 +37,14 @@ A branch statement (`if …`, `search_*`) ends in `goto L`; a call-branch in `ca
 | 0A | `vflip if self.flags&0x80` | — |  |
 | 0B | `hflip` | — |  |
 | 0C | `vflip` | — |  |
-| 0E | `mark_anim_sub` | — |  |
-| 11 | `res_deduct(partner)` | — |  |
-| 12 | `res_deduct(partner) #12` | — |  |
-| 17 | `vel {0},{1} anim_tbl=0` | v v |  |
-| 18 | `vel {0},{1} anim_tbl=partner` | v v |  |
+| 0D | `spawn_on` | — |  |
+| 0E | `spawn_off` | — |  |
+| 11 | `take_damage(partner)` | — |  |
+| 12 | `deal_damage(partner)` | — |  |
+| 17 | `vel {0},{1} moved_by=0` | v v |  |
+| 18 | `vel {0},{1} moved_by=partner` | v v |  |
 | 1A | `if coll_155d6_vik(f={0}) call L` | b | call-branch |
-| 1B | `obj0.vel {0},{1} obj0.anim_tbl=self` | v v |  |
+| 1B | `obj0.vel {0},{1} obj0.moved_by=self` | v v |  |
 | 1C | `if anim_timer_zero goto L` | — | branch |
 | 1D | `if coll_156c0_vik(class={0}) call L` | w | call-branch |
 | 1E | `if probe_up0({0}) goto L` | b | branch |
@@ -67,7 +68,7 @@ A branch statement (`if …`, `search_*`) ends in `goto L`; a call-branch in `ca
 | 37 | `if coll_155d6(f={0}) call L` | b | call-branch |
 | 38 | `if coll_156c0(class={0}) call L` | w | call-branch |
 | 39 | `discard3 {0},{1},{2}` | r r r |  |
-| 3A | `res_deduct(partner) #3A` | — |  |
+| 3A | `deal_damage(partner) #3A` | — |  |
 | 3B | `shake_y({0})` | w |  |
 | 3C | `if coll_down_1584e(f={0}) call L` | b | call-branch |
 | 3D | `pal_shade({0},{1},{2})` | r r r |  |
@@ -218,7 +219,7 @@ a, b, l = channel targets: `self.f`, `[g]`, `partner.f`, `drop`.
 
 | op | statement | meaning |
 |---|---|---|
-| 14 | `spawn(t=TT, x=V, y=V, pool=V, fl=V)` | create an object of class TT at x,y (sub_14f59 -> sub_13809) |
+| 14 | `spawn(t=TT, x=V, y=V, arg=V, fl=V)` | create an object of class TT at x,y with that spawn_arg (sub_14f59 -> sub_13809) |
 | 15 | `a, b = delta(active_vik)` | a,b = the position relative to the active viking (sub_150fc) |
 | 16 | `a, b = delta(partner)` | a,b = the position delta to the partner, x then y (sub_15106) |
 | 26 | `a, b = quad(x, y)` | a,b = x >> 4, y >> 4: the tile column/row of world x,y (sub_14edd) |
@@ -246,7 +247,7 @@ a, b, l = channel targets: `self.f`, `[g]`, `partner.f`, `drop`.
 * `if same_facing(partner) goto L` / `if !same_facing(partner) goto L` — `acc = bit(self.flags & 0x40)` + `if acc == / != bit(partner.flags & 0x40)`.
 * `if A & B == A goto L` / `!= A` — `[0206] = A`, `[0206] &= B`, `if A == / != [0206] goto L`: every bit of A is (not) set in B (the switch words against the pool).
 * `hurt partner event=K amount=A facing` — `partner.event = K`, `partner.event_arg = A`, `partner.event_arg = setbit(partner.event_arg, 0x8000, bit(self.flags & 0x40))`.
-* `anim_by_viking erik=A, baleog=B, olaf=C goto L [fallthrough]` — `select self.anim_idx: 0 -> b, 2 -> c`, `anim A`, `goto L`, then the states `b: anim B; goto L` and `c: anim C; goto L` (or `anim C` falling through); the two side states are written by the compiler.
+* `anim_by_viking erik=A, baleog=B, olaf=C goto L [fallthrough]` — `select self.type: 0 -> b, 2 -> c`, `anim A`, `goto L`, then the states `b: anim B; goto L` and `c: anim C; goto L` (or `anim C` falling through); the two side states are written by the compiler.
 * `loop X:` — a state whose last statement is `goto X`; the header implies it.
 * `sfx NAME vol V` (op 02: the word V<<8 | sequence — the PC plays the low byte, V is the console's volume byte) and `sfx_stop NAME` (op 04); NAME is the `sfx` dictionary name of the sequence or its number; the anim command `sfx NAME vol V` uses the same names.
 * `func NAME:` with inner labels `  NAME:`; `call F(self.f = N, [g] = N, acc = X)` — Functions.

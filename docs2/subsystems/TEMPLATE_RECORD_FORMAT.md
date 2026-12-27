@@ -11,11 +11,11 @@ for byte against orig eips 0x3E52..0x3F2A) and the anim-switch site
 | +2  | byte | sub-sprite count (low 7 bits) \| 0x80 = "big pool" flag (spawn_pool_sel += 2) | spawn |
 | +3  | word | code pointer P | spawn sets `OBJ_PC = P + 3`; anim-switch sets `OBJ_PC = P` |
 | +5  | word | (not read by spawn — anim-VM side, TBD) | anim |
-| +7  | word | OBJ_RES_HANDLE | spawn |
+| +7  | word | OBJ_HEALTH | spawn |
 | +9  | byte | OBJ_WIDTH | spawn |
 | +A  | byte | OBJ_HEIGHT | spawn |
-| +B  | word | OBJ_RES_COST | spawn |
-| +D  | word | OBJ_STATE_IDX | spawn |
+| +B  | word | OBJ_DAMAGE | spawn |
+| +D  | word | OBJ_KIND | spawn |
 | +F  | word | OBJ_CLASS_BITS | spawn |
 | +11 | word | OBJ_VEL_X_MAX clamp | spawn |
 | +13 | word | OBJ_VEL_Y_MAX clamp | spawn |

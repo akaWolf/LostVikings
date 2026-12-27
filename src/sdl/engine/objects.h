@@ -19,7 +19,7 @@ void v2_spawn_bounds_scan_13a94(GameState& g);   // loc_13a94: clamp bounds + sp
 void v2_spawn_visible_13a0e(GameState& g);   // sub_13a0e: initial viewport scan — called from sub_11080 level init.
 void v2_spawn_vikings_11569(GameState& g, uint16_t di_table);
 uint16_t v2_spawn_table_end_11383(GameState& g);   // sub_11383: find end of spawn table.
-bool v2_spawn_gate_13d30(GameState& g, uint16_t di_spawn);
+bool v2_spawn_gate_13d30(GameState& g, uint16_t spawn_idx);
 int32_t v2_spawn_slot_13d52(GameState& g);   // sub_13d52 (seg000 eips 0x3D52..0x3D67): first free slot in 0..0x28.
 void v2_subsprite_walk_12fc6(GameState& g);
 void v2_subsprite_walk_12fcb(GameState& g);

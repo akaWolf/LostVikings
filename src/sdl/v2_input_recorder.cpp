@@ -281,7 +281,7 @@ void net_capture_impl(const SDL_Event* e, bool from_replay, int player) {
         uint16_t kv = 0, so = 0;
         v2_keymap_lookup_sdl(e->key.keysym.sym, &kv, &so);
         if (kv == 0) return;
-        net_push(kind, with_player(action, (kv & 0x2000) ? 0 : g_net_local));
+        net_push(kind, with_player(action, (kv & INPUT_INVENTORY) ? 0 : g_net_local));
         return;
     }
     net_push(kind, action);
@@ -293,7 +293,7 @@ void net_capture_bits(uint16_t bits, bool down) {
     for (int b = 0; b < 16; b++) {
         const uint16_t bit = (uint16_t)(1u << b);
         if (!(bits & bit)) continue;
-        net_push(down ? 0 : 1, with_player(bits_token(bit).c_str(), (bit & 0x2000) ? 0 : g_net_local));
+        net_push(down ? 0 : 1, with_player(bits_token(bit).c_str(), (bit & INPUT_INVENTORY) ? 0 : g_net_local));
     }
 }
 // a replay's bits event in a lockstep game: kept when its player is this one (the loopback

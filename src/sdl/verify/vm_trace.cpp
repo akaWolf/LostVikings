@@ -113,13 +113,13 @@ void v2_vm_verify_init(uint16_t obj_idx, uint16_t orig_es, uint16_t orig_pc, uin
     uint16_t v2_es = code_seg;
     uint16_t v2_pc;
 
-    if ((flags & 0x200) || ld16u(v2_vm_real_ds_ptr + DS_TRANSITION) != 0) {
-        uint16_t anim_idx = ld16u(v2_vm_real_ds_ptr + obj_idx + OBJ_ANIM_IDX);
-        if (anim_idx & 0x8000) return;
+    if ((flags & OBJF_OUTSIDE) || ld16u(v2_vm_real_ds_ptr + DS_TRANSITION) != 0) {
+        uint16_t type = ld16u(v2_vm_real_ds_ptr + obj_idx + OBJ_TYPE);
+        if (type & 0x8000) return;
         v2_es = ld16u(v2_vm_real_ds_ptr + DS_SEG_ANIM);
-        uint16_t bx_anim = anim_idx * 0x15;
+        uint16_t record = type * 0x15;
         uint8_t* anim_ptr = v2_m2c_base + ((uint32_t)v2_es << 4);
-        v2_pc = ld16u(anim_ptr + bx_anim + 3);
+        v2_pc = ld16u(anim_ptr + record + 3);
     } else {
         v2_pc = ld16u(v2_vm_real_ds_ptr + obj_idx + OBJ_PC);
     }

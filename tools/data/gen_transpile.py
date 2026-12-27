@@ -572,25 +572,25 @@ def inline_wave3(op, body, kind, tgt, nxt, pc):
         return [f'vm.self().anim_pc(0x{imm:04X});',
                 'vm.self().anim_timer(1);',
                 f'vm.pc = 0x{nxt:04X};']
-    if op == 0x18:   # anim_tbl=partner; vel = two signed bytes
+    if op == 0x18:   # moved_by = partner; vel = two signed bytes
         vx = body[0] - 256 if body[0] >= 128 else body[0]
         vy = body[1] - 256 if body[1] >= 128 else body[1]
-        return ['vm.self().anim_table(vm.self().partner());',
+        return ['vm.self().moved_by(vm.self().partner());',
                 f'vm.self().vel_x((uint16_t)(int16_t){vx});',
                 f'vm.self().vel_y((uint16_t)(int16_t){vy});',
                 f'vm.pc = 0x{nxt:04X};']
-    if op == 0x17:   # anim_tbl=0; vel
+    if op == 0x17:   # moved_by = 0; vel
         vx = body[0] - 256 if body[0] >= 128 else body[0]
         vy = body[1] - 256 if body[1] >= 128 else body[1]
         return ['{ uint16_t _o = vm.global_r(DS_CUR_OBJ);',
-                '  vm.obj_at(_o).anim_table(0);',
+                '  vm.obj_at(_o).moved_by(0);',
                 f'  vm.obj_at(_o).vel_x((uint16_t)(int16_t){vx});',
                 f'  vm.obj_at(_o).vel_y((uint16_t)(int16_t){vy}); }}',
                 f'vm.pc = 0x{nxt:04X};']
-    if op == 0x1B:   # obj0: [OBJ_ANIM_TABLE global] = cur; obj0.vel
+    if op == 0x1B:   # obj0: [OBJ_MOVED_BY global] = cur; obj0.vel
         vx = body[0] - 256 if body[0] >= 128 else body[0]
         vy = body[1] - 256 if body[1] >= 128 else body[1]
-        return ['vm.ds_write(OBJ_ANIM_TABLE, vm.global_r(DS_CUR_OBJ));',
+        return ['vm.ds_write(OBJ_MOVED_BY, vm.global_r(DS_CUR_OBJ));',
                 f'vm.obj_at(0).vel_x((uint16_t)(int16_t){vx});',
                 f'vm.obj_at(0).vel_y((uint16_t)(int16_t){vy});',
                 f'vm.pc = 0x{nxt:04X};']
@@ -608,17 +608,17 @@ def inline_wave3(op, body, kind, tgt, nxt, pc):
         return ['{ uint16_t _o = vm.global_r(DS_CUR_OBJ);',
                 f'  if ({cond}) v2_vm_vflip_body_13757(vm, _o); }}',
                 f'vm.pc = 0x{nxt:04X};']
-    if op == 0x11:   # res_deduct: si=CUR, di=PARTNER (roles differ from 12/3A!)
+    if op == 0x11:   # take_damage: si=CUR, di=PARTNER (roles differ from 12/3A!)
         return ['{ uint16_t _si = vm.global_r(DS_CUR_OBJ);',
                 '  uint16_t _di = vm.obj_at(_si).partner();',
                 '  vm.si_track = _si; vm.di_track = _di;   // orig regs at RETN',
-                '  v2_vm_res_deduct_15505(vm, _si, _di); }',
+                '  v2_vm_damage_15505(vm, _si, _di); }',
                 f'vm.pc = 0x{nxt:04X};']
-    if op in (0x12, 0x3A):   # res_deduct: di=CUR, si=PARTNER
+    if op in (0x12, 0x3A):   # deal_damage: di=CUR, si=PARTNER
         return ['{ uint16_t _di = vm.global_r(DS_CUR_OBJ);',
                 '  uint16_t _si = vm.obj_at(_di).partner();',
                 '  vm.si_track = _si; vm.di_track = _di;   // orig regs at RETN',
-                '  v2_vm_res_deduct_15505(vm, _si, _di); }',
+                '  v2_vm_damage_15505(vm, _si, _di); }',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0x2F:
         return ['v2_vm_anim_interp_1303a(vm);',
@@ -969,7 +969,7 @@ def inline_wave5(op, body, kind, tgt, nxt, pc):
         if used is None: return None
         L.append('  { uint16_t _o = vm.global_r(DS_CUR_OBJ);')
         L.append('    vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));')
-        L.append('    vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h')
+        L.append('    vm.obj_at(_o).moved_by(0x100); }   // MOV [si+141D],100h')
         L.append('}')
         L.append(f'vm.pc = 0x{nxt:04X};')
         return L
@@ -990,7 +990,7 @@ def inline_wave5(op, body, kind, tgt, nxt, pc):
         else:   # 0x34: nearest-viking scan (exact semantics)
             L.append('  uint16_t _bd = 0xFFFF;')
             L.append('  for (uint16_t _si = 0; _si < 6; _si += 2) {')
-            L.append('      if (vm.obj_at(_si).res_handle() == 0) continue;')
+            L.append('      if (vm.obj_at(_si).health() == 0) continue;')
             L.append('      int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());')
             L.append('      if (_dx < 0) _dx = -_dx;')
             L.append('      int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());')
@@ -1113,7 +1113,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         return L
     if op == 0x0E:
         return ['{ vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h',
-                '  int16_t _v = (int16_t)vm.self().anim_sub();',
+                '  int16_t _v = (int16_t)vm.self().spawn_idx();',
                 '  vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]',
                 '  if (_v >= 0) {',
                 '      uint16_t _bit = (uint16_t)(_v & 7);',

@@ -13,7 +13,7 @@ void v2_fntest_call_sub_10e99_vm(uint8_t* test_shadow) {
 void v2_fntest_call_sub_15505(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     GameState w{test_shadow};
     V2VM vm{w};
-    v2_vm_res_deduct_15505(vm, si, di);
+    v2_vm_damage_15505(vm, si, di);
 }
 
 // Unit 120: sub_13c93 — despawn (subs clear, unlink, 372 shrink, respawn tail).

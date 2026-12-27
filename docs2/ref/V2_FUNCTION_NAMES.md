@@ -118,7 +118,7 @@ Generated from source on 2026-07-22 (waves 1, 2, 2b, fx, 2c).
 | sub_15403 | `v2_vm_read_indexed_field_15403` |
 | sub_15445 | `v2_vm_read_indexed_field_15445` |
 | sub_154bf | `v2_vm_setter_154bf` |
-| sub_15505 | `v2_vm_res_deduct_15505` |
+| sub_15505 | `v2_vm_damage_15505` |
 | sub_155d6 | `v2_vm_collision_check_155d6` |
 | sub_156c0 | `v2_vm_collision_check_156c0` |
 | sub_15788 | `v2_vm_collision_check_15788` |

@@ -116,14 +116,14 @@ static void v2_vga_selector_118ad(GameState& g, uint16_t di_in) {
 // returned a negative si at once.
 static uint16_t v2_viking_death_scan_12e2d(GameState& g, uint16_t si) {
     if ((int16_t)si >= 6) return si;                                                   // 2E2D CMP si,6 / JGE
-    if ((int16_t)g.obj_at(si).anim_idx() >= 0) return si;                      // 2E32 CMP [si+16ED],0 / JNS
+    if ((int16_t)g.obj_at(si).type() >= 0) return si;                      // 2E32 CMP [si+16ED],0 / JNS
     g.scroll_delta_x(5);
     g.scroll_delta_y(5);
     uint16_t start = g.active_viking();
     si += 2; if ((int16_t)si >= 6) si = 0;                                             // 2E45 ADD si,2; CMP si,6; JL
-    if (si != start && (int16_t)g.obj_at(si).anim_idx() >= 0) return si;
+    if (si != start && (int16_t)g.obj_at(si).type() >= 0) return si;
     si += 2; if ((int16_t)si >= 6) si = 0;                                             // 2E5D ADD si,2; CMP si,6; JL
-    if (si != start && (int16_t)g.obj_at(si).anim_idx() >= 0) return si;
+    if (si != start && (int16_t)g.obj_at(si).type() >= 0) return si;
     return 0xFFFF;
 }
 
@@ -136,24 +136,24 @@ void v2_viking_death_next_12e16(GameState& g) {
     if (si == 0xFFFF) g.frame_flags(g.frame_flags() | (2));
 }
 
-// sub_12e84: viking cycling by input bits (0x20=prev, 0x10=next in ds:0x3B8);
-// skips vikings with zero [si+0x15AD]; found → clear blink bit on the sprite,
+// sub_12e84: viking cycling by the input edges INPUT_PREV_VIKING, INPUT_NEXT_VIKING (ds:0x3B8);
+// skips the dead, zero [si+0x15AD]; found → clear blink bit on the sprite,
 // [3C2]=si, [34E]/[350]=5. sub_12e79 gates it on byte ds:0x25BA.
 static void v2_viking_cycle_12e84(GameState& g) {
     uint16_t new_input = g.input_edges();
     int16_t si_v = -1;
-    if (new_input & 0x20) {
+    if (new_input & INPUT_PREV_VIKING) {
         si_v = (int16_t)g.active_viking();
         do {
             si_v -= 2; if (si_v < 0) si_v = 4;               // SUB si,2; JNS; MOV si,4
             if ((uint16_t)si_v == g.active_viking()) { si_v = -1; break; }
-        } while (g.word((uint16_t)((uint16_t)si_v + VIK_PORTRAIT)) == 0);
-    } else if (new_input & 0x10) {
+        } while (g.obj_at((uint16_t)si_v).health() == 0);
+    } else if (new_input & INPUT_NEXT_VIKING) {
         si_v = (int16_t)g.active_viking();
         do {
             si_v += 2; if (si_v >= 6) si_v = 0;              // ADD si,2; CMP 6; JL; MOV si,0
             if ((uint16_t)si_v == g.active_viking()) { si_v = -1; break; }
-        } while (g.word((uint16_t)((uint16_t)si_v + VIK_PORTRAIT)) == 0);
+        } while (g.obj_at((uint16_t)si_v).health() == 0);
     }
     if (si_v >= 0) {
         uint16_t di_v = g.obj_at((uint16_t)si_v).sub_slot();
@@ -170,7 +170,7 @@ void v2_viking_cycle_12e79(GameState& g) {
     if (g.active_vk_sel_b() != 0) v2_viking_cycle_12e84(g);
 }
 
-static void v2_hud_health_120ff(GameState& g);
+static void v2_hud_status_120ff(GameState& g);
 static void v2_hud_item_sync_12199(GameState& g);
 static void v2_portrait_sync_11b0b(GameState& g);
 
@@ -183,7 +183,7 @@ void v2_viking_proximity_11f47(GameState& g) {
     g.hud_force_b(0xFF);                          // byte_2892B
     uint16_t di = g.active_viking();
     for (uint16_t si = 0; si < 6; si += 2) {
-        if (g.obj_at(si).res_handle() == 0) continue;
+        if (g.obj_at(si).health() == 0) continue;
         int16_t ax_d = (int16_t)g.obj_at(si).world_x()
                      - (int16_t)g.obj_at(di).world_x();   // sub ax, [di+173Dh]: the address 16 bits wide (di is FFFFh once no viking is left)
         if (ax_d < 0) ax_d = -ax_d;
@@ -220,11 +220,11 @@ static void v2_hud_sel_sync_1205b(GameState& g) {
 }
 
 // sub_11792: per-frame HUD update — gated on [25CF]&1 and level != 0x2C:
-// 120ff (healthbars) → 12199 (item sync) → loc_1205B (selector sync) →
+// 120ff (status) → 12199 (item sync) → loc_1205B (selector sync) →
 // 11b0b (portraits).
 void v2_hud_update_11792(GameState& g) {
-    if (!(g.level_flags_b() & 1) || g.level() == 0x2C) return;
-    v2_hud_health_120ff(g);
+    if (!(g.level_flags_b() & LEVELF_HUD) || g.level() == 0x2C) return;
+    v2_hud_status_120ff(g);
     v2_hud_item_sync_12199(g);
     v2_hud_sel_sync_1205b(g);
     v2_portrait_sync_11b0b(g);
@@ -244,12 +244,12 @@ static uint16_t v2_hud_selectors_120d1(GameState& g) {
     v2_draw_hud_selector(dsv, v1 * 2);
     v2_vga_selector_118ad(g, v1 * 2);
     // viking 2: word_288fc (0x41C) = word_288f6 (0x416)
-    uint16_t v2v = g.hud_sel_2();
+    uint16_t v2v = g.hud_sel(1);
     g.hud_sel_prev(1, v2v);
     v2_draw_hud_selector(dsv, (v2v + 4) * 2);
     v2_vga_selector_118ad(g, (v2v + 4) * 2);
     // viking 3: word_288fe (0x41E) = word_288f8 (0x418)
-    uint16_t v3 = g.hud_sel_3();
+    uint16_t v3 = g.hud_sel(2);
     g.hud_sel_prev(2, v3);
     v2_draw_hud_selector(dsv, (v3 + 8) * 2);
     v2_vga_selector_118ad(g, (v3 + 8) * 2);
@@ -280,18 +280,17 @@ static void v2_hud_item_sync_12199(GameState& g) {
     } while ((int16_t)di2 < 0x18);                                          // 21B3 cmp di, 18h / 21B6 jl loc_1219C
 }
 
-// sub_120ff: healthbar state per viking — 2 if dead ([vk*2+16ED] negative),
-// 1 if not the active viking, 0 if active; prev saved to 0x43B..; redraw on
-// change (117d0).
-static void v2_hud_health_120ff(GameState& g) {
+// sub_120ff: the status of each viking's place in the band — 2 if he is dead ([vk*2+16ED]: no type any more),
+// 1 if he is not the active one, 0 if he is; the one before saved to 0x43B..; painted on a change (117d0).
+static void v2_hud_status_120ff(GameState& g) {
     for (int vk = 0; vk < 3; vk++) {
-        uint16_t prev = g.hud_health(vk);
-        g.hud_health_prev(vk, prev);
-        int16_t hv = (int16_t)g.obj_at((uint16_t)(vk * 2)).anim_idx();
-        uint16_t ax = (hv < 0) ? 2 : (g.active_viking() != (uint16_t)(vk * 2)) ? 1 : 0;
+        uint16_t prev = g.hud_status(vk);
+        g.hud_status_prev(vk, prev);
+        const bool dead = (int16_t)g.obj_at((uint16_t)(vk * 2)).type() < 0;
+        uint16_t ax = dead ? 2 : (g.active_viking() != (uint16_t)(vk * 2)) ? 1 : 0;
         // UX stage 8 step 2 (co-op): a viking any player controls shows as the active one
-        if (g_v2_coop_players > 1 && hv >= 0) ax = (v2_coop_owner(g.eng.coop, (uint16_t)(vk * 2)) >= 0) ? 0 : 1;
-        g.hud_health(vk, ax);
+        if (g_v2_coop_players > 1 && !dead) ax = (v2_coop_owner(g.eng.coop, (uint16_t)(vk * 2)) >= 0) ? 0 : 1;
+        g.hud_status(vk, ax);
         if (ax != prev) {
             v2_draw_hud_healthbar(v2_current_ds_val, ax, vk, vk);
             v2_vga_healthbar_117d0(g, ax, vk, vk);
@@ -408,7 +407,7 @@ void v2_viking_blink_10813(GameState& g) {
     // loc_107A2: if active changed, clear previous viking's blink + reset counter
     if (active != prev) {
         if ((int16_t)prev < 6) { // SIGNED compare: CMP ax,6; JGE (0xFFFF=-1 < 6 -> enters)
-            int16_t p_anim = (int16_t)g.obj_at(prev).anim_idx();
+            int16_t p_anim = (int16_t)g.obj_at(prev).type();
             if (p_anim >= 0) {
                 uint16_t p_di = g.obj_at(prev).sub_slot();
                 ObjMem psub{g, p_di};        // previous viking's sub-sprite slot
@@ -447,29 +446,28 @@ void v2_viking_blink_10813(GameState& g) {
     }
 }
 
-// sub_11B0B: portrait/sound state sync + render, 3 vikings. Extracted from
+// sub_11B0B: the portraits, one for each viking: painted again when his health or his shield is not the one shown.
+// The picture is the health's, four further on for a shielded viking. Extracted from
 // 3 inline copies (12034-tail, 115d2-SF3, 11792-mirror) — divergence #26: the
 // 11792-mirror copy dropped the render call. Orig eip 0x1B0B (seg000 3515-83),
 // per viking k = 0..2:
-//   ax = [0x429+2k] (word_28909/0B/0D, sound state)
+//   ax = [0x429+2k] (word_28909/0B/0D, the shield)
 //   if (ax == [0x42F+2k] && [0x15AD+2k] == [0x423+2k]) skip;   // both unchanged
-//   si = [0x15AD+2k] (word_29A8D/8F/91, portrait idx); if ([0x429+2k] != 0) si += 4;
+//   si = [0x15AD+2k] (word_29A8D/8F/91, the health); if ([0x429+2k] != 0) si += 4;
 //   di = 2k; v2 render hook (orig m2c inline before CALL sub_11AA4) + sub_11AA4;
 //   [0x42F+2k] = [0x429+2k]; [0x423+2k] = [0x15AD+2k].
 static void v2_portrait_sync_11b0b(GameState& g) {
     for (int vk = 0; vk < 3; vk++) {
-        uint16_t snd  = g.portrait_snd(vk); // word_28909/0B/0D
-        uint16_t psnd = g.portrait_snd_prev(vk); // word_2890F/11/13
-        uint16_t por  = g.word((uint16_t)(VIK_PORTRAIT + vk * 2)); // word_29A8D/8F/91
-        uint16_t ppor = g.portrait_prev(vk); // word_28903/05/07
-        if (snd == psnd && por == ppor) continue;           // JNZ/JZ skip pair
-        uint16_t portrait_si = por;                         // re-read [0x15AD+2k]
-        if (snd != 0) portrait_si += 4;                     // CMP word,0; ADD si,4
+        const uint16_t shield = g.shield(vk);                                  // word_28909/0B/0D
+        const uint16_t health = g.obj_at((uint16_t)(vk * 2)).health();         // word_29A8D/8F/91
+        if (shield == g.shield_shown(vk) && health == g.health_shown(vk)) continue;   // word_2890F/11/13, word_28903/05/07: JNZ/JZ skip pair
+        uint16_t portrait_si = health;                                         // re-read [0x15AD+2k]
+        if (shield != 0) portrait_si += 4;                                     // CMP word,0; ADD si,4
         // orig v2 hook + CALL sub_11AA4 (VGA portrait render → the engine's frame.hud_buf)
         v2_draw_hud_portrait(v2_current_ds_val, vk * 2, portrait_si);
         v2_vga_portrait_11aa4(g, portrait_si, vk * 2);
-        g.portrait_snd_prev(vk, snd);        // sync sound tracking
-        g.portrait_prev(vk, por);            // sync portrait tracking
+        g.shield_shown(vk, shield);
+        g.health_shown(vk, health);
     }
 }
 
@@ -505,22 +503,22 @@ void v2_active_viking_init_11784(GameState& g) {
 
 // Wave B3c-I: HUD state trackers (extracted 11792-subtree mirrors).
 
-// sub_1200a: reset the healthbar prev-state trio [435]/[437]/[439] = 0xFFFF.
+// sub_1200a: no status is shown yet: [435]/[437]/[439] = 0xFFFF.
 static void v2_hud_reset_1200a(GameState& g) {
-    g.hud_health(0, 0xFFFF);
-    g.vk_state_3(0xFFFF);
-    g.vk_state_4(0xFFFF);
+    g.hud_status(0, 0xFFFF);
+    g.hud_status(1, 0xFFFF);
+    g.hud_status(2, 0xFFFF);
 }
 
-// sub_12034: reset the portrait/sound prev-state six [423..427]/[42F..433]
-// = 0xFFFF, then JMP sub_11B0B (portrait sync tail).
+// sub_12034: no portrait is shown yet: the health and the shield shown, [423..427]/[42F..433], = 0xFFFF, then JMP
+// sub_11B0B, which paints all three.
 static void v2_hud_reset_12034(GameState& g) {
-    g.portrait_prev(0, 0xFFFF);
-    g.portrait_snd_2(0xFFFF);
-    g.portrait_snd_3(0xFFFF);
-    g.portrait_snd_prev(0, 0xFFFF);
-    g.vk_state_1(0xFFFF);
-    g.vk_state_2(0xFFFF);
+    g.health_shown(0, 0xFFFF);
+    g.health_shown(1, 0xFFFF);
+    g.health_shown(2, 0xFFFF);
+    g.shield_shown(0, 0xFFFF);
+    g.shield_shown(1, 0xFFFF);
+    g.shield_shown(2, 0xFFFF);
     v2_portrait_sync_11b0b(g);
 }
 
@@ -528,7 +526,7 @@ static void v2_hud_reset_12034(GameState& g) {
 // HUD chunk load, then the reset/redraw chain 1200a → 1201d → 12034 → 120d1.
 void v2_hud_full_reinit_117ad(GameState& g) {
     g.hud_disp_mode(2);   // word_28820 — HUD redraw request (NOT 0x334)
-    if (!(g.level_flags_b() & 1)) return;
+    if (!(g.level_flags_b() & LEVELF_HUD)) return;
     v2_load_chunk_10cd8(g, 1, 0);
     v2_hud_reset_1200a(g);
     v2_hud_items_full_1201d(g);
@@ -541,24 +539,24 @@ void v2_hud_full_reinit_117ad(GameState& g) {
 // init value while orig updates them to match ds:0x15AD/0x15AF/0x15B1.
 void v2_portrait_sync_11b0b_per_frame(GameState& g) {
     // Same gating as orig sub_11792: only run if HUD active and not on level 0x2C.
-    if (!(g.level_flags_b() & 1) || g.level() == 0x2C) return;
+    if (!(g.level_flags_b() & LEVELF_HUD) || g.level() == 0x2C) return;
     // Viking 1
-    if (g.portrait_snd(0) != g.portrait_snd_prev(0) ||
-        g.word(VIK_PORTRAIT) != g.portrait_prev(0)) {
-        g.portrait_snd_prev(0, g.portrait_snd(0));
-        g.portrait_prev(0, g.word(VIK_PORTRAIT));
+    if (g.shield(0) != g.shield_shown(0) ||
+        g.obj_at(0).health() != g.health_shown(0)) {
+        g.shield_shown(0, g.shield(0));
+        g.health_shown(0, g.obj_at(0).health());
     }
     // Viking 2
-    if (g.hud_scratch_42b() != g.vk_state_1() ||
-        g.vk_portrait_snd_2() != g.portrait_snd_2()) {
-        g.vk_state_1(g.hud_scratch_42b());
-        g.portrait_snd_2(g.vk_portrait_snd_2());
+    if (g.shield(1) != g.shield_shown(1) ||
+        g.obj_at(2).health() != g.health_shown(1)) {
+        g.shield_shown(1, g.shield(1));
+        g.health_shown(1, g.obj_at(2).health());
     }
     // Viking 3
-    if (g.hud_scratch_42d() != g.vk_state_2() ||
-        g.vk_portrait_snd_3() != g.portrait_snd_3()) {
-        g.vk_state_2(g.hud_scratch_42d());
-        g.portrait_snd_3(g.vk_portrait_snd_3());
+    if (g.shield(2) != g.shield_shown(2) ||
+        g.obj_at(4).health() != g.health_shown(2)) {
+        g.shield_shown(2, g.shield(2));
+        g.health_shown(2, g.obj_at(4).health());
     }
 }
 
@@ -573,17 +571,17 @@ void v2_portrait_sync_11b0b_per_frame(GameState& g) {
 // itself: a caller with another si gets the original's answer, not a compare with its own si.
 uint16_t v2_viking_pick_next_12e2d(GameState& g, uint16_t si) {
     if ((int16_t)si >= 6) return si;                                 // 6065-6066 (JGE: signed)
-    if ((int16_t)g.obj_at(si).anim_idx() >= 0) return si; // 6067-6068
+    if ((int16_t)g.obj_at(si).type() >= 0) return si; // 6067-6068
     uint16_t start = g.active_viking();                              // ds:3C2 (6077, 6089)
     g.scroll_delta_x(5);                                             // 6069
     g.scroll_delta_y(5);                                             // 6070
     si += 2; if ((int16_t)si >= 6) si = 0;                           // 6071-6074 (JL: signed)
     if (si != start &&                                               // 6077-6078
-        (int16_t)g.obj_at(si).anim_idx() >= 0) // 6079-6080
+        (int16_t)g.obj_at(si).type() >= 0) // 6079-6080
         return si;
     si += 2; if ((int16_t)si >= 6) si = 0;                           // 6083-6086 (JL: signed)
     if (si != start &&                                               // 6089-6090
-        (int16_t)g.obj_at(si).anim_idx() >= 0) // 6091-6092
+        (int16_t)g.obj_at(si).type() >= 0) // 6091-6092
         return si;
     return 0xFFFF;                                                   // 6095
 }
@@ -735,7 +733,7 @@ bool v2_pause_items_11cbb(GameState& g) {
     if (mode == 0) {
         // Mode 0: item placement. Verified with seg000 lines 3725-3817.
         if (new_input == 0) return false;                  // 3726-3728 → CLC
-        if (new_input & 0x200) {
+        if (new_input & INPUT_LEFT) {
             // Left: find prev category via sub_12250 (seg000 3732-3761)
             // Orig: MOV di, word_28923; SHL di, 1; MOV ax, 0; CALL sub_1183d (clear current)
             v2_draw_hud_item(v2_current_ds_val, g.quit_active() << 1, 0);
@@ -754,7 +752,7 @@ bool v2_pause_items_11cbb(GameState& g) {
             }
             // Orig eip 0x1d09: MOV ax, 1; CALL sub_177bb (play SFX 1 — selector move)
             if (g.sfx_mute_lob() == 0) fx::play_sfx_no_audit(g, 1);
-        } else if (new_input & 0x100) {
+        } else if (new_input & INPUT_RIGHT) {
             // Right: find next category via sub_12250 (seg000 3765-3795)
             // Orig: MOV di, word_28923; SHL di, 1; MOV ax, 0; CALL sub_1183d (clear current)
             v2_draw_hud_item(v2_current_ds_val, g.quit_active() << 1, 0);
@@ -773,12 +771,12 @@ bool v2_pause_items_11cbb(GameState& g) {
             }
             // Orig eip 0x1d49: MOV ax, 1; CALL sub_177bb (play SFX 1 — selector move)
             if (g.sfx_mute_lob() == 0) fx::play_sfx_no_audit(g, 1);
-        } else if (new_input & 0x8000) {
+        } else if (new_input & INPUT_ACTION) {
             // Action (orig 3799-3802, eip 0x1D59): CALL sub_11F93 — place the
             // carried item; the mirror includes SFX 2/3/4, the special-slot
             // render and the loc_11FFB take-next tail (mode→1 unless refused).
             (void)v2_item_place_11f93(g);
-        } else if (new_input & 0x2000) {
+        } else if (new_input & INPUT_INVENTORY) {
             // Exit (orig 3806-3811, eip 0x1D66): CALL sub_11F93; place accepted
             // (no carry) → STC → leave the pause menu. №49: this path used a
             // TRIMMED inline copy (no SFX 2/3/4, no special-slot render) — the
@@ -796,12 +794,12 @@ bool v2_pause_items_11cbb(GameState& g) {
         // opens on a living active viking).
         // №49-fix: the switch tail now mirrors orig exactly — sub_120D1
         // (selector renders, was missing) and NO extra sub_1183d call.
-        if (new_input & 0x20) {
+        if (new_input & INPUT_PREV_VIKING) {
             uint16_t viking = g.active_viking();   // 3830
             for (;;) {
                 viking = (uint16_t)(viking - 2);                         // 3833 sub di, 2
                 if ((int16_t)viking < 0) viking = 4;                     // 3834-3835 jns / mov di, 4
-                if (g.obj_at(viking).res_handle() != 0) // 3838-3839 test [di+15ADh], 0FFFFh / jz loc_11D8A
+                if (g.obj_at(viking).health() != 0) // 3838-3839 test [di+15ADh], 0FFFFh / jz loc_11D8A
                     break;
             }
             if (viking != g.active_viking())       // 3840-3841
@@ -810,12 +808,12 @@ bool v2_pause_items_11cbb(GameState& g) {
         // Next viking (orig 3858-3885): same walk forwards 0→2→4 with wrap;
         // the wrap test is SIGNED (cmp di, 6 / jl) — a slot word of 0x8000 and
         // above stays as it is and its [di+15ADh] is read with the 64K wrap.
-        if (new_input & 0x10) {
+        if (new_input & INPUT_NEXT_VIKING) {
             uint16_t viking = g.active_viking();   // 3860
             for (;;) {
                 viking = (uint16_t)(viking + 2);                         // 3863 add di, 2
                 if ((int16_t)viking >= 6) viking = 0;                    // 3864-3866 cmp di, 6 / jl / mov di, 0
-                if (g.obj_at(viking).res_handle() != 0) // 3869-3870 test [di+15ADh], 0FFFFh / jz loc_11DD7
+                if (g.obj_at(viking).health() != 0) // 3869-3870 test [di+15ADh], 0FFFFh / jz loc_11DD7
                     break;
             }
             if (viking != g.active_viking())       // 3871-3872
@@ -841,7 +839,7 @@ bool v2_pause_items_11cbb(GameState& g) {
             g.quit_blink(0x11);
             if (g.sfx_mute_lob() == 0) fx::play_sfx_no_audit(g, 1);
         };
-        if (new_input & 0x200) {                                     // Left, 3889-3906
+        if (new_input & INPUT_LEFT) {                                     // Left, 3889-3906
             erase_old_slot();                                        // 3891-3894
             uint16_t viking = g.active_viking();
             if (g.hud_sel_at(viking) & 1) {                          // 3896-3897 test word ptr [di+414h], 1
@@ -850,7 +848,7 @@ bool v2_pause_items_11cbb(GameState& g) {
                 arrow_commit();                                      // 3900-3906
             }
         }
-        if (new_input & 0x100) {                                     // Right, 3910-3927
+        if (new_input & INPUT_RIGHT) {                                     // Right, 3910-3927
             erase_old_slot();                                        // 3912-3915
             uint16_t viking = g.active_viking();
             if (!(g.hud_sel_at(viking) & 1)) {                       // 3917-3918
@@ -859,7 +857,7 @@ bool v2_pause_items_11cbb(GameState& g) {
                 arrow_commit();                                      // 3921-3927
             }
         }
-        if (new_input & 0x800) {                                     // Up, 3931-3948
+        if (new_input & INPUT_UP) {                                     // Up, 3931-3948
             erase_old_slot();                                        // 3933-3936
             uint16_t viking = g.active_viking();
             if (g.hud_sel_at(viking) & 2) {                          // 3938-3939 test word ptr [di+414h], 2
@@ -868,7 +866,7 @@ bool v2_pause_items_11cbb(GameState& g) {
                 arrow_commit();                                      // 3942-3948
             }
         }
-        if (new_input & 0x400) {                                     // Down, 3952-3969
+        if (new_input & INPUT_DOWN) {                                     // Down, 3952-3969
             erase_old_slot();                                        // 3954-3957
             uint16_t viking = g.active_viking();
             if (!(g.hud_sel_at(viking) & 2)) {                       // 3959-3960
@@ -877,7 +875,7 @@ bool v2_pause_items_11cbb(GameState& g) {
                 arrow_commit();                                      // 3963-3969
             }
         }
-        if (new_input & 0x8000) {
+        if (new_input & INPUT_ACTION) {
             // Pick up (orig 3973-3976): CALL sub_121B9 (pop the selected
             // item → carry mode 0) then CALL sub_120D1 (selector commit,
             // UNCONDITIONAL — even when the slot was empty). Without the
@@ -886,7 +884,7 @@ bool v2_pause_items_11cbb(GameState& g) {
             v2_item_pop_121b9(g);                                    // 3975
             (void)v2_hud_selectors_120d1(g);                         // 3976
         }
-        if (new_input & 0x3000) {                          // 3979-3983
+        if (new_input & (INPUT_INVENTORY | INPUT_ESC)) {                          // 3979-3983
             g.quit_blink(0x11);   // 3981
             cbb_exit = true;                               // 3982 STC
         }

@@ -29,7 +29,7 @@ UNIT_TEST(state_a_bound_image_fills_the_members) {
     CHECK_EQ(w.differ(), 0);
     CHECK_EQ(v2gs(w.img).level(), ld16u(w.img + DS_LEVEL));
     CHECK_EQ(v2gs(w.img).pal_shade_r_b(), w.img[DS_PAL_SHADE_R]);
-    CHECK_EQ(v2gs(w.img).hud_health(2), ld16u(w.img + DS_HUD_HEALTH + 4));
+    CHECK_EQ(v2gs(w.img).hud_status(2), ld16u(w.img + DS_HUD_STATUS + 4));
     CHECK_EQ(v2gs(w.img).obj_world_x(19), ld16u(w.img + OBJ_WORLD_X + 38));
     CHECK_EQ(v2gs(w.img).pal_src_bat(767), w.img[DS_PAL_SRC + 767]);
 }
@@ -41,8 +41,8 @@ UNIT_TEST(state_a_store_goes_into_the_member_and_the_image) {
     CHECK_EQ(v2gs(w.img).level(), 0x1234);
     v2gs(w.img).pal_shade_r_b(0x5A);
     CHECK_EQ(w.img[DS_PAL_SHADE_R], 0x5A);
-    v2gs(w.img).hud_health(1, 0xBEEF);
-    CHECK_EQ(ld16u(w.img + DS_HUD_HEALTH + 2), 0xBEEF);
+    v2gs(w.img).hud_status(1, 0xBEEF);
+    CHECK_EQ(ld16u(w.img + DS_HUD_STATUS + 2), 0xBEEF);
     v2gs(w.img).obj_world_x(7, 0x0102);
     CHECK_EQ(ld16u(w.img + OBJ_WORLD_X + 14), 0x0102);
     v2gs(w.img).pal_out_bset(5, 0x3F);
@@ -123,9 +123,9 @@ UNIT_TEST(state_a_copy_of_a_state_is_its_segment_and_the_bytes_behind_it) {
 UNIT_TEST(state_an_index_past_its_field_is_the_word_at_that_address) {
     World w;
     // three words of health; the sixth is the word ten bytes on, another field's
-    const uint16_t a = (uint16_t)(DS_HUD_HEALTH + 10);
-    CHECK_EQ(v2gs(w.img).hud_health(5), ld16u(w.img + a));
-    v2gs(w.img).hud_health(5, 0xC0DE);
+    const uint16_t a = (uint16_t)(DS_HUD_STATUS + 10);
+    CHECK_EQ(v2gs(w.img).hud_status(5), ld16u(w.img + a));
+    v2gs(w.img).hud_status(5, 0xC0DE);
     CHECK_EQ(ld16u(w.img + a), 0xC0DE);
     CHECK_EQ(w.differ(), 0);
     // a column of twenty objects; the twenty-sixth word
@@ -198,10 +198,10 @@ UNIT_TEST(state_a_state_of_its_own_fields_is_read_and_stored_like_one_of_an_imag
     CHECK_EQ(g.level(), 0x0BAD);
     g.pal_shade_r_b(0x5A);
     CHECK_EQ(g.byte(DS_PAL_SHADE_R), 0x5A);
-    g.hud_health(1, 0xBEEF);
-    CHECK_EQ(g.word((uint16_t)(DS_HUD_HEALTH + 2)), 0xBEEF);
-    g.hud_health(5, 0xC0DE);                           // an index past its field: the word at that address
-    CHECK_EQ(g.word((uint16_t)(DS_HUD_HEALTH + 10)), 0xC0DE);
+    g.hud_status(1, 0xBEEF);
+    CHECK_EQ(g.word((uint16_t)(DS_HUD_STATUS + 2)), 0xBEEF);
+    g.hud_status(5, 0xC0DE);                           // an index past its field: the word at that address
+    CHECK_EQ(g.word((uint16_t)(DS_HUD_STATUS + 10)), 0xC0DE);
     g.obj_world_x(0x7462, 0x1357);                     // one that leaves the segment: 173Dh + 2 * 7462h = 10001h, the word at 0001h
     CHECK_EQ(g.word(0x0001), 0x1357);
     g.obj_at(0x0006).world_x(0x0102);                  // an object's column

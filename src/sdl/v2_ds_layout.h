@@ -36,13 +36,13 @@ constexpr uint16_t DS_MUSIC_MUTE     = 0x0302; // music mute flag
 constexpr uint16_t DS_SFX_MUTE       = 0x0304; // SFX mute flag (gates sub_177bb)
 constexpr uint16_t DS_PW_CHAR0       = 0x0310; // word_287F0..F6: password chars (4 words)
 constexpr uint16_t DS_TRANSITION     = 0x032F; // word_2880F: level-transition counter
-constexpr uint16_t DS_FRAME_FLAGS    = 0x0334; // word_28814: frame/transition bit flags
+constexpr uint16_t DS_FRAME_FLAGS    = 0x0334; // word_28814: frame/transition bit flags (FRAMEF_* below)
 constexpr uint16_t DS_OBJ_COUNT      = 0x0372; // word_28852: active object table end (slot*2 bound)
 constexpr uint16_t DS_PRIO_COUNT     = 0x0376; // word_28856: priority drain queue count
 constexpr uint16_t DS_PRIO_QUEUE     = 0x0378; // byte queue of slots (drained on DI register, #28); append at [DS_PRIO_COUNT], word each
 constexpr uint16_t DS_COLL_PHASE     = 0x0390; // word_28870: collision state machine (-1/0/+1 paths)
 constexpr uint16_t DS_COLL_BIT_IDX   = 0x038E; // collision bit index (per-pass, +=2 per op)
-constexpr uint16_t DS_INPUT_KEYS     = 0x03B6; // word_28896: held action bits
+constexpr uint16_t DS_INPUT_KEYS     = 0x03B6; // word_28896: held action bits (INPUT_* below)
 constexpr uint16_t DS_INPUT_EDGES    = 0x03B8; // word_28898: edge action bits
 constexpr uint16_t DS_INPUT_PREV     = 0x03BA; // word_2889A: previous press state (edge XOR base)
 constexpr uint16_t DS_ACTIVE_VIKING  = 0x03C2; // word_288A2: active viking slot
@@ -50,8 +50,8 @@ constexpr uint16_t DS_PREV_VIKING    = 0x03C4; // word_288A4: previous viking sl
 constexpr uint16_t DS_BLINK_COUNTER  = 0x03C6; // word_288A6: viking-switch blink countdown (0x15 start)
 constexpr uint16_t DS_GAME_MODE_AC   = 0x03CC; // word_288AC: whose keys the game takes (GAME_MODE_* below); 1 asks sub_116E3 for the transition path
 constexpr uint16_t DS_LEVEL          = 0x25AD; // word_2AA8D: current level id
-constexpr uint16_t DS_LEVEL_FLAGS    = 0x25CF; // byte_2AAAF: level flags (bit0 HUD, 0x42 chunk scenes)
-constexpr uint16_t DS_SPAWN_TABLE    = 0x25F6; // level object spawn/descriptor table: 14-byte (0x0E) entries, 0xFFFF-terminated (chunk_id/type/x/...); VM ops C7-CA index by OBJ_ANIM_SUB
+constexpr uint16_t DS_LEVEL_FLAGS    = 0x25CF; // byte_2AAAF: level flags (LEVELF_* below)
+constexpr uint16_t DS_SPAWN_TABLE    = 0x25F6; // level object spawn/descriptor table: 14-byte (0x0E) entries, 0xFFFF-terminated (chunk_id/type/x/...); VM ops C7-CA index by OBJ_SPAWN_IDX
 constexpr uint16_t DS_CMD_WRITE      = 0x218F; // word_2A66F: command-buffer write offset
 constexpr uint16_t DS_CMD_READ       = 0x2B64; // word_2B044: command-buffer read offset
 constexpr uint16_t DS_TRANSITION_LEVEL_TBL = 0x2B66; // level-transition table: 7 words (6 level ids + 0xFFFF terminator, ds_static: 02 09 08 0F 17 19 FFFF); walker si+=2 with wrap-to-0 on FFFF (loc_1031F)
@@ -109,7 +109,8 @@ constexpr uint16_t OBJ_ALT_PC        = 0x137D; // saved call-jump return PC
 constexpr uint16_t OBJ_COLL_BITS     = 0x13F5; // collision result bits (per bit-index)
 constexpr uint16_t OBJ_X_PREV        = 0x13A5; // previous-frame world X (backup before velocity apply)
 constexpr uint16_t OBJ_Y_PREV        = 0x13CD; // previous-frame world Y
-constexpr uint16_t OBJ_ANIM_TABLE    = 0x141D; // collision-lock/owner word: 0xFFFF free; op_17 writes 0, sub_137xx 0x100, op_1B obj0=self, op_18 =partner; 155xx scans skip non-FFFF
+constexpr uint16_t OBJ_MOVED_BY      = 0x141D; // what moves the object this frame: 0FFFFh — its own velocity (sub_1386B); 100h — the step a script gave it (opcode 48h);
+                                               // below that the slot of the object that carries it: sub_13916 takes over its mirror bits and its place (opcodes 17h, 18h, 1Bh)
 constexpr uint16_t OBJ_WIDTH         = 0x1445; // sprite width (anim header byte 9)
 constexpr uint16_t OBJ_HEIGHT        = 0x146D; // sprite height (anim header byte 0xA)
 constexpr uint16_t OBJ_HALF_H        = 0x1495; // half-height (despawn bounds check y±hh)
@@ -121,29 +122,29 @@ constexpr uint16_t OBJ_FIELD_BASE    = 0x14E5; // generic indexed-field bias: fi
 constexpr uint16_t OBJ_BBOX_Y1       = 0x150D; // bbox bottom
 constexpr uint16_t OBJ_BBOX_X0       = 0x1535; // bbox left
 constexpr uint16_t OBJ_BBOX_X1       = 0x155D; // bbox right
-constexpr uint16_t OBJ_FLAGS         = 0x1585; // status flags: the mirror bits (OBJF_* below); 0x200 set by the window scan on an object outside it, 0x800 exempts from the scan; 0x2000 asks for the ground snap; 0x4000 / 0x8000 add the scroll delta to the animation's dx / dy
-constexpr uint16_t OBJ_STATE_IDX     = 0x15FD; // object type/state id (scan filters)
-constexpr uint16_t OBJ_RES_HANDLE    = 0x15AD; // sprite resource refcount/handle (15505 release)
-constexpr uint16_t OBJ_RES_COST      = 0x15D5; // resource cost (15505 subtrahend)
+constexpr uint16_t OBJ_FLAGS         = 0x1585; // status flags (OBJF_* below)
+constexpr uint16_t OBJ_KIND          = 0x15FD; // what the other objects take it for, 1 — a viking (record +0Dh): the search of sub_155D6 is for one kind
+constexpr uint16_t OBJ_HEALTH        = 0x15AD; // the hits it can still take (record +7); a viking has 2 for each heart, 0 — dead
+constexpr uint16_t OBJ_DAMAGE        = 0x15D5; // the hits it takes from another's health (record +0Bh, sub_15505)
 constexpr uint16_t OBJ_CLASS_BITS    = 0x1625; // object class bit mask (anim header +0xF; TEST filters in area scans)
 constexpr uint16_t OBJ_ANIM_DX       = 0x164D; // last anim-scripted move delta X (walk mechanics result; flip-negated)
 constexpr uint16_t OBJ_ANIM_DY       = 0x1675; // last anim-scripted move delta Y (landing check reads sign)
-constexpr uint16_t OBJ_SPAWN_POOL    = 0x169D; // ds:0x374 snapshot at spawn (slot pool selector)
-constexpr uint16_t OBJ_ANIM_IDX      = 0x16ED; // animation index (bit15 = none)
-constexpr uint16_t OBJ_ANIM_SUB      = 0x16C5; // anim sub-state (op 0D/0E bit ops; 0xFFFF init)
+constexpr uint16_t OBJ_SPAWN_ARG     = 0x169D; // the word its maker gave it (ds:374h): the last of its entry in the spawn table, opcode 14h's third operand — a door's switches, an item's number
+constexpr uint16_t OBJ_TYPE          = 0x16ED; // the number of its type's record, 15h bytes each at ds:2E67h; 0, 1, 2 — Baleog, Erik, Olaf; a viking that has died has 0FFFFh
+constexpr uint16_t OBJ_SPAWN_IDX     = 0x16C5; // the number of its entry in the level's spawn table, 0Eh bytes each; 0FFFFh — a script made it. The entry's bit at ds:356h says it is to be made no more (opcodes 0Eh, 0Dh)
 constexpr uint16_t OBJ_TIMER         = 0x1715; // per-object timer
 constexpr uint16_t OBJ_WORLD_X       = 0x173D; // world X (pixels)
 constexpr uint16_t OBJ_WORLD_Y       = 0x1765; // world Y (pixels)
 constexpr uint16_t OBJ_VEL_X_MAX     = 0x178D; // X velocity clamp (anim header +0x11)
 constexpr uint16_t OBJ_VEL_Y_MAX     = 0x17B5; // Y velocity clamp (anim header +0x13)
-constexpr uint16_t OBJ_TYPE_ID       = 0x17DD; // scan type id (filter-table compares)
+constexpr uint16_t OBJ_TILE_CLASS    = 0x17DD; // the tile class it counts as for the others' probes (LUT_SCAN_FILTER lists), 0 — none: a platform is ground
 constexpr uint16_t OBJ_PARENT        = 0x1805; // spawner slot / linked-list prev (0xFFFF none; unlink pair of OBJ_CHILD)
 constexpr uint16_t OBJ_CHILD         = 0x182D; // spawned child slot (op 14 tail)
 constexpr uint16_t OBJ_SPRITE_BASE   = 0x1855; // sprite resource base offset
-constexpr uint16_t OBJ_STATE_187D    = 0x187D; // per-object state (spawn-cleared; orig template-copies via 13809 MOVSW block, no direct reader found)
-constexpr uint16_t OBJ_STATE_18A5    = 0x18A5; // per-object state (spawn-cleared; same template block)
-constexpr uint16_t OBJ_STATE_18CD    = 0x18CD; // per-object state (spawn-cleared; same template block)
-constexpr uint16_t OBJ_STATE_18F5    = 0x18F5; // per-object state (spawn-cleared; same template block)
+constexpr uint16_t OBJ_STATE_187D    = 0x187D; // a word of its script's own (cleared by sub_13E52; the code of the original has no other use of the four)
+constexpr uint16_t OBJ_EVENT         = 0x18A5; // ... by the scripts' custom: what has been done to it, by whoever did it (7 — a blow)
+constexpr uint16_t OBJ_EVENT_ARG     = 0x18CD; // ... and how much of it, bit 15 — from which side
+constexpr uint16_t OBJ_STATE_18F5    = 0x18F5; // ... a word of its script's own
 constexpr uint16_t OBJ_CUR_SPRITE_IDX= 0x191D; // last decompressed sprite index (loc_134dc skip-if-same; 0xFFFF init)
 constexpr uint16_t OBJ_ANIM_PC       = 0x1A0D; // last anim frame bytecode offset (0xFFFF none; saved anim_bx)
 constexpr uint16_t OBJ_ANIM_TIMER    = 0x1A35; // per-object save of DS_ANIM_TIMER across frames
@@ -158,10 +159,6 @@ constexpr uint16_t OBJ_VEL_Y         = 0x196D; // Y velocity
 constexpr uint16_t OBJ_FRAC_X        = 0x19BD; // X sub-pixel velocity accumulator (byte add; snaps clear the word)
 constexpr uint16_t OBJ_FRAC_Y        = 0x19E5; // Y sub-pixel velocity accumulator (byte add; snaps clear the word)
 constexpr uint16_t OBJ_COLL_TABLE    = 0x1B25; // collision partner table ((obj<<4)+bit_idx base)
-
-// Viking-indexed rows (vk = viking slot 0/2/4)
-constexpr uint16_t VIK_PORTRAIT      = 0x15AD; // word_29A8D+vk: current portrait idx (11B0B) — aliases OBJ_RES_HANDLE column semantics on viking rows
-constexpr uint16_t VIK_HEALTH        = 0x16ED; // word_29BCD+vk row inside 120FF health calc (aliases OBJ_ANIM_IDX col)
 
 // ---------------------------------------------------------------------------
 // Static LUT bases (bytecode-index subtractive addressing: ds:[idx - BASE])
@@ -185,11 +182,11 @@ constexpr uint16_t DS_HUD_ITEMS      = 0x03E4; // item table current (12 words, 
 constexpr uint16_t DS_HUD_ITEMS_PREV = 0x03FC; // item table tracked copy
 constexpr uint16_t DS_HUD_ITEM_GFX   = 0x507D; // HUD item graphics: item_id*256, 4 planes x 16 rows x 4 bytes (sub_1183d source)
 constexpr uint16_t DS_HUD_SEL_GFX    = 0x637D; // HUD selector cursor graphics: 256 bytes (sub_118ad source)
-constexpr uint16_t DS_HUD_HEALTH     = 0x0435; // health state per viking (0x435/437/439)
-constexpr uint16_t DS_HUD_HEALTH_PREV= 0x043B; // tracked previous health (0x43B/43D/43F)
-constexpr uint16_t DS_PORTRAIT_PREV  = 0x0423; // word_28903[3]: tracked portrait idx (11B0B prev)
-constexpr uint16_t DS_PORTRAIT_SND   = 0x0429; // word_28909[3]: portrait sound state
-constexpr uint16_t DS_PORTRAIT_SND_PREV = 0x042F; // word_2890F[3]: tracked sound state
+constexpr uint16_t DS_HUD_STATUS     = 0x0435; // word_28915[3]: a viking's place in the band: 0 — the active one, 1 — another, 2 — dead (sub_120FF); 0FFFFh — not painted yet
+constexpr uint16_t DS_HUD_STATUS_PREV= 0x043B; // word_2891B[3]: ... the one before
+constexpr uint16_t DS_HEALTH_SHOWN   = 0x0423; // word_28903[3]: the OBJ_HEALTH the portrait shows (sub_11B0B); the next level's vikings start with it
+constexpr uint16_t DS_SHIELD         = 0x0429; // word_28909[3]: the hits a viking's shield still takes, 2 — a whole one (the item's and the blow's scripts); his portrait is the shielded one while there are any
+constexpr uint16_t DS_SHIELD_SHOWN   = 0x042F; // word_2890F[3]: the DS_SHIELD the portrait shows
 
 // ---------------------------------------------------------------------------
 // VGA page roles / panning (page emulator anchors)
@@ -218,7 +215,7 @@ constexpr uint16_t DS_RNG_SEED_HI    = 0x863B; // high word of the 32-bit LCG st
 // ---------------------------------------------------------------------------
 // Palette pipeline (source -> shaded output -> DAC)
 // ---------------------------------------------------------------------------
-constexpr uint16_t DS_PAL_FLAGS      = 0x7EFD; // palette state flag byte (op_3E: AND 0xFE; ==0 gates PAL_SRC_PTR reset)
+constexpr uint16_t DS_PAL_FLAGS      = 0x7EFD; // which palette shades are on, a byte (PALF_* below)
 constexpr uint16_t DS_PAL_REQ        = 0x7EFE; // word_303DE: palette write request (0=done, 2=rotate update, 4=full write)
 constexpr uint16_t DS_PAL_SRC_PTR    = 0x7F00; // which palette DAC write uses next: DS_PAL_SRC or DS_PAL_OUT
 constexpr uint16_t DS_PAL_SRC        = 0x7F02; // source palette, 768B (256*RGB)
@@ -263,7 +260,7 @@ constexpr uint16_t DS_PAL_SHADE_G2      = 0x0346; // byte: palette shade accumul
 constexpr uint16_t DS_PAL_SHADE_B2      = 0x0347; // byte: palette shade accumulator B second term
 constexpr uint16_t DS_SCROLL_DELTA_X    = 0x034E; // word_2882E: per-frame viewport scroll delta X (movers write, CRTC pan)
 constexpr uint16_t DS_SCROLL_DELTA_Y    = 0x0350; // word_28830: per-frame viewport scroll delta Y
-constexpr uint16_t DS_SPAWN_POOL_SEL    = 0x0374; // word_28854: spawn slot-pool selector (13d68 pool by count; op14/spawn)
+constexpr uint16_t DS_SPAWN_POOL_SEL    = 0x0374; // word_28854: for the object made next, OBJ_SPAWN_ARG; from sub_13E52 on, which has taken it, the pool of sprite slots sub_13D68 takes the object's from
 constexpr uint16_t DS_ANIM_SUB_MASK     = 0x038C; // word_2886C: anim sub-sprite mask (exec_anim_cmd gate ds:0x38C)
 constexpr uint16_t DS_SCROLL_LOCK_X     = 0x0394; // word_28874: horizontal scroll lock (movers 17496/1746c early-return)
 constexpr uint16_t DS_SCROLL_LOCK_Y     = 0x0396; // word_28876: vertical scroll lock (movers 174e9/174bf early-return)
@@ -341,8 +338,8 @@ constexpr uint16_t DS_SEARCH_JUMP         = 0x03AC; // word_2888C: object-search
 constexpr uint16_t DS_SEARCH_Y            = 0x03AE; // word_2888E: object-search Y scratch (bbox_y0-1)
 constexpr uint16_t DS_SEARCH_SI           = 0x03B0; // word_28890: object-search current slot scratch
 constexpr uint16_t DS_SEARCH_BEST         = 0x03CA; // word_288AA: object-search best-match slot
-constexpr uint16_t DS_SCRATCH_3CE         = 0x03CE; // word_288AE: init-cleared scratch
-constexpr uint16_t DS_SCRATCH_3D0         = 0x03D0; // word_288B0: init-cleared scratch
+constexpr uint16_t DS_DEMO_COUNT          = 0x03CE; // word_288AE: the key queue (sub_12D72): the reads the keys below are still held for — or, recording, have been
+constexpr uint16_t DS_DEMO_KEYS           = 0x03D0; // word_288B0: ... the input word of the queue's present entry
 constexpr uint16_t DS_HUD_SEL_SI          = 0x03D4; // word_288B4: HUD selector slot scratch
 constexpr uint16_t DS_SCRATCH_3D6         = 0x03D6; // word_288B6: init-cleared scratch
 constexpr uint16_t DS_SPAWN_TBL_LO        = 0x03E0; // word_288C0: level spawn-table field (di+0x25FA)
@@ -352,26 +349,28 @@ constexpr uint16_t DS_SPAWN_TBL_HI        = 0x03E2; // word_288C2: level spawn-t
 // ---------------------------------------------------------------------------
 // DS globals batch 4 (page-flip/scroll display state + spec-key init bit-masks)
 // ---------------------------------------------------------------------------
-constexpr uint16_t DS_SPEC_MASK_1EE       = 0x91EE; // word_313CE: spec-key state bit-mask (init 0x1000)
-constexpr uint16_t DS_SPEC_MASK_20A       = 0x920A; // word_313EA: spec-key state bit-mask (init 0x2000)
-constexpr uint16_t DS_SPEC_MASK_210       = 0x9210; // word_313F0: spec-key state bit-mask (init 0x40)
-constexpr uint16_t DS_SPEC_MASK_21E       = 0x921E; // word_313FE: spec-key state bit-mask (init 0x1000)
-constexpr uint16_t DS_SPEC_MASK_224       = 0x9224; // word_31404: spec-key state bit-mask (init 0x8000)
-constexpr uint16_t DS_SPEC_MASK_226       = 0x9226; // word_31406: spec-key state bit-mask (init 0x20)
-constexpr uint16_t DS_SPEC_MASK_22A       = 0x922A; // word_3140A: spec-key state bit-mask (init 0x80)
-constexpr uint16_t DS_SPEC_MASK_22C       = 0x922C; // word_3140C: spec-key state bit-mask (init 0x4000)
-constexpr uint16_t DS_SPEC_MASK_22E       = 0x922E; // word_3140E: spec-key state bit-mask (init 0x8000)
-constexpr uint16_t DS_SPEC_MASK_25E       = 0x925E; // word_3143E: spec-key state bit-mask (init 0x8000)
-constexpr uint16_t DS_SPEC_MASK_260       = 0x9260; // word_31440: spec-key state bit-mask (init 0x2000)
-constexpr uint16_t DS_SPEC_MASK_27A       = 0x927A; // word_3145A: spec-key state bit-mask (init 0x20)
-constexpr uint16_t DS_SPEC_MASK_27C       = 0x927C; // word_3145C: spec-key state bit-mask (init 0x800)
-constexpr uint16_t DS_SPEC_MASK_27E       = 0x927E; // word_3145E: spec-key state bit-mask (init 0x10)
-constexpr uint16_t DS_SPEC_MASK_282       = 0x9282; // word_31462: spec-key state bit-mask (init 0x200)
-constexpr uint16_t DS_SPEC_MASK_284       = 0x9284; // word_31464: spec-key state bit-mask (init 0x400)
-constexpr uint16_t DS_SPEC_MASK_286       = 0x9286; // word_31466: spec-key state bit-mask (init 0x100)
-constexpr uint16_t DS_SPEC_MASK_288       = 0x9288; // word_31468: spec-key state bit-mask (init 0x8000)
-constexpr uint16_t DS_SPEC_MASK_28C       = 0x928C; // word_3146C: spec-key state bit-mask (init 0x400)
-constexpr uint16_t DS_SPEC_MASK_290       = 0x9290; // word_31470: spec-key state bit-mask (init 0x10)
+// The keyboard's table: the input bits (INPUT_* below) of a key at 91ECh + 2 * its scancode, which the INT 9 handler
+// ORs into DS_INPUT_ACCUM; a key without a word here has none. The start-up fills it (2C2A..2C9C).
+constexpr uint16_t DS_KEYBITS_ESC       = 0x91EE; // word_313CE: Esc
+constexpr uint16_t DS_KEYBITS_TAB       = 0x920A; // word_313EA: Tab
+constexpr uint16_t DS_KEYBITS_E         = 0x9210; // word_313F0: E
+constexpr uint16_t DS_KEYBITS_P         = 0x921E; // word_313FE: P
+constexpr uint16_t DS_KEYBITS_ENTER     = 0x9224; // word_31404: Enter
+constexpr uint16_t DS_KEYBITS_CTRL      = 0x9226; // word_31406: Ctrl
+constexpr uint16_t DS_KEYBITS_S         = 0x922A; // word_3140A: S
+constexpr uint16_t DS_KEYBITS_D         = 0x922C; // word_3140C: D
+constexpr uint16_t DS_KEYBITS_F         = 0x922E; // word_3140E: F
+constexpr uint16_t DS_KEYBITS_SPACE     = 0x925E; // word_3143E: Space
+constexpr uint16_t DS_KEYBITS_CAPS      = 0x9260; // word_31440: Caps Lock
+constexpr uint16_t DS_KEYBITS_HOME      = 0x927A; // word_3145A: Home, keypad 7
+constexpr uint16_t DS_KEYBITS_UP        = 0x927C; // word_3145C: Up, keypad 8
+constexpr uint16_t DS_KEYBITS_PGUP      = 0x927E; // word_3145E: PgUp, keypad 9
+constexpr uint16_t DS_KEYBITS_LEFT      = 0x9282; // word_31462: Left, keypad 4
+constexpr uint16_t DS_KEYBITS_KP5       = 0x9284; // word_31464: keypad 5
+constexpr uint16_t DS_KEYBITS_RIGHT     = 0x9286; // word_31466: Right, keypad 6
+constexpr uint16_t DS_KEYBITS_KPPLUS    = 0x9288; // word_31468: keypad +
+constexpr uint16_t DS_KEYBITS_DOWN      = 0x928C; // word_3146C: Down, keypad 2
+constexpr uint16_t DS_KEYBITS_INS       = 0x9290; // word_31470: Insert, keypad 0
 constexpr uint16_t DS_SCROLL_DISP_X       = 0x92EF; // word_317CF: scroll display X (pixel pan low)
 constexpr uint16_t DS_SCROLL_DISP_Y       = 0x92F1; // word_317D1: scroll display Y
 constexpr uint16_t DS_SCROLL_DISP_X2      = 0x92F3; // word_317D3: scroll display X halved (>>1)
@@ -399,20 +398,23 @@ constexpr uint16_t DS_PAGE_SCRATCH_346    = 0x9346; // word_31826: page-related 
 // ---------------------------------------------------------------------------
 // DS globals batch 5 (HUD selector[2..3] / viking state / quit-prompt)
 // ---------------------------------------------------------------------------
-constexpr uint16_t DS_HUD_SEL_2           = 0x0416; // word_288F6: HUD selector value, viking slot 2 (DS_HUD_SEL[1])
-constexpr uint16_t DS_HUD_SEL_3           = 0x0418; // word_288F8: HUD selector value, viking slot 3 (DS_HUD_SEL[2])
-constexpr uint16_t DS_HUD_SEL_PREV_2      = 0x041C; // word_288FC: tracked previous selector, viking 2
-constexpr uint16_t DS_HUD_SEL_PREV_3      = 0x041E; // word_288FE: tracked previous selector, viking 3
-constexpr uint16_t DS_PORTRAIT_SND_2      = 0x0425; // word_28905: portrait sound state viking 2 (-> viking row 0x15AF)
-constexpr uint16_t DS_PORTRAIT_SND_3      = 0x0427; // word_28907: portrait sound state viking 3 (-> viking row 0x15B1)
-constexpr uint16_t DS_HUD_SCRATCH_42B     = 0x042B; // word_2890B: HUD scratch (cleared)
-constexpr uint16_t DS_HUD_SCRATCH_42D     = 0x042D; // word_2890D: HUD scratch (cleared)
-constexpr uint16_t DS_VK_STATE_1          = 0x0431; // word_28911: per-viking state field 1 (init 0xFFFF)
-constexpr uint16_t DS_VK_STATE_2          = 0x0433; // word_28913: per-viking state field 2 (init 0xFFFF)
-constexpr uint16_t DS_VK_STATE_3          = 0x0437; // word_28917: per-viking state field 3 (init 0xFFFF)
-constexpr uint16_t DS_VK_STATE_4          = 0x0439; // word_28919: per-viking state field 4 (init 0xFFFF)
-constexpr uint16_t DS_HUD_TRACK_1         = 0x043D; // word_2891D: HUD tracked-prev field 1
-constexpr uint16_t DS_HUD_TRACK_2         = 0x043F; // word_2891F: HUD tracked-prev field 2
+// The words of the band stand in threes, Erik's (the slot 0), Baleog's (2) and Olaf's (4): DS_HUD_SEL and those
+// beside it are Erik's. The other two by name — the scripts reach them so, and the script tools (tools/data) take the
+// names from here; the engine says hud_sel(1), hud_sel(2).
+constexpr uint16_t DS_HUD_SEL_BALEOG         = 0x0416; // word_288F6
+constexpr uint16_t DS_HUD_SEL_OLAF           = 0x0418; // word_288F8
+constexpr uint16_t DS_HUD_SEL_PREV_BALEOG    = 0x041C; // word_288FC
+constexpr uint16_t DS_HUD_SEL_PREV_OLAF      = 0x041E; // word_288FE
+constexpr uint16_t DS_HEALTH_SHOWN_BALEOG    = 0x0425; // word_28905
+constexpr uint16_t DS_HEALTH_SHOWN_OLAF      = 0x0427; // word_28907
+constexpr uint16_t DS_SHIELD_BALEOG          = 0x042B; // word_2890B
+constexpr uint16_t DS_SHIELD_OLAF            = 0x042D; // word_2890D
+constexpr uint16_t DS_SHIELD_SHOWN_BALEOG    = 0x0431; // word_28911
+constexpr uint16_t DS_SHIELD_SHOWN_OLAF      = 0x0433; // word_28913
+constexpr uint16_t DS_HUD_STATUS_BALEOG      = 0x0437; // word_28917
+constexpr uint16_t DS_HUD_STATUS_OLAF        = 0x0439; // word_28919
+constexpr uint16_t DS_HUD_STATUS_PREV_BALEOG = 0x043D; // word_2891D
+constexpr uint16_t DS_HUD_STATUS_PREV_OLAF   = 0x043F; // word_2891F
 constexpr uint16_t DS_HUD_BLINK_FIELD     = 0x0441; // word_28921: HUD blink-gated field (cnt&0x10)
 constexpr uint16_t DS_QUIT_ACTIVE         = 0x0443; // word_28923: quit-prompt active flag (set 1)
 constexpr uint16_t DS_QUIT_BLINK          = 0x0445; // word_28925: quit-prompt blink counter (init 0x11, DEC in 10555)
@@ -433,10 +435,6 @@ constexpr uint16_t DS_PROBE_77C             = 0x077C; // word_28C5C: divergence-
 constexpr uint16_t DS_RENDER_117D           = 0x117D; // word_2965D: dd9c-render field, block 0x117D-0x1181 (verify-probed)
 constexpr uint16_t DS_RENDER_117E           = 0x117E; // word_2965E: dd9c-render field (block 0x117D-0x1181)
 constexpr uint16_t DS_RENDER_117F           = 0x117F; // word_2965F: dd9c-render field (block 0x117D-0x1181)
-constexpr uint16_t DS_VK_PORTRAIT_SND_2     = 0x15AF; // word_29A8F: viking-2 HUD row portrait-sound (from DS_PORTRAIT_SND_2)
-constexpr uint16_t DS_VK_PORTRAIT_SND_3     = 0x15B1; // word_29A91: viking-3 HUD row portrait-sound (from DS_PORTRAIT_SND_3)
-constexpr uint16_t DS_VK_HEALTH_2           = 0x16EF; // word_29BCF: viking-2 HUD row health value
-constexpr uint16_t DS_VK_HEALTH_3           = 0x16F1; // word_29BD1: viking-3 HUD row health value
 constexpr uint16_t DS_OBJ_QUEUE_HEAD        = 0x2191; // word_2A671: head index of 0x800-word queue at ds:0x2191 (init 2; ADD 2 push)
 constexpr uint16_t DS_TRANSITION_CHUNK_BUF  = 0x2193; // transition-chunk load buffer (v2_read_chunk target, 0x10000-0x2193 bytes; = queue body region)
 constexpr uint16_t DS_PAL_ANIM_TIMER_1      = 0x258D; // byte_2AA6D: palette-anim timer slot 1
@@ -520,10 +518,57 @@ constexpr uint16_t DS_SCRATCH_28            = 0x0028; // byte_28508: game-state 
 // ---------------------------------------------------------------------------
 // Values of the words above: what the original tests them against, by name.
 // ---------------------------------------------------------------------------
-// OBJ_FLAGS: the object is mirrored. On a set bit the animation step negates its x (y) offset and velocity, the
-// collision probes look the other way, and sub_13dd6 puts the bit, three places higher, into the sprite word.
-constexpr uint16_t OBJF_HFLIP = 0x0040;
-constexpr uint16_t OBJF_VFLIP = 0x0080;
+// The input words (DS_INPUT_KEYS, DS_INPUT_EDGES, DS_INPUT_PREV, DS_INPUT_ACCUM, DS_INPUT_JOY, DS_DEMO_KEYS): a bit
+// for each thing the player can do. The start-up's table (2C2A..2C9C) gives every key its bit; the bits stand as a
+// SNES joypad has them: B Y Select Start, up down left right, A X L R.
+constexpr uint16_t INPUT_ACTION      = 0x8000;  // Space, Enter, F, keypad +: the viking's first skill; in the menus, "take it"
+constexpr uint16_t INPUT_ACTION_2    = 0x4000;  // D: his second one
+constexpr uint16_t INPUT_INVENTORY   = 0x2000;  // Tab, Caps Lock: into the inventory and out of it
+constexpr uint16_t INPUT_ESC         = 0x1000;  // Esc, P: the question whether to give up; ends a demo
+constexpr uint16_t INPUT_UP          = 0x0800;
+constexpr uint16_t INPUT_DOWN        = 0x0400;
+constexpr uint16_t INPUT_LEFT        = 0x0200;
+constexpr uint16_t INPUT_RIGHT       = 0x0100;
+constexpr uint16_t INPUT_USE         = 0x0080;  // S: levers, doors, the people to talk to
+constexpr uint16_t INPUT_ITEM        = 0x0040;  // E: the item chosen in the inventory
+constexpr uint16_t INPUT_PREV_VIKING = 0x0020;  // Ctrl, keypad 7
+constexpr uint16_t INPUT_NEXT_VIKING = 0x0010;  // keypad 0 and 9
+constexpr uint16_t INPUT_BUTTONS     = INPUT_ACTION | INPUT_ACTION_2 | INPUT_USE | INPUT_ITEM;          // C0C0h: any of them turns a dialog's page (sub_10138)
+constexpr uint16_t INPUT_ARROWS      = INPUT_UP | INPUT_DOWN | INPUT_LEFT | INPUT_RIGHT;
+
+// DS_FRAME_FLAGS: what the frame is asked for. sub_10138 answers one of them a frame, the wait before the load
+// before the end.
+constexpr uint16_t FRAMEF_LOAD = 0x0001;  // load the level ds:25C9h
+constexpr uint16_t FRAMEF_OVER = 0x0002;  // no viking is left: the shore, level 25h; behind the question whether to give up, "yes"
+constexpr uint16_t FRAMEF_WAIT = 0x0004;  // a dialog's page stands: wait for a button
+
+// DS_LEVEL_FLAGS: what the level's screen is made of. The four kinds are told apart in sub_11204.
+constexpr uint8_t LEVELF_HUD       = 0x01;  // the status band is kept (sub_11792) and the inventory opens
+constexpr uint8_t LEVELF_PICTURE   = 0x02;  // a picture in place of the tile map, the chunk 180h in the band
+constexpr uint8_t LEVELF_F10_QUITS = 0x08;  // F10 and Alt+X leave for DOS without a question
+constexpr uint8_t LEVELF_BAND      = 0x20;  // a tile map, the chunk 211h in the band
+constexpr uint8_t LEVELF_PICTURE_2 = 0x40;  // a picture, the chunk 213h in the band
+constexpr uint8_t LEVELF_NO_MAP    = LEVELF_PICTURE | LEVELF_PICTURE_2;     // 42h: no tile map: nothing scrolls, no tile is painted
+constexpr uint8_t LEVELF_TEXT_STAYS = 0xE0;  // any of the three: a scene with a standing text. sub_1E0C7 paints it four times — over every page — and marks no cell for repainting
+
+// DS_PAL_FLAGS: the shades that are on. With either the DAC is written from DS_PAL_OUT, with none from DS_PAL_SRC.
+constexpr uint8_t PALF_SHADE  = 0x01;  // DS_PAL_SHADE_R .. _B (sub_1450B, opcode 3Dh; off: sub_14590, opcode 3Eh)
+constexpr uint8_t PALF_SHADE2 = 0x02;  // DS_PAL_SHADE_R2 .. _B2 (opcode 4Ch; off: 4Dh)
+
+// OBJ_FLAGS. The low byte is what the object's sprites are made with.
+constexpr uint16_t OBJF_LARGE     = 0x0001;  // its sprites are pictures of 32x32, SPRF_TYPE 2; without it 8x8, type 1 (sub_13E15)
+constexpr uint16_t OBJF_COLOURS   = 0x000E;  // their sixteen colours: SPRF_COLOURS three places lower (sub_13DD6)
+// the object is mirrored. On a set bit the animation step negates its x (y) offset and velocity, the collision
+// probes look the other way, and sub_13dd6 puts the bit, three places higher, into the sprite word
+constexpr uint16_t OBJF_HFLIP     = 0x0040;
+constexpr uint16_t OBJF_VFLIP     = 0x0080;
+constexpr uint16_t OBJF_AT_ONCE   = 0x0100;  // when it is gone, its entry of the spawn table is looked at again at once (sub_13C93)
+constexpr uint16_t OBJF_OUTSIDE   = 0x0200;  // the window's scan has found it outside (sub_13C0C): its next pass is the script of leaving, at the type's record +3
+constexpr uint16_t OBJF_ALWAYS    = 0x0800;  // made with the level, wherever it stands (sub_13BBD), and never outside for the scan
+constexpr uint16_t OBJF_TIMER     = 0x1000;  // OBJ_TIMER runs down by one a pass (sub_1424C)
+constexpr uint16_t OBJF_TO_GROUND = 0x2000;  // asks sub_1625D to set it on the ground, which takes the bit back (opcode 4Bh)
+constexpr uint16_t OBJF_SCROLL_X  = 0x4000;  // DS_ANIM_SCROLL_DX is added to its step (sub_135CF)
+constexpr uint16_t OBJF_SCROLL_Y  = 0x8000;  // ... DS_ANIM_SCROLL_DY
 
 // OBJ_SPRITE_FLAGS, the word of a sprite slot. sub_13DD6 makes it when it hands the slots out: the slot in use, the
 // object's two mirror bits and the three bits of its colours. Every place of the original that reads or writes the

@@ -736,11 +736,11 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1403:
         g_last_pc = 0x1403;
         G_PRE(0x1403, 0x12);
-        // inlined v2_vm_op_12_res_deduct: res_deduct(partner)
+        // inlined v2_vm_op_12_deal_damage: deal_damage(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _si = vm.obj_at(_di).partner();
           vm.si_track = _si; vm.di_track = _di;   // orig regs at RETN
-          v2_vm_res_deduct_15505(vm, _si, _di); }
+          v2_vm_damage_15505(vm, _si, _di); }
         vm.pc = 0x1404;
         G_POST(0x1403, 0x12);
         continue;
@@ -895,14 +895,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_142D:
         g_last_pc = 0x142D;
         G_PRE(0x142D, 0x7A);
-        // inlined v2_vm_op_7A_jne_partner: when acc != partner.state_idx
+        // inlined v2_vm_op_7A_jne_partner: when acc != partner.kind
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x0118);
-          // partner.state_idx
+          // partner.kind
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_state_idx_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_kind_at((uint16_t)(_pp));
           vm.pc = (_v != vm.acc) ? 0x144C : 0x1431;
         }
         G_POST(0x142D, 0x7A);
@@ -975,8 +975,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1445:
         g_last_pc = 0x1445;
         G_PRE(0x1445, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x1447;
@@ -993,8 +993,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_144A:
         g_last_pc = 0x144A;
         G_PRE(0x144A, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x144C;
@@ -1034,8 +1034,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1454:
         g_last_pc = 0x1454;
         G_PRE(0x1454, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x1456;
@@ -1054,8 +1054,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1458:
         g_last_pc = 0x1458;
         G_PRE(0x1458, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x145A;
@@ -1086,9 +1086,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_145D:
         g_last_pc = 0x145D;
         G_PRE(0x145D, 0x78);
-        // inlined v2_vm_op_78_jne_self: when acc != self.res_cost
+        // inlined v2_vm_op_78_jne_self: when acc != self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v != vm.acc) ? 0x1466 : 0x1461;
@@ -1108,11 +1108,11 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1463:
         g_last_pc = 0x1463;
         G_PRE(0x1463, 0x5B);
-        // inlined v2_vm_op_5B_add_partner: partner.state_18cd += acc
+        // inlined v2_vm_op_5B_add_partner: partner.event_arg += acc
         { uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x03E8);
-          // partner.state_18cd (indexed_1995_target)
+          // partner.event_arg (indexed_1995_target)
           vm.si_track = _si; vm.di_track = _di;
           uint16_t _a = (uint16_t)(_pp + 0x18CD);
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) + vm.acc)); }
@@ -1128,8 +1128,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1466:
         g_last_pc = 0x1466;
         G_PRE(0x1466, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.res_cost
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+        // inlined v2_vm_op_52_load_self: acc = self.damage
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1468;
@@ -1138,11 +1138,11 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1468:
         g_last_pc = 0x1468;
         G_PRE(0x1468, 0x5B);
-        // inlined v2_vm_op_5B_add_partner: partner.state_18cd += acc
+        // inlined v2_vm_op_5B_add_partner: partner.event_arg += acc
         { uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x03E8);
-          // partner.state_18cd (indexed_1995_target)
+          // partner.event_arg (indexed_1995_target)
           vm.si_track = _si; vm.di_track = _di;
           uint16_t _a = (uint16_t)(_pp + 0x18CD);
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) + vm.acc)); }
@@ -1160,8 +1160,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_146D:
         g_last_pc = 0x146D;
         G_PRE(0x146D, 0x56);
-        // inlined v2_vm_op_56_store_self: self.res_cost = acc
-        vm.g.obj_res_cost_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.damage = acc
+        vm.g.obj_damage_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x146F;
         G_POST(0x146D, 0x56);
         continue;
@@ -1327,8 +1327,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1510:
         g_last_pc = 0x1510;
         G_PRE(0x1510, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.res_handle
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_52_load_self: acc = self.health
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1512;
@@ -1373,9 +1373,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_151A:
         g_last_pc = 0x151A;
         G_PRE(0x151A, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1527 : 0x151E;
@@ -1385,8 +1385,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_151E:
         g_last_pc = 0x151E;
         G_PRE(0x151E, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1520;
@@ -1395,8 +1395,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1520:
         g_last_pc = 0x1520;
         G_PRE(0x1520, 0x56);
-        // inlined v2_vm_op_56_store_self: self.res_handle = acc
-        vm.g.obj_res_handle_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.health = acc
+        vm.g.obj_health_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1522;
         G_POST(0x1520, 0x56);
         continue;
@@ -1411,8 +1411,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1525:
         g_last_pc = 0x1525;
         G_PRE(0x1525, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1527;
         G_POST(0x1525, 0x56);
         continue;
@@ -1919,9 +1919,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_15C2:
         g_last_pc = 0x15C2;
         G_PRE(0x15C2, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -1968,7 +1968,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -2106,9 +2106,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_165B:
         g_last_pc = 0x165B;
         G_PRE(0x165B, 0x98);
-        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.state_18cd & 0x8000)
+        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.event_arg & 0x8000)
         {
-          uint16_t _fv = vm.g.obj_state_18cd_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
+          uint16_t _fv = vm.g.obj_event_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x001E;  // 15403 tail: POP si = mask byte
           vm.acc = ((_fv & 0x8000) ? 1 : 0);
         }
@@ -2141,11 +2141,11 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1666:
         g_last_pc = 0x1666;
         G_PRE(0x1666, 0x9C);
-        // inlined v2_vm_op_9C_setbit_self: self.state_18cd = self.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9C_setbit_self: self.event_arg = self.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.ds_write(_a, (uint16_t)((vm.ds_read(_a) & 0x7FFF) | vm.acc));
         }
         vm.pc = 0x1669;
@@ -2154,8 +2154,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1669:
         g_last_pc = 0x1669;
         G_PRE(0x1669, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x166B;
@@ -2164,9 +2164,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_166B:
         g_last_pc = 0x166B;
         G_PRE(0x166B, 0x69);
-        // inlined v2_vm_op_69_jae_self: when acc >=u self.res_handle
+        // inlined v2_vm_op_69_jae_self: when acc >=u self.health
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (vm.acc >= _v) ? 0x15B8 : 0x166F;
@@ -2176,8 +2176,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_166F:
         g_last_pc = 0x166F;
         G_PRE(0x166F, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1671;
@@ -2186,8 +2186,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1671:
         g_last_pc = 0x1671;
         G_PRE(0x1671, 0x5C);
-        // inlined v2_vm_op_5C_sub_self: self.res_handle -= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_5C_sub_self: self.health -= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) - vm.acc)); }
         vm.pc = 0x1673;
         G_POST(0x1671, 0x5C);
@@ -2203,8 +2203,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1676:
         g_last_pc = 0x1676;
         G_PRE(0x1676, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1678;
         G_POST(0x1676, 0x56);
         continue;
@@ -2219,8 +2219,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_167B:
         g_last_pc = 0x167B;
         G_PRE(0x167B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18cd = acc
-        vm.g.obj_state_18cd_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event_arg = acc
+        vm.g.obj_event_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x167D;
         G_POST(0x167B, 0x56);
         continue;
@@ -2258,8 +2258,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1689:
         g_last_pc = 0x1689;
         G_PRE(0x1689, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x168B;
         G_POST(0x1689, 0x56);
         continue;
@@ -2471,9 +2471,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_16BE:
         g_last_pc = 0x16BE;
         G_PRE(0x16BE, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x16CD : 0x16C2;
@@ -2516,8 +2516,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_16CB:
         g_last_pc = 0x16CB;
         G_PRE(0x16CB, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x16CD;
         G_POST(0x16CB, 0x56);
         continue;
@@ -2807,8 +2807,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1731:
         g_last_pc = 0x1731;
         G_PRE(0x1731, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1733;
         G_POST(0x1731, 0x56);
         continue;
@@ -3197,9 +3197,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_17A0:
         g_last_pc = 0x17A0;
         G_PRE(0x17A0, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -3250,7 +3250,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -3720,9 +3720,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_183A:
         g_last_pc = 0x183A;
         G_PRE(0x183A, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -3773,7 +3773,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -4071,9 +4071,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_189F:
         g_last_pc = 0x189F;
         G_PRE(0x189F, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -4196,7 +4196,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -4295,9 +4295,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_18DB:
         g_last_pc = 0x18DB;
         G_PRE(0x18DB, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -4795,9 +4795,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1972:
         g_last_pc = 0x1972;
         G_PRE(0x1972, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -4837,9 +4837,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1982:
         g_last_pc = 0x1982;
         G_PRE(0x1982, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x19A1 : 0x1986;
@@ -4857,9 +4857,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1989:
         g_last_pc = 0x1989;
         G_PRE(0x1989, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x19A1 : 0x198D;
@@ -4877,9 +4877,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1990:
         g_last_pc = 0x1990;
         G_PRE(0x1990, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x19A1 : 0x1994;
@@ -4897,9 +4897,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1997:
         g_last_pc = 0x1997;
         G_PRE(0x1997, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x19A1 : 0x199B;
@@ -4917,8 +4917,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_199E:
         g_last_pc = 0x199E;
         G_PRE(0x199E, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x19A0;
         G_POST(0x199E, 0x56);
         continue;
@@ -5077,8 +5077,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1A35:
         g_last_pc = 0x1A35;
         G_PRE(0x1A35, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1A37;
@@ -5095,9 +5095,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1A39:
         g_last_pc = 0x1A39;
         G_PRE(0x1A39, 0x98);
-        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.spawn_pool & 0x8000)
+        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.spawn_arg & 0x8000)
         {
-          uint16_t _fv = vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
+          uint16_t _fv = vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x001E;  // 15403 tail: POP si = mask byte
           vm.acc = ((_fv & 0x8000) ? 1 : 0);
         }
@@ -5120,9 +5120,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1A3F:
         g_last_pc = 0x1A3F;
         G_PRE(0x1A3F, 0x98);
-        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.spawn_pool & 0x4000)
+        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.spawn_arg & 0x4000)
         {
-          uint16_t _fv = vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
+          uint16_t _fv = vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x001C;  // 15403 tail: POP si = mask byte
           vm.acc = ((_fv & 0x4000) ? 1 : 0);
         }
@@ -5170,8 +5170,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1A4D:
         g_last_pc = 0x1A4D;
         G_PRE(0x1A4D, 0x5F);
-        // inlined v2_vm_op_5F_and_self: self.spawn_pool &= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_5F_and_self: self.spawn_arg &= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) & vm.acc)); }
         vm.pc = 0x1A4F;
         G_POST(0x1A4D, 0x5F);
@@ -5209,8 +5209,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1A5B:
         g_last_pc = 0x1A5B;
         G_PRE(0x1A5B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1A5D;
         G_POST(0x1A5B, 0x56);
         continue;
@@ -5231,8 +5231,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1A63:
         g_last_pc = 0x1A63;
         G_PRE(0x1A63, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1A65;
         G_POST(0x1A63, 0x56);
         continue;
@@ -5248,8 +5248,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1A66:
         g_last_pc = 0x1A66;
         G_PRE(0x1A66, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1A68;
@@ -5283,8 +5283,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1A71:
         g_last_pc = 0x1A71;
         G_PRE(0x1A71, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1A73;
@@ -5355,8 +5355,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1A87:
         g_last_pc = 0x1A87;
         G_PRE(0x1A87, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1A89;
         G_POST(0x1A87, 0x56);
         continue;
@@ -5422,8 +5422,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p0(V2VM& vm) {
     L_1A99:
         g_last_pc = 0x1A99;
         G_PRE(0x1A99, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1A9B;
@@ -5988,8 +5988,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1AA5:
         g_last_pc = 0x1AA5;
         G_PRE(0x1AA5, 0x5F);
-        // inlined v2_vm_op_5F_and_self: self.spawn_pool &= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_5F_and_self: self.spawn_arg &= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) & vm.acc)); }
         vm.pc = 0x1AA7;
         G_POST(0x1AA5, 0x5F);
@@ -6006,8 +6006,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1AA8:
         g_last_pc = 0x1AA8;
         G_PRE(0x1AA8, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1AAA;
@@ -6041,8 +6041,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1AB3:
         g_last_pc = 0x1AB3;
         G_PRE(0x1AB3, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1AB5;
@@ -6247,8 +6247,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1AF0:
         g_last_pc = 0x1AF0;
         G_PRE(0x1AF0, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1AF2;
@@ -6282,8 +6282,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1AFB:
         g_last_pc = 0x1AFB;
         G_PRE(0x1AFB, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1AFD;
@@ -6469,8 +6469,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1B2F:
         g_last_pc = 0x1B2F;
         G_PRE(0x1B2F, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1B31;
@@ -6504,8 +6504,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1B3A:
         g_last_pc = 0x1B3A;
         G_PRE(0x1B3A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1B3C;
@@ -6768,8 +6768,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1B95:
         g_last_pc = 0x1B95;
         G_PRE(0x1B95, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1B97;
@@ -6803,8 +6803,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1BA0:
         g_last_pc = 0x1BA0;
         G_PRE(0x1BA0, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1BA2;
@@ -6896,8 +6896,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1BB9:
         g_last_pc = 0x1BB9;
         G_PRE(0x1BB9, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1BBB;
@@ -6931,8 +6931,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1BC4:
         g_last_pc = 0x1BC4;
         G_PRE(0x1BC4, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1BC6;
@@ -7024,8 +7024,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1BDD:
         g_last_pc = 0x1BDD;
         G_PRE(0x1BDD, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1BDF;
@@ -7059,8 +7059,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1BE8:
         g_last_pc = 0x1BE8;
         G_PRE(0x1BE8, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1BEA;
@@ -7167,8 +7167,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1C06:
         g_last_pc = 0x1C06;
         G_PRE(0x1C06, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1C08;
@@ -7202,8 +7202,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1C11:
         g_last_pc = 0x1C11;
         G_PRE(0x1C11, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1C13;
@@ -7362,8 +7362,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1C47:
         g_last_pc = 0x1C47;
         G_PRE(0x1C47, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1C49;
@@ -7397,8 +7397,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1C52:
         g_last_pc = 0x1C52;
         G_PRE(0x1C52, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1C54;
@@ -7707,14 +7707,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1CB6:
         g_last_pc = 0x1CB6;
         G_PRE(0x1CB6, 0x7A);
-        // inlined v2_vm_op_7A_jne_partner: when acc != partner.state_idx
+        // inlined v2_vm_op_7A_jne_partner: when acc != partner.kind
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x0118);
-          // partner.state_idx
+          // partner.kind
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_state_idx_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_kind_at((uint16_t)(_pp));
           vm.pc = (_v != vm.acc) ? 0x1CF0 : 0x1CBA;
         }
         G_POST(0x1CB6, 0x7A);
@@ -7957,14 +7957,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1CFA:
         g_last_pc = 0x1CFA;
         G_PRE(0x1CFA, 0x7A);
-        // inlined v2_vm_op_7A_jne_partner: when acc != partner.state_idx
+        // inlined v2_vm_op_7A_jne_partner: when acc != partner.kind
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x0118);
-          // partner.state_idx
+          // partner.kind
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_state_idx_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_kind_at((uint16_t)(_pp));
           vm.pc = (_v != vm.acc) ? 0x1D29 : 0x1CFE;
         }
         G_POST(0x1CFA, 0x7A);
@@ -8198,8 +8198,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1D3E:
         g_last_pc = 0x1D3E;
         G_PRE(0x1D3E, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1D40;
         G_POST(0x1D3E, 0x56);
         continue;
@@ -8347,9 +8347,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1D6D:
         g_last_pc = 0x1D6D;
         G_PRE(0x1D6D, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1E07 : 0x1D71;
@@ -8367,9 +8367,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1D74:
         g_last_pc = 0x1D74;
         G_PRE(0x1D74, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1E17 : 0x1D78;
@@ -8387,9 +8387,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1D7B:
         g_last_pc = 0x1D7B;
         G_PRE(0x1D7B, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1E27 : 0x1D7F;
@@ -8407,9 +8407,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1D82:
         g_last_pc = 0x1D82;
         G_PRE(0x1D82, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1E37 : 0x1D86;
@@ -8427,9 +8427,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1D89:
         g_last_pc = 0x1D89;
         G_PRE(0x1D89, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1E47 : 0x1D8D;
@@ -8447,9 +8447,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1D90:
         g_last_pc = 0x1D90;
         G_PRE(0x1D90, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1E57 : 0x1D94;
@@ -8467,9 +8467,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1D97:
         g_last_pc = 0x1D97;
         G_PRE(0x1D97, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1E67 : 0x1D9B;
@@ -8487,9 +8487,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1D9E:
         g_last_pc = 0x1D9E;
         G_PRE(0x1D9E, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1E77 : 0x1DA2;
@@ -8507,9 +8507,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1DA5:
         g_last_pc = 0x1DA5;
         G_PRE(0x1DA5, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1E87 : 0x1DA9;
@@ -8527,9 +8527,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1DAC:
         g_last_pc = 0x1DAC;
         G_PRE(0x1DAC, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1E97 : 0x1DB0;
@@ -8547,9 +8547,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1DB3:
         g_last_pc = 0x1DB3;
         G_PRE(0x1DB3, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1EA7 : 0x1DB7;
@@ -8567,9 +8567,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1DBA:
         g_last_pc = 0x1DBA;
         G_PRE(0x1DBA, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1EB7 : 0x1DBE;
@@ -8587,9 +8587,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1DC1:
         g_last_pc = 0x1DC1;
         G_PRE(0x1DC1, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1EC7 : 0x1DC5;
@@ -8607,9 +8607,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1DC8:
         g_last_pc = 0x1DC8;
         G_PRE(0x1DC8, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1ED7 : 0x1DCC;
@@ -8627,9 +8627,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1DCF:
         g_last_pc = 0x1DCF;
         G_PRE(0x1DCF, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1EE7 : 0x1DD3;
@@ -8647,9 +8647,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1DD6:
         g_last_pc = 0x1DD6;
         G_PRE(0x1DD6, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1EF7 : 0x1DDA;
@@ -8667,9 +8667,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1DDD:
         g_last_pc = 0x1DDD;
         G_PRE(0x1DDD, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1F07 : 0x1DE1;
@@ -8687,9 +8687,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1DE4:
         g_last_pc = 0x1DE4;
         G_PRE(0x1DE4, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1F17 : 0x1DE8;
@@ -8707,9 +8707,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1DEB:
         g_last_pc = 0x1DEB;
         G_PRE(0x1DEB, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1F27 : 0x1DEF;
@@ -8727,9 +8727,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1DF2:
         g_last_pc = 0x1DF2;
         G_PRE(0x1DF2, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1DF7 : 0x1DF6;
@@ -8753,8 +8753,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1DFA:
         g_last_pc = 0x1DFA;
         G_PRE(0x1DFA, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1DFC;
         G_POST(0x1DFA, 0x56);
         continue;
@@ -8807,8 +8807,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1E0A:
         g_last_pc = 0x1E0A;
         G_PRE(0x1E0A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1E0C;
         G_POST(0x1E0A, 0x56);
         continue;
@@ -8861,8 +8861,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1E1A:
         g_last_pc = 0x1E1A;
         G_PRE(0x1E1A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1E1C;
         G_POST(0x1E1A, 0x56);
         continue;
@@ -8915,8 +8915,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1E2A:
         g_last_pc = 0x1E2A;
         G_PRE(0x1E2A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1E2C;
         G_POST(0x1E2A, 0x56);
         continue;
@@ -8969,8 +8969,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1E3A:
         g_last_pc = 0x1E3A;
         G_PRE(0x1E3A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1E3C;
         G_POST(0x1E3A, 0x56);
         continue;
@@ -9023,8 +9023,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1E4A:
         g_last_pc = 0x1E4A;
         G_PRE(0x1E4A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1E4C;
         G_POST(0x1E4A, 0x56);
         continue;
@@ -9077,8 +9077,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1E5A:
         g_last_pc = 0x1E5A;
         G_PRE(0x1E5A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1E5C;
         G_POST(0x1E5A, 0x56);
         continue;
@@ -9131,8 +9131,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1E6A:
         g_last_pc = 0x1E6A;
         G_PRE(0x1E6A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1E6C;
         G_POST(0x1E6A, 0x56);
         continue;
@@ -9185,8 +9185,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1E7A:
         g_last_pc = 0x1E7A;
         G_PRE(0x1E7A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1E7C;
         G_POST(0x1E7A, 0x56);
         continue;
@@ -9239,8 +9239,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1E8A:
         g_last_pc = 0x1E8A;
         G_PRE(0x1E8A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1E8C;
         G_POST(0x1E8A, 0x56);
         continue;
@@ -9293,8 +9293,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1E9A:
         g_last_pc = 0x1E9A;
         G_PRE(0x1E9A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1E9C;
         G_POST(0x1E9A, 0x56);
         continue;
@@ -9347,8 +9347,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1EAA:
         g_last_pc = 0x1EAA;
         G_PRE(0x1EAA, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1EAC;
         G_POST(0x1EAA, 0x56);
         continue;
@@ -9401,8 +9401,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1EBA:
         g_last_pc = 0x1EBA;
         G_PRE(0x1EBA, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1EBC;
         G_POST(0x1EBA, 0x56);
         continue;
@@ -9455,8 +9455,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1ECA:
         g_last_pc = 0x1ECA;
         G_PRE(0x1ECA, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1ECC;
         G_POST(0x1ECA, 0x56);
         continue;
@@ -9509,8 +9509,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1EDA:
         g_last_pc = 0x1EDA;
         G_PRE(0x1EDA, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1EDC;
         G_POST(0x1EDA, 0x56);
         continue;
@@ -9563,8 +9563,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1EEA:
         g_last_pc = 0x1EEA;
         G_PRE(0x1EEA, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1EEC;
         G_POST(0x1EEA, 0x56);
         continue;
@@ -9617,8 +9617,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1EFA:
         g_last_pc = 0x1EFA;
         G_PRE(0x1EFA, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1EFC;
         G_POST(0x1EFA, 0x56);
         continue;
@@ -9671,8 +9671,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1F0A:
         g_last_pc = 0x1F0A;
         G_PRE(0x1F0A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1F0C;
         G_POST(0x1F0A, 0x56);
         continue;
@@ -9725,8 +9725,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1F1A:
         g_last_pc = 0x1F1A;
         G_PRE(0x1F1A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1F1C;
         G_POST(0x1F1A, 0x56);
         continue;
@@ -9779,8 +9779,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1F2A:
         g_last_pc = 0x1F2A;
         G_PRE(0x1F2A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1F2C;
         G_POST(0x1F2A, 0x56);
         continue;
@@ -10028,16 +10028,16 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1FB4:
         g_last_pc = 0x1FB4;
         G_PRE(0x1FB4, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1FB6;
         G_POST(0x1FB4, 0x56);
         continue;
     L_1FB6:
         g_last_pc = 0x1FB6;
         G_PRE(0x1FB6, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1FB8;
@@ -10054,8 +10054,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1FBA:
         g_last_pc = 0x1FBA;
         G_PRE(0x1FBA, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x1FBC;
@@ -10064,8 +10064,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1FBC:
         g_last_pc = 0x1FBC;
         G_PRE(0x1FBC, 0x56);
-        // inlined v2_vm_op_56_store_self: self.res_handle = acc
-        vm.g.obj_res_handle_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.health = acc
+        vm.g.obj_health_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x1FBE;
         G_POST(0x1FBC, 0x56);
         continue;
@@ -10080,8 +10080,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1FC1:
         g_last_pc = 0x1FC1;
         G_PRE(0x1FC1, 0x5F);
-        // inlined v2_vm_op_5F_and_self: self.spawn_pool &= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_5F_and_self: self.spawn_arg &= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) & vm.acc)); }
         vm.pc = 0x1FC3;
         G_POST(0x1FC1, 0x5F);
@@ -10114,8 +10114,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1FCB:
         g_last_pc = 0x1FCB;
         G_PRE(0x1FCB, 0x5F);
-        // inlined v2_vm_op_5F_and_self: self.res_handle &= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_5F_and_self: self.health &= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) & vm.acc)); }
         vm.pc = 0x1FCD;
         G_POST(0x1FCB, 0x5F);
@@ -10131,9 +10131,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1FD0:
         g_last_pc = 0x1FD0;
         G_PRE(0x1FD0, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_handle
+        // inlined v2_vm_op_73_je_self: when acc == self.health
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x1FE5 : 0x1FD4;
@@ -10151,9 +10151,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1FD7:
         g_last_pc = 0x1FD7;
         G_PRE(0x1FD7, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_handle
+        // inlined v2_vm_op_73_je_self: when acc == self.health
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2058 : 0x1FDB;
@@ -10171,9 +10171,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1FDE:
         g_last_pc = 0x1FDE;
         G_PRE(0x1FDE, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_handle
+        // inlined v2_vm_op_73_je_self: when acc == self.health
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2062 : 0x1FE2;
@@ -10197,9 +10197,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1FE8:
         g_last_pc = 0x1FE8;
         G_PRE(0x1FE8, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2055 : 0x1FEC;
@@ -10217,9 +10217,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1FEF:
         g_last_pc = 0x1FEF;
         G_PRE(0x1FEF, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2058 : 0x1FF3;
@@ -10237,9 +10237,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1FF6:
         g_last_pc = 0x1FF6;
         G_PRE(0x1FF6, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2058 : 0x1FFA;
@@ -10257,9 +10257,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_1FFD:
         g_last_pc = 0x1FFD;
         G_PRE(0x1FFD, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2058 : 0x2001;
@@ -10277,9 +10277,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_2004:
         g_last_pc = 0x2004;
         G_PRE(0x2004, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2062 : 0x2008;
@@ -10297,9 +10297,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_200B:
         g_last_pc = 0x200B;
         G_PRE(0x200B, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2058 : 0x200F;
@@ -10317,9 +10317,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_2012:
         g_last_pc = 0x2012;
         G_PRE(0x2012, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2062 : 0x2016;
@@ -10337,9 +10337,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_2019:
         g_last_pc = 0x2019;
         G_PRE(0x2019, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2055 : 0x201D;
@@ -10357,9 +10357,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_2020:
         g_last_pc = 0x2020;
         G_PRE(0x2020, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2062 : 0x2024;
@@ -10377,9 +10377,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_2027:
         g_last_pc = 0x2027;
         G_PRE(0x2027, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2058 : 0x202B;
@@ -10397,9 +10397,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_202E:
         g_last_pc = 0x202E;
         G_PRE(0x202E, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2055 : 0x2032;
@@ -10417,9 +10417,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_2035:
         g_last_pc = 0x2035;
         G_PRE(0x2035, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2062 : 0x2039;
@@ -10437,9 +10437,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_203C:
         g_last_pc = 0x203C;
         G_PRE(0x203C, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2058 : 0x2040;
@@ -10457,9 +10457,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_2043:
         g_last_pc = 0x2043;
         G_PRE(0x2043, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2062 : 0x2047;
@@ -10477,9 +10477,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_204A:
         g_last_pc = 0x204A;
         G_PRE(0x204A, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2058 : 0x204E;
@@ -10497,9 +10497,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p1(V2VM& vm) {
     L_2051:
         g_last_pc = 0x2051;
         G_PRE(0x2051, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2062 : 0x2055;
@@ -11216,9 +11216,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_208F:
         g_last_pc = 0x208F;
         G_PRE(0x208F, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2096 : 0x2093;
@@ -12086,9 +12086,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_21B2:
         g_last_pc = 0x21B2;
         G_PRE(0x21B2, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x221F : 0x21B6;
@@ -12106,9 +12106,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_21B9:
         g_last_pc = 0x21B9;
         G_PRE(0x21B9, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2235 : 0x21BD;
@@ -12126,9 +12126,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_21C0:
         g_last_pc = 0x21C0;
         G_PRE(0x21C0, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x224B : 0x21C4;
@@ -12146,9 +12146,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_21C7:
         g_last_pc = 0x21C7;
         G_PRE(0x21C7, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x225A : 0x21CB;
@@ -12166,9 +12166,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_21CE:
         g_last_pc = 0x21CE;
         G_PRE(0x21CE, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2269 : 0x21D2;
@@ -12186,9 +12186,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_21D5:
         g_last_pc = 0x21D5;
         G_PRE(0x21D5, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2278 : 0x21D9;
@@ -12206,9 +12206,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_21DC:
         g_last_pc = 0x21DC;
         G_PRE(0x21DC, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x228E : 0x21E0;
@@ -12226,9 +12226,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_21E3:
         g_last_pc = 0x21E3;
         G_PRE(0x21E3, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x229D : 0x21E7;
@@ -12246,9 +12246,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_21EA:
         g_last_pc = 0x21EA;
         G_PRE(0x21EA, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x22B3 : 0x21EE;
@@ -12266,9 +12266,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_21F1:
         g_last_pc = 0x21F1;
         G_PRE(0x21F1, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x22C2 : 0x21F5;
@@ -12286,9 +12286,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_21F8:
         g_last_pc = 0x21F8;
         G_PRE(0x21F8, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x22D1 : 0x21FC;
@@ -12306,9 +12306,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_21FF:
         g_last_pc = 0x21FF;
         G_PRE(0x21FF, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x22E7 : 0x2203;
@@ -12326,9 +12326,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_2206:
         g_last_pc = 0x2206;
         G_PRE(0x2206, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x22F6 : 0x220A;
@@ -12346,9 +12346,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_220D:
         g_last_pc = 0x220D;
         G_PRE(0x220D, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x230C : 0x2211;
@@ -12366,9 +12366,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_2214:
         g_last_pc = 0x2214;
         G_PRE(0x2214, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x231B : 0x2218;
@@ -12386,9 +12386,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_221B:
         g_last_pc = 0x221B;
         G_PRE(0x221B, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x232A : 0x221F;
@@ -13891,8 +13891,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_2404:
         g_last_pc = 0x2404;
         G_PRE(0x2404, 0x62);
-        // inlined v2_vm_op_62_or_self: self.spawn_pool |= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_62_or_self: self.spawn_arg |= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) | vm.acc)); }
         vm.pc = 0x2406;
         G_POST(0x2404, 0x62);
@@ -13910,8 +13910,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_2408:
         g_last_pc = 0x2408;
         G_PRE(0x2408, 0x62);
-        // inlined v2_vm_op_62_or_self: self.spawn_pool |= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_62_or_self: self.spawn_arg |= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) | vm.acc)); }
         vm.pc = 0x240A;
         G_POST(0x2408, 0x62);
@@ -13919,8 +13919,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_240A:
         g_last_pc = 0x240A;
         G_PRE(0x240A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x240C;
@@ -14016,8 +14016,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_2444:
         g_last_pc = 0x2444;
         G_PRE(0x2444, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x2446;
         G_POST(0x2444, 0x56);
         continue;
@@ -14267,9 +14267,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_248B:
         g_last_pc = 0x248B;
         G_PRE(0x248B, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -14364,7 +14364,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -14630,9 +14630,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_24F1:
         g_last_pc = 0x24F1;
         G_PRE(0x24F1, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -14720,9 +14720,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_250B:
         g_last_pc = 0x250B;
         G_PRE(0x250B, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -14936,8 +14936,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_2550:
         g_last_pc = 0x2550;
         G_PRE(0x2550, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x2552;
@@ -14954,8 +14954,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_2555:
         g_last_pc = 0x2555;
         G_PRE(0x2555, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x2557;
@@ -15022,7 +15022,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_2568:
         g_last_pc = 0x2568;
         G_PRE(0x2568, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -15178,7 +15178,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_259B:
         g_last_pc = 0x259B;
         G_PRE(0x259B, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -15212,7 +15212,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_25A5:
         g_last_pc = 0x25A5;
         G_PRE(0x25A5, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -15392,9 +15392,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_25D6:
         g_last_pc = 0x25D6;
         G_PRE(0x25D6, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -15434,9 +15434,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_25E6:
         g_last_pc = 0x25E6;
         G_PRE(0x25E6, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2605 : 0x25EA;
@@ -15454,9 +15454,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_25ED:
         g_last_pc = 0x25ED;
         G_PRE(0x25ED, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2605 : 0x25F1;
@@ -15474,9 +15474,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_25F4:
         g_last_pc = 0x25F4;
         G_PRE(0x25F4, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2605 : 0x25F8;
@@ -15494,9 +15494,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_25FB:
         g_last_pc = 0x25FB;
         G_PRE(0x25FB, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2605 : 0x25FF;
@@ -15514,8 +15514,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_2602:
         g_last_pc = 0x2602;
         G_PRE(0x2602, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x2604;
         G_POST(0x2602, 0x56);
         continue;
@@ -15662,8 +15662,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_26A4:
         g_last_pc = 0x26A4;
         G_PRE(0x26A4, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x26A6;
         G_POST(0x26A4, 0x56);
         continue;
@@ -15812,9 +15812,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_26D0:
         g_last_pc = 0x26D0;
         G_PRE(0x26D0, 0x78);
-        // inlined v2_vm_op_78_jne_self: when acc != self.res_cost
+        // inlined v2_vm_op_78_jne_self: when acc != self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v != vm.acc) ? 0x26D9 : 0x26D4;
@@ -15832,8 +15832,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_26D7:
         g_last_pc = 0x26D7;
         G_PRE(0x26D7, 0x56);
-        // inlined v2_vm_op_56_store_self: self.res_cost = acc
-        vm.g.obj_res_cost_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.damage = acc
+        vm.g.obj_damage_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x26D9;
         G_POST(0x26D7, 0x56);
         continue;
@@ -15949,9 +15949,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_26F0:
         g_last_pc = 0x26F0;
         G_PRE(0x26F0, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -16037,9 +16037,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
     L_2705:
         g_last_pc = 0x2705;
         G_PRE(0x2705, 0x87);
-        // inlined v2_vm_op_87_calle_self: call when acc == self.res_cost
+        // inlined v2_vm_op_87_calle_self: call when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v == vm.acc) {
@@ -16076,7 +16076,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p2(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -16855,9 +16855,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2760:
         g_last_pc = 0x2760;
         G_PRE(0x2760, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -16907,9 +16907,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_276E:
         g_last_pc = 0x276E;
         G_PRE(0x276E, 0x87);
-        // inlined v2_vm_op_87_calle_self: call when acc == self.res_cost
+        // inlined v2_vm_op_87_calle_self: call when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v == vm.acc) {
@@ -17351,8 +17351,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_27E5:
         g_last_pc = 0x27E5;
         G_PRE(0x27E5, 0x56);
-        // inlined v2_vm_op_56_store_self: self.res_cost = acc
-        vm.g.obj_res_cost_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.damage = acc
+        vm.g.obj_damage_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x27E7;
         G_POST(0x27E5, 0x56);
         continue;
@@ -17416,9 +17416,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_27F9:
         g_last_pc = 0x27F9;
         G_PRE(0x27F9, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -17476,9 +17476,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2809:
         g_last_pc = 0x2809;
         G_PRE(0x2809, 0x87);
-        // inlined v2_vm_op_87_calle_self: call when acc == self.res_cost
+        // inlined v2_vm_op_87_calle_self: call when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v == vm.acc) {
@@ -17750,9 +17750,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_285F:
         g_last_pc = 0x285F;
         G_PRE(0x285F, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -17792,9 +17792,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_286F:
         g_last_pc = 0x286F;
         G_PRE(0x286F, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x288E : 0x2873;
@@ -17812,9 +17812,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2876:
         g_last_pc = 0x2876;
         G_PRE(0x2876, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x288E : 0x287A;
@@ -17832,9 +17832,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_287D:
         g_last_pc = 0x287D;
         G_PRE(0x287D, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x288E : 0x2881;
@@ -17852,9 +17852,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2884:
         g_last_pc = 0x2884;
         G_PRE(0x2884, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x288E : 0x2888;
@@ -17872,8 +17872,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_288B:
         g_last_pc = 0x288B;
         G_PRE(0x288B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x288D;
         G_POST(0x288B, 0x56);
         continue;
@@ -17921,9 +17921,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_289D:
         g_last_pc = 0x289D;
         G_PRE(0x289D, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_cost
+        // inlined v2_vm_op_73_je_self: when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x28A6 : 0x28A1;
@@ -17941,8 +17941,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_28A4:
         g_last_pc = 0x28A4;
         G_PRE(0x28A4, 0x5C);
-        // inlined v2_vm_op_5C_sub_self: self.res_cost -= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+        // inlined v2_vm_op_5C_sub_self: self.damage -= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) - vm.acc)); }
         vm.pc = 0x28A6;
         G_POST(0x28A4, 0x5C);
@@ -17995,8 +17995,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2944:
         g_last_pc = 0x2944;
         G_PRE(0x2944, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x2946;
         G_POST(0x2944, 0x56);
         continue;
@@ -18172,9 +18172,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2973:
         g_last_pc = 0x2973;
         G_PRE(0x2973, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -18437,7 +18437,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -18589,9 +18589,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_29FD:
         g_last_pc = 0x29FD;
         G_PRE(0x29FD, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2A1C : 0x2A01;
@@ -18609,9 +18609,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2A04:
         g_last_pc = 0x2A04;
         G_PRE(0x2A04, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2A1C : 0x2A08;
@@ -18629,9 +18629,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2A0B:
         g_last_pc = 0x2A0B;
         G_PRE(0x2A0B, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2A1C : 0x2A0F;
@@ -18649,9 +18649,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2A12:
         g_last_pc = 0x2A12;
         G_PRE(0x2A12, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2A1C : 0x2A16;
@@ -18669,8 +18669,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2A19:
         g_last_pc = 0x2A19;
         G_PRE(0x2A19, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x2A1B;
         G_POST(0x2A19, 0x56);
         continue;
@@ -18768,8 +18768,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2A5A:
         g_last_pc = 0x2A5A;
         G_PRE(0x2A5A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x2A5C;
@@ -18803,8 +18803,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2A65:
         g_last_pc = 0x2A65;
         G_PRE(0x2A65, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x2A67;
@@ -18832,8 +18832,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2A6F:
         g_last_pc = 0x2A6F;
         G_PRE(0x2A6F, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x2A71;
         G_POST(0x2A6F, 0x56);
         continue;
@@ -18871,8 +18871,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2A77:
         g_last_pc = 0x2A77;
         G_PRE(0x2A77, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x2A79;
@@ -18906,8 +18906,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2A82:
         g_last_pc = 0x2A82;
         G_PRE(0x2A82, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x2A84;
@@ -19186,8 +19186,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2AE6:
         g_last_pc = 0x2AE6;
         G_PRE(0x2AE6, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x2AE8;
         G_POST(0x2AE6, 0x56);
         continue;
@@ -19362,8 +19362,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2B41:
         g_last_pc = 0x2B41;
         G_PRE(0x2B41, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x2B43;
         G_POST(0x2B41, 0x56);
         continue;
@@ -19995,8 +19995,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2C0F:
         g_last_pc = 0x2C0F;
         G_PRE(0x2C0F, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x2C11;
         G_POST(0x2C0F, 0x56);
         continue;
@@ -20179,9 +20179,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2C3F:
         g_last_pc = 0x2C3F;
         G_PRE(0x2C3F, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -20212,7 +20212,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -20394,9 +20394,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2C7F:
         g_last_pc = 0x2C7F;
         G_PRE(0x2C7F, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -20529,9 +20529,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2CA6:
         g_last_pc = 0x2CA6;
         G_PRE(0x2CA6, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -20585,8 +20585,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2CB6:
         g_last_pc = 0x2CB6;
         G_PRE(0x2CB6, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x2CB8;
@@ -20603,8 +20603,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2CBB:
         g_last_pc = 0x2CBB;
         G_PRE(0x2CBB, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x2CBD;
@@ -20625,7 +20625,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2CC0:
         g_last_pc = 0x2CC0;
         G_PRE(0x2CC0, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -20719,8 +20719,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2CDC:
         g_last_pc = 0x2CDC;
         G_PRE(0x2CDC, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.anim_idx
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.anim_idx */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.type
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.type */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0x2CDE;
@@ -20797,8 +20797,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2CF3:
         g_last_pc = 0x2CF3;
         G_PRE(0x2CF3, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x2CF5;
@@ -21116,9 +21116,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2D46:
         g_last_pc = 0x2D46;
         G_PRE(0x2D46, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -21264,9 +21264,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2D6E:
         g_last_pc = 0x2D6E;
         G_PRE(0x2D6E, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -21384,9 +21384,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2D8F:
         g_last_pc = 0x2D8F;
         G_PRE(0x2D8F, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -21629,8 +21629,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2DDC:
         g_last_pc = 0x2DDC;
         G_PRE(0x2DDC, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x2DDE;
@@ -21647,8 +21647,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2DE1:
         g_last_pc = 0x2DE1;
         G_PRE(0x2DE1, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x2DE3;
@@ -21669,7 +21669,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2DE6:
         g_last_pc = 0x2DE6;
         G_PRE(0x2DE6, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -21772,9 +21772,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p3(V2VM& vm) {
     L_2E01:
         g_last_pc = 0x2E01;
         G_PRE(0x2E01, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2E20 : 0x2E05;
@@ -22315,9 +22315,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2E08:
         g_last_pc = 0x2E08;
         G_PRE(0x2E08, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2E20 : 0x2E0C;
@@ -22335,9 +22335,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2E0F:
         g_last_pc = 0x2E0F;
         G_PRE(0x2E0F, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2E20 : 0x2E13;
@@ -22355,9 +22355,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2E16:
         g_last_pc = 0x2E16;
         G_PRE(0x2E16, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2E20 : 0x2E1A;
@@ -22375,8 +22375,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2E1D:
         g_last_pc = 0x2E1D;
         G_PRE(0x2E1D, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x2E1F;
         G_POST(0x2E1D, 0x56);
         continue;
@@ -22448,8 +22448,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2EBE:
         g_last_pc = 0x2EBE;
         G_PRE(0x2EBE, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x2EC0;
         G_POST(0x2EBE, 0x56);
         continue;
@@ -22625,9 +22625,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2EED:
         g_last_pc = 0x2EED;
         G_PRE(0x2EED, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -22985,9 +22985,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2F65:
         g_last_pc = 0x2F65;
         G_PRE(0x2F65, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2F84 : 0x2F69;
@@ -23005,9 +23005,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2F6C:
         g_last_pc = 0x2F6C;
         G_PRE(0x2F6C, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2F84 : 0x2F70;
@@ -23025,9 +23025,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2F73:
         g_last_pc = 0x2F73;
         G_PRE(0x2F73, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2F84 : 0x2F77;
@@ -23045,9 +23045,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2F7A:
         g_last_pc = 0x2F7A;
         G_PRE(0x2F7A, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x2F84 : 0x2F7E;
@@ -23065,8 +23065,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2F81:
         g_last_pc = 0x2F81;
         G_PRE(0x2F81, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x2F83;
         G_POST(0x2F81, 0x56);
         continue;
@@ -23303,8 +23303,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2FEB:
         g_last_pc = 0x2FEB;
         G_PRE(0x2FEB, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x2FED;
@@ -23321,8 +23321,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2FF0:
         g_last_pc = 0x2FF0;
         G_PRE(0x2FF0, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x2FF2;
@@ -23343,7 +23343,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_2FF5:
         g_last_pc = 0x2FF5;
         G_PRE(0x2FF5, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -23438,8 +23438,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_3020:
         g_last_pc = 0x3020;
         G_PRE(0x3020, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x3022;
         G_POST(0x3020, 0x56);
         continue;
@@ -23471,8 +23471,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_3028:
         g_last_pc = 0x3028;
         G_PRE(0x3028, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x302A;
@@ -23489,9 +23489,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_302C:
         g_last_pc = 0x302C;
         G_PRE(0x302C, 0x98);
-        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.spawn_pool & 0x8000)
+        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.spawn_arg & 0x8000)
         {
-          uint16_t _fv = vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
+          uint16_t _fv = vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x001E;  // 15403 tail: POP si = mask byte
           vm.acc = ((_fv & 0x8000) ? 1 : 0);
         }
@@ -23539,8 +23539,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_303A:
         g_last_pc = 0x303A;
         G_PRE(0x303A, 0x5F);
-        // inlined v2_vm_op_5F_and_self: self.spawn_pool &= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_5F_and_self: self.spawn_arg &= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) & vm.acc)); }
         vm.pc = 0x303C;
         G_POST(0x303A, 0x5F);
@@ -23548,8 +23548,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_303C:
         g_last_pc = 0x303C;
         G_PRE(0x303C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x303E;
@@ -23583,8 +23583,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_3047:
         g_last_pc = 0x3047;
         G_PRE(0x3047, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3049;
@@ -23761,8 +23761,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_307A:
         g_last_pc = 0x307A;
         G_PRE(0x307A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x307C;
@@ -23779,8 +23779,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_307F:
         g_last_pc = 0x307F;
         G_PRE(0x307F, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3081;
@@ -23838,8 +23838,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_3093:
         g_last_pc = 0x3093;
         G_PRE(0x3093, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x3095;
         G_POST(0x3093, 0x56);
         continue;
@@ -23871,8 +23871,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_309B:
         g_last_pc = 0x309B;
         G_PRE(0x309B, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x309D;
@@ -24135,14 +24135,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_30DE:
         g_last_pc = 0x30DE;
         G_PRE(0x30DE, 0x7A);
-        // inlined v2_vm_op_7A_jne_partner: when acc != partner.state_idx
+        // inlined v2_vm_op_7A_jne_partner: when acc != partner.kind
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x0118);
-          // partner.state_idx
+          // partner.kind
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_state_idx_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_kind_at((uint16_t)(_pp));
           vm.pc = (_v != vm.acc) ? 0x3113 : 0x30E2;
         }
         G_POST(0x30DE, 0x7A);
@@ -24438,8 +24438,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_3158:
         g_last_pc = 0x3158;
         G_PRE(0x3158, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.anim_idx
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.anim_idx */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.type
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.type */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0x315A;
@@ -24506,8 +24506,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_316C:
         g_last_pc = 0x316C;
         G_PRE(0x316C, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x316E;
@@ -24524,8 +24524,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_3171:
         g_last_pc = 0x3171;
         G_PRE(0x3171, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x3173;
@@ -24546,7 +24546,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_3176:
         g_last_pc = 0x3176;
         G_PRE(0x3176, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -24623,10 +24623,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_31AC:
         g_last_pc = 0x31AC;
         G_PRE(0x31AC, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [portrait_snd_2]
+        // inlined v2_vm_op_74_je_glob: when acc == [health_shown_baleog]
         {
           vm.si_track = 0x0425;  // ch2: address in SI
-          const uint16_t _v = vm.g.portrait_prev(1);
+          const uint16_t _v = vm.g.health_shown(1);
           vm.pc = (_v == vm.acc) ? 0x31BB : 0x31B1;
         }
         G_POST(0x31AC, 0x74);
@@ -24724,10 +24724,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_31C1:
         g_last_pc = 0x31C1;
         G_PRE(0x31C1, 0x79);
-        // inlined v2_vm_op_79_jne_glob: when acc != [portrait_snd_2]
+        // inlined v2_vm_op_79_jne_glob: when acc != [health_shown_baleog]
         {
           vm.si_track = 0x0425;  // ch2: address in SI
-          const uint16_t _v = vm.g.portrait_prev(1);
+          const uint16_t _v = vm.g.health_shown(1);
           vm.pc = (_v != vm.acc) ? 0x31B1 : 0x31C6;
         }
         G_POST(0x31C1, 0x79);
@@ -24755,10 +24755,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_31F4:
         g_last_pc = 0x31F4;
         G_PRE(0x31F4, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [portrait_prev]
+        // inlined v2_vm_op_74_je_glob: when acc == [health_shown]
         {
           vm.si_track = 0x0423;  // ch2: address in SI
-          const uint16_t _v = vm.g.portrait_prev(0);
+          const uint16_t _v = vm.g.health_shown(0);
           vm.pc = (_v == vm.acc) ? 0x3203 : 0x31F9;
         }
         G_POST(0x31F4, 0x74);
@@ -24856,10 +24856,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_3209:
         g_last_pc = 0x3209;
         G_PRE(0x3209, 0x79);
-        // inlined v2_vm_op_79_jne_glob: when acc != [portrait_prev]
+        // inlined v2_vm_op_79_jne_glob: when acc != [health_shown]
         {
           vm.si_track = 0x0423;  // ch2: address in SI
-          const uint16_t _v = vm.g.portrait_prev(0);
+          const uint16_t _v = vm.g.health_shown(0);
           vm.pc = (_v != vm.acc) ? 0x31F9 : 0x320E;
         }
         G_POST(0x3209, 0x79);
@@ -24887,10 +24887,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_323C:
         g_last_pc = 0x323C;
         G_PRE(0x323C, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [portrait_snd_3]
+        // inlined v2_vm_op_74_je_glob: when acc == [health_shown_olaf]
         {
           vm.si_track = 0x0427;  // ch2: address in SI
-          const uint16_t _v = vm.g.portrait_prev(2);
+          const uint16_t _v = vm.g.health_shown(2);
           vm.pc = (_v == vm.acc) ? 0x324B : 0x3241;
         }
         G_POST(0x323C, 0x74);
@@ -24988,10 +24988,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_3251:
         g_last_pc = 0x3251;
         G_PRE(0x3251, 0x79);
-        // inlined v2_vm_op_79_jne_glob: when acc != [portrait_snd_3]
+        // inlined v2_vm_op_79_jne_glob: when acc != [health_shown_olaf]
         {
           vm.si_track = 0x0427;  // ch2: address in SI
-          const uint16_t _v = vm.g.portrait_prev(2);
+          const uint16_t _v = vm.g.health_shown(2);
           vm.pc = (_v != vm.acc) ? 0x3241 : 0x3256;
         }
         G_POST(0x3251, 0x79);
@@ -25019,10 +25019,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_3284:
         g_last_pc = 0x3284;
         G_PRE(0x3284, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [portrait_snd_2]
+        // inlined v2_vm_op_74_je_glob: when acc == [health_shown_baleog]
         {
           vm.si_track = 0x0425;  // ch2: address in SI
-          const uint16_t _v = vm.g.portrait_prev(1);
+          const uint16_t _v = vm.g.health_shown(1);
           vm.pc = (_v == vm.acc) ? 0x329A : 0x3289;
         }
         G_POST(0x3284, 0x74);
@@ -25038,10 +25038,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_328C:
         g_last_pc = 0x328C;
         G_PRE(0x328C, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [portrait_prev]
+        // inlined v2_vm_op_74_je_glob: when acc == [health_shown]
         {
           vm.si_track = 0x0423;  // ch2: address in SI
-          const uint16_t _v = vm.g.portrait_prev(0);
+          const uint16_t _v = vm.g.health_shown(0);
           vm.pc = (_v == vm.acc) ? 0x329A : 0x3291;
         }
         G_POST(0x328C, 0x74);
@@ -25057,10 +25057,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_3294:
         g_last_pc = 0x3294;
         G_PRE(0x3294, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [portrait_snd_3]
+        // inlined v2_vm_op_74_je_glob: when acc == [health_shown_olaf]
         {
           vm.si_track = 0x0427;  // ch2: address in SI
-          const uint16_t _v = vm.g.portrait_prev(2);
+          const uint16_t _v = vm.g.health_shown(2);
           vm.pc = (_v == vm.acc) ? 0x329A : 0x3299;
         }
         G_POST(0x3294, 0x74);
@@ -25100,9 +25100,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_32A1:
         g_last_pc = 0x32A1;
         G_PRE(0x32A1, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x32BA : 0x32A5;
@@ -25120,9 +25120,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_32A8:
         g_last_pc = 0x32A8;
         G_PRE(0x32A8, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x32C0 : 0x32AC;
@@ -25140,9 +25140,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_32AF:
         g_last_pc = 0x32AF;
         G_PRE(0x32AF, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x32C6 : 0x32B3;
@@ -25160,9 +25160,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_32B6:
         g_last_pc = 0x32B6;
         G_PRE(0x32B6, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x32CC : 0x32BA;
@@ -26505,10 +26505,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_34C1:
         g_last_pc = 0x34C1;
         G_PRE(0x34C1, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [portrait_snd_2]
+        // inlined v2_vm_op_74_je_glob: when acc == [health_shown_baleog]
         {
           vm.si_track = 0x0425;  // ch2: address in SI
-          const uint16_t _v = vm.g.portrait_prev(1);
+          const uint16_t _v = vm.g.health_shown(1);
           vm.pc = (_v == vm.acc) ? 0x34DD : 0x34C6;
         }
         G_POST(0x34C1, 0x74);
@@ -26524,10 +26524,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_34C9:
         g_last_pc = 0x34C9;
         G_PRE(0x34C9, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [portrait_prev]
+        // inlined v2_vm_op_74_je_glob: when acc == [health_shown]
         {
           vm.si_track = 0x0423;  // ch2: address in SI
-          const uint16_t _v = vm.g.portrait_prev(0);
+          const uint16_t _v = vm.g.health_shown(0);
           vm.pc = (_v == vm.acc) ? 0x34FE : 0x34CE;
         }
         G_POST(0x34C9, 0x74);
@@ -26543,10 +26543,10 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_34D1:
         g_last_pc = 0x34D1;
         G_PRE(0x34D1, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [portrait_snd_3]
+        // inlined v2_vm_op_74_je_glob: when acc == [health_shown_olaf]
         {
           vm.si_track = 0x0427;  // ch2: address in SI
-          const uint16_t _v = vm.g.portrait_prev(2);
+          const uint16_t _v = vm.g.health_shown(2);
           vm.pc = (_v == vm.acc) ? 0x351F : 0x34D6;
         }
         G_POST(0x34D1, 0x74);
@@ -26635,8 +26635,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_34EC:
         g_last_pc = 0x34EC;
         G_PRE(0x34EC, 0x57);
-        // inlined v2_vm_op_57_store_glob: [portrait_snd_2] = acc
-        vm.g.portrait_prev(1, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [health_shown_baleog] = acc
+        vm.g.health_shown(1, vm.acc);
         vm.pc = 0x34EF;
         G_POST(0x34EC, 0x57);
         continue;
@@ -26747,8 +26747,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_350D:
         g_last_pc = 0x350D;
         G_PRE(0x350D, 0x57);
-        // inlined v2_vm_op_57_store_glob: [portrait_prev] = acc
-        vm.g.portrait_prev(0, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [health_shown] = acc
+        vm.g.health_shown(0, vm.acc);
         vm.pc = 0x3510;
         G_POST(0x350D, 0x57);
         continue;
@@ -26859,8 +26859,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p4(V2VM& vm) {
     L_352E:
         g_last_pc = 0x352E;
         G_PRE(0x352E, 0x57);
-        // inlined v2_vm_op_57_store_glob: [portrait_snd_3] = acc
-        vm.g.portrait_prev(2, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [health_shown_olaf] = acc
+        vm.g.health_shown(2, vm.acc);
         vm.pc = 0x3531;
         G_POST(0x352E, 0x57);
         continue;
@@ -28073,9 +28073,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_369E:
         g_last_pc = 0x369E;
         G_PRE(0x369E, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x36B8 : 0x36A2;
@@ -28093,9 +28093,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_36A5:
         g_last_pc = 0x36A5;
         G_PRE(0x36A5, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x36BE : 0x36A9;
@@ -28113,9 +28113,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_36AC:
         g_last_pc = 0x36AC;
         G_PRE(0x36AC, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x36C4 : 0x36B0;
@@ -28133,9 +28133,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_36B3:
         g_last_pc = 0x36B3;
         G_PRE(0x36B3, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x36CA : 0x36B7;
@@ -28547,9 +28547,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_375D:
         g_last_pc = 0x375D;
         G_PRE(0x375D, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -28733,9 +28733,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_379B:
         g_last_pc = 0x379B;
         G_PRE(0x379B, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x37A5 : 0x379F;
@@ -28753,8 +28753,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_37A2:
         g_last_pc = 0x37A2;
         G_PRE(0x37A2, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x37A4;
         G_POST(0x37A2, 0x56);
         continue;
@@ -28767,8 +28767,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_37A5:
         g_last_pc = 0x37A5;
         G_PRE(0x37A5, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x37A7;
@@ -28777,9 +28777,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_37A7:
         g_last_pc = 0x37A7;
         G_PRE(0x37A7, 0x69);
-        // inlined v2_vm_op_69_jae_self: when acc >=u self.res_handle
+        // inlined v2_vm_op_69_jae_self: when acc >=u self.health
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (vm.acc >= _v) ? 0x37BA : 0x37AB;
@@ -28789,8 +28789,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_37AB:
         g_last_pc = 0x37AB;
         G_PRE(0x37AB, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x37AD;
@@ -28799,8 +28799,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_37AD:
         g_last_pc = 0x37AD;
         G_PRE(0x37AD, 0x5C);
-        // inlined v2_vm_op_5C_sub_self: self.res_handle -= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_5C_sub_self: self.health -= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) - vm.acc)); }
         vm.pc = 0x37AF;
         G_POST(0x37AD, 0x5C);
@@ -28816,8 +28816,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_37B2:
         g_last_pc = 0x37B2;
         G_PRE(0x37B2, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x37B4;
         G_POST(0x37B2, 0x56);
         continue;
@@ -28832,8 +28832,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_37B7:
         g_last_pc = 0x37B7;
         G_PRE(0x37B7, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18cd = acc
-        vm.g.obj_state_18cd_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event_arg = acc
+        vm.g.obj_event_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x37B9;
         G_POST(0x37B7, 0x56);
         continue;
@@ -28846,9 +28846,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_37BA:
         g_last_pc = 0x37BA;
         G_PRE(0x37BA, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -28980,8 +28980,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_37F4:
         g_last_pc = 0x37F4;
         G_PRE(0x37F4, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x37F6;
@@ -28998,8 +28998,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_37F9:
         g_last_pc = 0x37F9;
         G_PRE(0x37F9, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x37FB;
@@ -29020,7 +29020,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_37FE:
         g_last_pc = 0x37FE;
         G_PRE(0x37FE, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -29083,8 +29083,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_380C:
         g_last_pc = 0x380C;
         G_PRE(0x380C, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.anim_idx
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.anim_idx */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.type
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.type */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0x380E;
@@ -29242,8 +29242,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_385B:
         g_last_pc = 0x385B;
         G_PRE(0x385B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x385D;
         G_POST(0x385B, 0x56);
         continue;
@@ -29424,8 +29424,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_388B:
         g_last_pc = 0x388B;
         G_PRE(0x388B, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x388D;
@@ -31199,8 +31199,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_3AED:
         g_last_pc = 0x3AED;
         G_PRE(0x3AED, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3AEF;
@@ -31292,8 +31292,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_3B06:
         g_last_pc = 0x3B06;
         G_PRE(0x3B06, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3B08;
@@ -31363,8 +31363,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_3B1B:
         g_last_pc = 0x3B1B;
         G_PRE(0x3B1B, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3B1D;
@@ -31587,8 +31587,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_3B5A:
         g_last_pc = 0x3B5A;
         G_PRE(0x3B5A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3B5C;
@@ -31682,8 +31682,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_3B72:
         g_last_pc = 0x3B72;
         G_PRE(0x3B72, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3B74;
@@ -31950,8 +31950,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_3BC4:
         g_last_pc = 0x3BC4;
         G_PRE(0x3BC4, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3BC6;
@@ -32172,8 +32172,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_3C05:
         g_last_pc = 0x3C05;
         G_PRE(0x3C05, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3C07;
@@ -32276,8 +32276,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_3C20:
         g_last_pc = 0x3C20;
         G_PRE(0x3C20, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3C22;
@@ -32480,8 +32480,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_3C5C:
         g_last_pc = 0x3C5C;
         G_PRE(0x3C5C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3C5E;
@@ -32584,8 +32584,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p5(V2VM& vm) {
     L_3C77:
         g_last_pc = 0x3C77;
         G_PRE(0x3C77, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3C79;
@@ -33672,8 +33672,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3D41:
         g_last_pc = 0x3D41;
         G_PRE(0x3D41, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3D43;
@@ -35231,8 +35231,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3F79:
         g_last_pc = 0x3F79;
         G_PRE(0x3F79, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3F7B;
@@ -35251,8 +35251,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3F80:
         g_last_pc = 0x3F80;
         G_PRE(0x3F80, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3F82;
@@ -35271,8 +35271,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3F87:
         g_last_pc = 0x3F87;
         G_PRE(0x3F87, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3F89;
@@ -35291,8 +35291,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3F8E:
         g_last_pc = 0x3F8E;
         G_PRE(0x3F8E, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3F90;
@@ -35311,8 +35311,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3F95:
         g_last_pc = 0x3F95;
         G_PRE(0x3F95, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3F97;
@@ -35331,8 +35331,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3F9C:
         g_last_pc = 0x3F9C;
         G_PRE(0x3F9C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3F9E;
@@ -35351,8 +35351,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FA3:
         g_last_pc = 0x3FA3;
         G_PRE(0x3FA3, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3FA5;
@@ -35371,8 +35371,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FAA:
         g_last_pc = 0x3FAA;
         G_PRE(0x3FAA, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3FAC;
@@ -35391,8 +35391,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FB1:
         g_last_pc = 0x3FB1;
         G_PRE(0x3FB1, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3FB3;
@@ -35411,8 +35411,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FB8:
         g_last_pc = 0x3FB8;
         G_PRE(0x3FB8, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3FBA;
@@ -35431,8 +35431,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FBF:
         g_last_pc = 0x3FBF;
         G_PRE(0x3FBF, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3FC1;
@@ -35451,8 +35451,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FC6:
         g_last_pc = 0x3FC6;
         G_PRE(0x3FC6, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3FC8;
@@ -35471,8 +35471,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FCD:
         g_last_pc = 0x3FCD;
         G_PRE(0x3FCD, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3FCF;
@@ -35491,8 +35491,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FD4:
         g_last_pc = 0x3FD4;
         G_PRE(0x3FD4, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3FD6;
@@ -35511,8 +35511,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FDB:
         g_last_pc = 0x3FDB;
         G_PRE(0x3FDB, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3FDD;
@@ -35531,8 +35531,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FE2:
         g_last_pc = 0x3FE2;
         G_PRE(0x3FE2, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3FE4;
@@ -35551,8 +35551,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FE9:
         g_last_pc = 0x3FE9;
         G_PRE(0x3FE9, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3FEB;
@@ -35571,8 +35571,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FF0:
         g_last_pc = 0x3FF0;
         G_PRE(0x3FF0, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3FF2;
@@ -35591,8 +35591,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FF7:
         g_last_pc = 0x3FF7;
         G_PRE(0x3FF7, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x3FF9;
@@ -35611,8 +35611,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_3FFE:
         g_last_pc = 0x3FFE;
         G_PRE(0x3FFE, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4000;
@@ -35631,8 +35631,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_4005:
         g_last_pc = 0x4005;
         G_PRE(0x4005, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4007;
@@ -35659,8 +35659,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_400F:
         g_last_pc = 0x400F;
         G_PRE(0x400F, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x4011;
         G_POST(0x400F, 0x56);
         continue;
@@ -35681,8 +35681,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_4015:
         g_last_pc = 0x4015;
         G_PRE(0x4015, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x4017;
         G_POST(0x4015, 0x56);
         continue;
@@ -35813,8 +35813,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_4274:
         g_last_pc = 0x4274;
         G_PRE(0x4274, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x4276;
         G_POST(0x4274, 0x56);
         continue;
@@ -36003,8 +36003,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_42A7:
         g_last_pc = 0x42A7;
         G_PRE(0x42A7, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x42A9;
@@ -37171,8 +37171,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_442D:
         g_last_pc = 0x442D;
         G_PRE(0x442D, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x442F;
@@ -37456,8 +37456,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_4474:
         g_last_pc = 0x4474;
         G_PRE(0x4474, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x4476;
@@ -37474,8 +37474,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_4479:
         g_last_pc = 0x4479;
         G_PRE(0x4479, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x447B;
@@ -37496,7 +37496,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_447E:
         g_last_pc = 0x447E;
         G_PRE(0x447E, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -37521,14 +37521,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_4484:
         g_last_pc = 0x4484;
         G_PRE(0x4484, 0x7A);
-        // inlined v2_vm_op_7A_jne_partner: when acc != partner.anim_idx
+        // inlined v2_vm_op_7A_jne_partner: when acc != partner.type
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x0208);
-          // partner.anim_idx
+          // partner.type
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_anim_idx_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_type_at((uint16_t)(_pp));
           vm.pc = (_v != vm.acc) ? 0x4499 : 0x4488;
         }
         G_POST(0x4484, 0x7A);
@@ -37874,8 +37874,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_44F4:
         g_last_pc = 0x44F4;
         G_PRE(0x44F4, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x44F6;
@@ -38164,8 +38164,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_4551:
         g_last_pc = 0x4551;
         G_PRE(0x4551, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4553;
@@ -38302,8 +38302,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p6(V2VM& vm) {
     L_4580:
         g_last_pc = 0x4580;
         G_PRE(0x4580, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4582;
@@ -39111,8 +39111,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_45DC:
         g_last_pc = 0x45DC;
         G_PRE(0x45DC, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x45DE;
@@ -39249,8 +39249,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_460B:
         g_last_pc = 0x460B;
         G_PRE(0x460B, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x460D;
@@ -39502,8 +39502,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4658:
         g_last_pc = 0x4658;
         G_PRE(0x4658, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x465A;
@@ -39705,8 +39705,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4697:
         g_last_pc = 0x4697;
         G_PRE(0x4697, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4699;
@@ -40884,8 +40884,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4827:
         g_last_pc = 0x4827;
         G_PRE(0x4827, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4829;
@@ -41007,8 +41007,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_484E:
         g_last_pc = 0x484E;
         G_PRE(0x484E, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4850;
@@ -41078,8 +41078,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4863:
         g_last_pc = 0x4863;
         G_PRE(0x4863, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4865;
@@ -41691,8 +41691,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_493B:
         g_last_pc = 0x493B;
         G_PRE(0x493B, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x493D;
@@ -43512,8 +43512,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4BD1:
         g_last_pc = 0x4BD1;
         G_PRE(0x4BD1, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4BD3;
@@ -43532,8 +43532,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4BD8:
         g_last_pc = 0x4BD8;
         G_PRE(0x4BD8, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4BDA;
@@ -43552,8 +43552,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4BDF:
         g_last_pc = 0x4BDF;
         G_PRE(0x4BDF, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4BE1;
@@ -43572,8 +43572,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4BE6:
         g_last_pc = 0x4BE6;
         G_PRE(0x4BE6, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4BE8;
@@ -43592,8 +43592,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4BED:
         g_last_pc = 0x4BED;
         G_PRE(0x4BED, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4BEF;
@@ -43612,8 +43612,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4BF4:
         g_last_pc = 0x4BF4;
         G_PRE(0x4BF4, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4BF6;
@@ -43632,8 +43632,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4BFB:
         g_last_pc = 0x4BFB;
         G_PRE(0x4BFB, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4BFD;
@@ -43652,8 +43652,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C02:
         g_last_pc = 0x4C02;
         G_PRE(0x4C02, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C04;
@@ -43672,8 +43672,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C09:
         g_last_pc = 0x4C09;
         G_PRE(0x4C09, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C0B;
@@ -43692,8 +43692,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C10:
         g_last_pc = 0x4C10;
         G_PRE(0x4C10, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C12;
@@ -43712,8 +43712,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C17:
         g_last_pc = 0x4C17;
         G_PRE(0x4C17, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C19;
@@ -43732,8 +43732,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C1E:
         g_last_pc = 0x4C1E;
         G_PRE(0x4C1E, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C20;
@@ -43752,8 +43752,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C25:
         g_last_pc = 0x4C25;
         G_PRE(0x4C25, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C27;
@@ -43772,8 +43772,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C2C:
         g_last_pc = 0x4C2C;
         G_PRE(0x4C2C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C2E;
@@ -43792,8 +43792,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C33:
         g_last_pc = 0x4C33;
         G_PRE(0x4C33, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C35;
@@ -43812,8 +43812,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C3A:
         g_last_pc = 0x4C3A;
         G_PRE(0x4C3A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C3C;
@@ -43832,8 +43832,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C41:
         g_last_pc = 0x4C41;
         G_PRE(0x4C41, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C43;
@@ -43852,8 +43852,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C48:
         g_last_pc = 0x4C48;
         G_PRE(0x4C48, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C4A;
@@ -43872,8 +43872,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C4F:
         g_last_pc = 0x4C4F;
         G_PRE(0x4C4F, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C51;
@@ -43892,8 +43892,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C56:
         g_last_pc = 0x4C56;
         G_PRE(0x4C56, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C58;
@@ -43912,8 +43912,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C5D:
         g_last_pc = 0x4C5D;
         G_PRE(0x4C5D, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4C5F;
@@ -43940,8 +43940,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C67:
         g_last_pc = 0x4C67;
         G_PRE(0x4C67, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x4C69;
         G_POST(0x4C67, 0x56);
         continue;
@@ -43962,8 +43962,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p7(V2VM& vm) {
     L_4C6D:
         g_last_pc = 0x4C6D;
         G_PRE(0x4C6D, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x4C6F;
         G_POST(0x4C6D, 0x56);
         continue;
@@ -44643,8 +44643,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm) {
     L_4EDD:
         g_last_pc = 0x4EDD;
         G_PRE(0x4EDD, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x4EDF;
         G_POST(0x4EDD, 0x56);
         continue;
@@ -44843,8 +44843,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm) {
     L_4F14:
         g_last_pc = 0x4F14;
         G_PRE(0x4F14, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x4F16;
@@ -47570,11 +47570,11 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm) {
     L_52CA:
         g_last_pc = 0x52CA;
         G_PRE(0x52CA, 0x12);
-        // inlined v2_vm_op_12_res_deduct: res_deduct(partner)
+        // inlined v2_vm_op_12_deal_damage: deal_damage(partner)
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _si = vm.obj_at(_di).partner();
           vm.si_track = _si; vm.di_track = _di;   // orig regs at RETN
-          v2_vm_res_deduct_15505(vm, _si, _di); }
+          v2_vm_damage_15505(vm, _si, _di); }
         vm.pc = 0x52CB;
         G_POST(0x52CA, 0x12);
         continue;
@@ -47994,8 +47994,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm) {
     L_534F:
         g_last_pc = 0x534F;
         G_PRE(0x534F, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5351;
@@ -48136,8 +48136,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm) {
     L_537C:
         g_last_pc = 0x537C;
         G_PRE(0x537C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x537E;
@@ -48207,8 +48207,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm) {
     L_5391:
         g_last_pc = 0x5391;
         G_PRE(0x5391, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5393;
@@ -48856,8 +48856,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p8(V2VM& vm) {
     L_5478:
         g_last_pc = 0x5478;
         G_PRE(0x5478, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x547A;
@@ -50663,8 +50663,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_565A:
         g_last_pc = 0x565A;
         G_PRE(0x565A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x565C;
         G_POST(0x565A, 0x56);
         continue;
@@ -50740,9 +50740,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_566E:
         g_last_pc = 0x566E;
         G_PRE(0x566E, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -50952,8 +50952,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_56C2:
         g_last_pc = 0x56C2;
         G_PRE(0x56C2, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x56C4;
         G_POST(0x56C2, 0x56);
         continue;
@@ -51461,8 +51461,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5771:
         g_last_pc = 0x5771;
         G_PRE(0x5771, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5773;
@@ -51481,8 +51481,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5778:
         g_last_pc = 0x5778;
         G_PRE(0x5778, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x577A;
@@ -51501,8 +51501,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_577F:
         g_last_pc = 0x577F;
         G_PRE(0x577F, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5781;
@@ -51521,8 +51521,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5786:
         g_last_pc = 0x5786;
         G_PRE(0x5786, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5788;
@@ -51541,8 +51541,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_578D:
         g_last_pc = 0x578D;
         G_PRE(0x578D, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x578F;
@@ -51561,8 +51561,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5794:
         g_last_pc = 0x5794;
         G_PRE(0x5794, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5796;
@@ -51581,8 +51581,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_579B:
         g_last_pc = 0x579B;
         G_PRE(0x579B, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x579D;
@@ -51601,8 +51601,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57A2:
         g_last_pc = 0x57A2;
         G_PRE(0x57A2, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57A4;
@@ -51621,8 +51621,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57A9:
         g_last_pc = 0x57A9;
         G_PRE(0x57A9, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57AB;
@@ -51641,8 +51641,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57B0:
         g_last_pc = 0x57B0;
         G_PRE(0x57B0, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57B2;
@@ -51661,8 +51661,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57B7:
         g_last_pc = 0x57B7;
         G_PRE(0x57B7, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57B9;
@@ -51681,8 +51681,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57BE:
         g_last_pc = 0x57BE;
         G_PRE(0x57BE, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57C0;
@@ -51701,8 +51701,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57C5:
         g_last_pc = 0x57C5;
         G_PRE(0x57C5, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57C7;
@@ -51721,8 +51721,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57CC:
         g_last_pc = 0x57CC;
         G_PRE(0x57CC, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57CE;
@@ -51741,8 +51741,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57D3:
         g_last_pc = 0x57D3;
         G_PRE(0x57D3, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57D5;
@@ -51761,8 +51761,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57DA:
         g_last_pc = 0x57DA;
         G_PRE(0x57DA, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57DC;
@@ -51781,8 +51781,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57E1:
         g_last_pc = 0x57E1;
         G_PRE(0x57E1, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57E3;
@@ -51801,8 +51801,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57E8:
         g_last_pc = 0x57E8;
         G_PRE(0x57E8, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57EA;
@@ -51821,8 +51821,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57EF:
         g_last_pc = 0x57EF;
         G_PRE(0x57EF, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57F1;
@@ -51841,8 +51841,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57F6:
         g_last_pc = 0x57F6;
         G_PRE(0x57F6, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57F8;
@@ -51861,8 +51861,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_57FD:
         g_last_pc = 0x57FD;
         G_PRE(0x57FD, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x57FF;
@@ -51881,8 +51881,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5804:
         g_last_pc = 0x5804;
         G_PRE(0x5804, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5806;
@@ -51901,8 +51901,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_580B:
         g_last_pc = 0x580B;
         G_PRE(0x580B, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x580D;
@@ -51921,8 +51921,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5812:
         g_last_pc = 0x5812;
         G_PRE(0x5812, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5814;
@@ -51949,8 +51949,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_581C:
         g_last_pc = 0x581C;
         G_PRE(0x581C, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x581E;
         G_POST(0x581C, 0x56);
         continue;
@@ -51971,8 +51971,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5822:
         g_last_pc = 0x5822;
         G_PRE(0x5822, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5824;
         G_POST(0x5822, 0x56);
         continue;
@@ -51993,8 +51993,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_582A:
         g_last_pc = 0x582A;
         G_PRE(0x582A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x582C;
         G_POST(0x582A, 0x56);
         continue;
@@ -52321,8 +52321,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5AC9:
         g_last_pc = 0x5AC9;
         G_PRE(0x5AC9, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.res_handle
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x15AD) /* partner.res_handle */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.health
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x15AD) /* partner.health */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0x5ACB;
@@ -52341,8 +52341,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5AD0:
         g_last_pc = 0x5AD0;
         G_PRE(0x5AD0, 0x18);
-        // inlined v2_vm_op_18_vel_tbl_partner: anim_tbl=partner; vel 0,0
-        vm.self().anim_table(vm.self().partner());
+        // inlined v2_vm_op_18_vel_tbl_partner: moved_by=partner; vel 0,0
+        vm.self().moved_by(vm.self().partner());
         vm.self().vel_x((uint16_t)(int16_t)0);
         vm.self().vel_y((uint16_t)(int16_t)0);
         vm.pc = 0x5AD3;
@@ -52558,8 +52558,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5B1D:
         g_last_pc = 0x5B1D;
         G_PRE(0x5B1D, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5B1F;
@@ -52688,14 +52688,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5B4D:
         g_last_pc = 0x5B4D;
         G_PRE(0x5B4D, 0x89);
-        // inlined v2_vm_op_89_calle_partner: call when acc == partner.res_handle
+        // inlined v2_vm_op_89_calle_partner: call when acc == partner.health
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x00C8);
-          // partner.res_handle
+          // partner.health
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_res_handle_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_health_at((uint16_t)(_pp));
           if (_v == vm.acc) {
               vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5B51);  // do_call_jump: return pc
               vm.pc = 0x5B68;
@@ -52730,14 +52730,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5B58:
         g_last_pc = 0x5B58;
         G_PRE(0x5B58, 0x89);
-        // inlined v2_vm_op_89_calle_partner: call when acc == partner.res_handle
+        // inlined v2_vm_op_89_calle_partner: call when acc == partner.health
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x00C8);
-          // partner.res_handle
+          // partner.health
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_res_handle_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_health_at((uint16_t)(_pp));
           if (_v == vm.acc) {
               vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5B5C);  // do_call_jump: return pc
               vm.pc = 0x5B68;
@@ -52772,14 +52772,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5B63:
         g_last_pc = 0x5B63;
         G_PRE(0x5B63, 0x89);
-        // inlined v2_vm_op_89_calle_partner: call when acc == partner.res_handle
+        // inlined v2_vm_op_89_calle_partner: call when acc == partner.health
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x00C8);
-          // partner.res_handle
+          // partner.health
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_res_handle_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_health_at((uint16_t)(_pp));
           if (_v == vm.acc) {
               vm.obj_at(vm.global_r(DS_CUR_OBJ)).alt_pc(0x5B67);  // do_call_jump: return pc
               vm.pc = 0x5B68;
@@ -52804,8 +52804,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5B6B:
         g_last_pc = 0x5B6B;
         G_PRE(0x5B6B, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.res_handle = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x15AD) /* partner.res_handle */;
+        // inlined v2_vm_op_58_store_partner: partner.health = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x15AD) /* partner.health */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x5B6D;
@@ -52820,8 +52820,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5B6E:
         g_last_pc = 0x5B6E;
         G_PRE(0x5B6E, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5B70;
@@ -52830,8 +52830,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5B70:
         g_last_pc = 0x5B70;
         G_PRE(0x5B70, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x5B72;
@@ -52840,8 +52840,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5B72:
         g_last_pc = 0x5B72;
         G_PRE(0x5B72, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5B74;
@@ -52850,8 +52850,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5B74:
         g_last_pc = 0x5B74;
         G_PRE(0x5B74, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x5B76;
@@ -52868,8 +52868,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5B79:
         g_last_pc = 0x5B79;
         G_PRE(0x5B79, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5B7B;
         G_POST(0x5B79, 0x56);
         continue;
@@ -52884,8 +52884,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5B7E:
         g_last_pc = 0x5B7E;
         G_PRE(0x5B7E, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18cd = acc
-        vm.g.obj_state_18cd_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event_arg = acc
+        vm.g.obj_event_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5B80;
         G_POST(0x5B7E, 0x56);
         continue;
@@ -52954,8 +52954,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5B92:
         g_last_pc = 0x5B92;
         G_PRE(0x5B92, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5B94;
         G_POST(0x5B92, 0x56);
         continue;
@@ -52970,8 +52970,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5B97:
         g_last_pc = 0x5B97;
         G_PRE(0x5B97, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_idx = acc
-        vm.g.obj_state_idx_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.kind = acc
+        vm.g.obj_kind_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5B99;
         G_POST(0x5B97, 0x56);
         continue;
@@ -53196,8 +53196,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5BD4:
         g_last_pc = 0x5BD4;
         G_PRE(0x5BD4, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5BD6;
         G_POST(0x5BD4, 0x56);
         continue;
@@ -53212,8 +53212,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5BD9:
         g_last_pc = 0x5BD9;
         G_PRE(0x5BD9, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_idx = acc
-        vm.g.obj_state_idx_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.kind = acc
+        vm.g.obj_kind_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5BDB;
         G_POST(0x5BD9, 0x56);
         continue;
@@ -53512,8 +53512,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5C2B:
         g_last_pc = 0x5C2B;
         G_PRE(0x5C2B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5C2D;
         G_POST(0x5C2B, 0x56);
         continue;
@@ -53528,8 +53528,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5C30:
         g_last_pc = 0x5C30;
         G_PRE(0x5C30, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_idx = acc
-        vm.g.obj_state_idx_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.kind = acc
+        vm.g.obj_kind_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5C32;
         G_POST(0x5C30, 0x56);
         continue;
@@ -54000,8 +54000,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5CF7:
         g_last_pc = 0x5CF7;
         G_PRE(0x5CF7, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_idx = acc
-        vm.g.obj_state_idx_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.kind = acc
+        vm.g.obj_kind_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5CF9;
         G_POST(0x5CF7, 0x56);
         continue;
@@ -54064,8 +54064,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5D0A:
         g_last_pc = 0x5D0A;
         G_PRE(0x5D0A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5D0C;
@@ -54084,8 +54084,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5D11:
         g_last_pc = 0x5D11;
         G_PRE(0x5D11, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5D13;
@@ -54231,8 +54231,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5D3E:
         g_last_pc = 0x5D3E;
         G_PRE(0x5D3E, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5D40;
@@ -54251,8 +54251,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5D45:
         g_last_pc = 0x5D45;
         G_PRE(0x5D45, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5D47;
@@ -54323,7 +54323,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
           const uint16_t _y = vm.g.script_vars(54);
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
             vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
-            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).moved_by(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0x5D61;
         G_POST(0x5D5B, 0x48);
@@ -54402,7 +54402,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
           const uint16_t _y = vm.g.script_vars(54);
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
             vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
-            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).moved_by(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0x5D7B;
         G_POST(0x5D75, 0x48);
@@ -54450,7 +54450,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
           const uint16_t _y = vm.g.script_vars(54);
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
             vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
-            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).moved_by(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0x5D89;
         G_POST(0x5D83, 0x48);
@@ -54594,8 +54594,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5DB1:
         g_last_pc = 0x5DB1;
         G_PRE(0x5DB1, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5DB3;
@@ -54744,8 +54744,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5DE0:
         g_last_pc = 0x5DE0;
         G_PRE(0x5DE0, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5DE2;
@@ -54770,8 +54770,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p9(V2VM& vm) {
     L_5DE7:
         g_last_pc = 0x5DE7;
         G_PRE(0x5DE7, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5DE9;
         G_POST(0x5DE7, 0x56);
         continue;
@@ -55685,8 +55685,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5E55:
         g_last_pc = 0x5E55;
         G_PRE(0x5E55, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5E57;
         G_POST(0x5E55, 0x56);
         continue;
@@ -56101,8 +56101,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5EBE:
         g_last_pc = 0x5EBE;
         G_PRE(0x5EBE, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.anim_idx
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.anim_idx */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.type
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.type */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0x5EC0;
@@ -56129,8 +56129,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5EC8:
         g_last_pc = 0x5EC8;
         G_PRE(0x5EC8, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x5ECA;
@@ -56148,8 +56148,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5ECD:
         g_last_pc = 0x5ECD;
         G_PRE(0x5ECD, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x5ECF;
@@ -56326,8 +56326,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5F04:
         g_last_pc = 0x5F04;
         G_PRE(0x5F04, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_idx = acc
-        vm.g.obj_state_idx_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.kind = acc
+        vm.g.obj_kind_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5F06;
         G_POST(0x5F04, 0x56);
         continue;
@@ -56390,8 +56390,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5F17:
         g_last_pc = 0x5F17;
         G_PRE(0x5F17, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5F19;
@@ -56410,8 +56410,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5F1E:
         g_last_pc = 0x5F1E;
         G_PRE(0x5F1E, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5F20;
@@ -56622,8 +56622,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5F5C:
         g_last_pc = 0x5F5C;
         G_PRE(0x5F5C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5F5E;
@@ -56642,8 +56642,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5F63:
         g_last_pc = 0x5F63;
         G_PRE(0x5F63, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5F65;
@@ -56683,7 +56683,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
           const uint16_t _y = vm.g.script_vars(20);
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
             vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
-            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).moved_by(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0x5F73;
         G_POST(0x5F6D, 0x48);
@@ -56718,7 +56718,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
           const uint16_t _y = vm.g.script_vars(16);
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
             vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
-            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).moved_by(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0x5F7F;
         G_POST(0x5F79, 0x48);
@@ -56753,7 +56753,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
           const uint16_t _y = vm.g.script_vars(18);
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
             vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
-            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).moved_by(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0x5F8B;
         G_POST(0x5F85, 0x48);
@@ -56893,8 +56893,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5FB5:
         g_last_pc = 0x5FB5;
         G_PRE(0x5FB5, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_idx = acc
-        vm.g.obj_state_idx_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.kind = acc
+        vm.g.obj_kind_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5FB7;
         G_POST(0x5FB5, 0x56);
         continue;
@@ -56957,8 +56957,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5FC8:
         g_last_pc = 0x5FC8;
         G_PRE(0x5FC8, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5FCA;
         G_POST(0x5FC8, 0x56);
         continue;
@@ -56978,8 +56978,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5FD0:
         g_last_pc = 0x5FD0;
         G_PRE(0x5FD0, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.res_handle
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_52_load_self: acc = self.health
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5FD2;
@@ -56998,8 +56998,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5FD7:
         g_last_pc = 0x5FD7;
         G_PRE(0x5FD7, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5FD9;
@@ -57018,8 +57018,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5FDE:
         g_last_pc = 0x5FDE;
         G_PRE(0x5FDE, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x5FE0;
@@ -57060,17 +57060,17 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_5FEE:
         g_last_pc = 0x5FEE;
         G_PRE(0x5FEE, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x5FF0;
         G_POST(0x5FEE, 0x56);
         continue;
     L_5FF0:
         g_last_pc = 0x5FF0;
         G_PRE(0x5FF0, 0x98);
-        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.state_18cd & 0x8000)
+        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.event_arg & 0x8000)
         {
-          uint16_t _fv = vm.g.obj_state_18cd_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
+          uint16_t _fv = vm.g.obj_event_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x001E;  // 15403 tail: POP si = mask byte
           vm.acc = ((_fv & 0x8000) ? 1 : 0);
         }
@@ -57379,9 +57379,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_604B:
         g_last_pc = 0x604B;
         G_PRE(0x604B, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -57541,9 +57541,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6082:
         g_last_pc = 0x6082;
         G_PRE(0x6082, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -57648,8 +57648,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_60AB:
         g_last_pc = 0x60AB;
         G_PRE(0x60AB, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x60AD;
         G_POST(0x60AB, 0x56);
         continue;
@@ -57678,8 +57678,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_60B5:
         g_last_pc = 0x60B5;
         G_PRE(0x60B5, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x60B7;
@@ -57698,8 +57698,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_60BC:
         g_last_pc = 0x60BC;
         G_PRE(0x60BC, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x60BE;
@@ -57718,8 +57718,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_60C3:
         g_last_pc = 0x60C3;
         G_PRE(0x60C3, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x60C5;
@@ -57738,8 +57738,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_60CA:
         g_last_pc = 0x60CA;
         G_PRE(0x60CA, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x60CC;
@@ -57758,8 +57758,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_60D1:
         g_last_pc = 0x60D1;
         G_PRE(0x60D1, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x60D3;
@@ -57786,8 +57786,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_60DB:
         g_last_pc = 0x60DB;
         G_PRE(0x60DB, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x60DD;
         G_POST(0x60DB, 0x56);
         continue;
@@ -57808,8 +57808,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_60E1:
         g_last_pc = 0x60E1;
         G_PRE(0x60E1, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x60E3;
         G_POST(0x60E1, 0x56);
         continue;
@@ -57854,8 +57854,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_60EE:
         g_last_pc = 0x60EE;
         G_PRE(0x60EE, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x60F0;
         G_POST(0x60EE, 0x56);
         continue;
@@ -57873,11 +57873,11 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_60F4:
         g_last_pc = 0x60F4;
         G_PRE(0x60F4, 0x9C);
-        // inlined v2_vm_op_9C_setbit_self: self.state_18cd = self.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9C_setbit_self: self.event_arg = self.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.ds_write(_a, (uint16_t)((vm.ds_read(_a) & 0x7FFF) | vm.acc));
         }
         vm.pc = 0x60F7;
@@ -57886,8 +57886,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_60F7:
         g_last_pc = 0x60F7;
         G_PRE(0x60F7, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x60F9;
@@ -58005,8 +58005,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_611E:
         g_last_pc = 0x611E;
         G_PRE(0x611E, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18cd = acc
-        vm.g.obj_state_18cd_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event_arg = acc
+        vm.g.obj_event_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x6120;
         G_POST(0x611E, 0x56);
         continue;
@@ -58020,8 +58020,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6123:
         g_last_pc = 0x6123;
         G_PRE(0x6123, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.res_handle
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_52_load_self: acc = self.health
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x6125;
@@ -58048,8 +58048,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_612D:
         g_last_pc = 0x612D;
         G_PRE(0x612D, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x612F;
@@ -58068,8 +58068,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6134:
         g_last_pc = 0x6134;
         G_PRE(0x6134, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x6136;
@@ -58286,9 +58286,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6179:
         g_last_pc = 0x6179;
         G_PRE(0x6179, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -58501,9 +58501,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_61BF:
         g_last_pc = 0x61BF;
         G_PRE(0x61BF, 0x78);
-        // inlined v2_vm_op_78_jne_self: when acc != self.state_18a5
+        // inlined v2_vm_op_78_jne_self: when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v != vm.acc) ? 0x6225 : 0x61C3;
@@ -58660,9 +58660,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_61F6:
         g_last_pc = 0x61F6;
         G_PRE(0x61F6, 0x78);
-        // inlined v2_vm_op_78_jne_self: when acc != self.state_18a5
+        // inlined v2_vm_op_78_jne_self: when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v != vm.acc) ? 0x6225 : 0x61FA;
@@ -58694,8 +58694,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6203:
         g_last_pc = 0x6203;
         G_PRE(0x6203, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x6205;
         G_POST(0x6203, 0x56);
         continue;
@@ -58792,8 +58792,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6225:
         g_last_pc = 0x6225;
         G_PRE(0x6225, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x6227;
@@ -58812,8 +58812,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_622C:
         g_last_pc = 0x622C;
         G_PRE(0x622C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x622E;
@@ -58832,8 +58832,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6233:
         g_last_pc = 0x6233;
         G_PRE(0x6233, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x6235;
@@ -58852,8 +58852,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_623A:
         g_last_pc = 0x623A;
         G_PRE(0x623A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x623C;
@@ -58872,8 +58872,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6241:
         g_last_pc = 0x6241;
         G_PRE(0x6241, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x6243;
@@ -58900,8 +58900,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_624B:
         g_last_pc = 0x624B;
         G_PRE(0x624B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x624D;
         G_POST(0x624B, 0x56);
         continue;
@@ -58944,8 +58944,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6255:
         g_last_pc = 0x6255;
         G_PRE(0x6255, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x6257;
         G_POST(0x6255, 0x56);
         continue;
@@ -58966,8 +58966,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_625B:
         g_last_pc = 0x625B;
         G_PRE(0x625B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x625D;
         G_POST(0x625B, 0x56);
         continue;
@@ -58980,8 +58980,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6260:
         g_last_pc = 0x6260;
         G_PRE(0x6260, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x6262;
@@ -59000,8 +59000,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6267:
         g_last_pc = 0x6267;
         G_PRE(0x6267, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x6269;
@@ -59186,9 +59186,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_62A9:
         g_last_pc = 0x62A9;
         G_PRE(0x62A9, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x62BA : 0x62AD;
@@ -59206,9 +59206,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_62B0:
         g_last_pc = 0x62B0;
         G_PRE(0x62B0, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x62C0 : 0x62B4;
@@ -59271,8 +59271,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_62C9:
         g_last_pc = 0x62C9;
         G_PRE(0x62C9, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x62CB;
         G_POST(0x62C9, 0x56);
         continue;
@@ -59348,8 +59348,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_62DF:
         g_last_pc = 0x62DF;
         G_PRE(0x62DF, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x62E1;
@@ -59376,9 +59376,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_62E9:
         g_last_pc = 0x62E9;
         G_PRE(0x62E9, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x62FA : 0x62ED;
@@ -59396,9 +59396,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_62F0:
         g_last_pc = 0x62F0;
         G_PRE(0x62F0, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x6300 : 0x62F4;
@@ -59461,9 +59461,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6309:
         g_last_pc = 0x6309;
         G_PRE(0x6309, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x631A : 0x630D;
@@ -59481,9 +59481,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6310:
         g_last_pc = 0x6310;
         G_PRE(0x6310, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x6320 : 0x6314;
@@ -59570,9 +59570,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6331:
         g_last_pc = 0x6331;
         G_PRE(0x6331, 0x7D);
-        // inlined v2_vm_op_7D_jge_self: when acc >=s self.state_18cd
+        // inlined v2_vm_op_7D_jge_self: when acc >=s self.event_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = ((int16_t)vm.acc >= (int16_t)_v) ? 0x634C : 0x6335;
@@ -59606,8 +59606,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_633C:
         g_last_pc = 0x633C;
         G_PRE(0x633C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x633E;
@@ -59674,8 +59674,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6352:
         g_last_pc = 0x6352;
         G_PRE(0x6352, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x6354;
         G_POST(0x6352, 0x56);
         continue;
@@ -59690,9 +59690,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6357:
         g_last_pc = 0x6357;
         G_PRE(0x6357, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18cd
+        // inlined v2_vm_op_73_je_self: when acc == self.event_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x63C2 : 0x635B;
@@ -59710,9 +59710,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_635E:
         g_last_pc = 0x635E;
         G_PRE(0x635E, 0x7D);
-        // inlined v2_vm_op_7D_jge_self: when acc >=s self.state_18cd
+        // inlined v2_vm_op_7D_jge_self: when acc >=s self.event_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = ((int16_t)vm.acc >= (int16_t)_v) ? 0x6372 : 0x6362;
@@ -59873,8 +59873,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_638F:
         g_last_pc = 0x638F;
         G_PRE(0x638F, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x6391;
         G_POST(0x638F, 0x56);
         continue;
@@ -59945,9 +59945,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_63A5:
         g_last_pc = 0x63A5;
         G_PRE(0x63A5, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x63B6 : 0x63A9;
@@ -59965,9 +59965,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_63AC:
         g_last_pc = 0x63AC;
         G_PRE(0x63AC, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x63BC : 0x63B0;
@@ -60028,8 +60028,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_63C3:
         g_last_pc = 0x63C3;
         G_PRE(0x63C3, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x63C5;
@@ -60255,9 +60255,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6401:
         g_last_pc = 0x6401;
         G_PRE(0x6401, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x6412 : 0x6405;
@@ -60275,9 +60275,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p10(V2VM& vm) {
     L_6408:
         g_last_pc = 0x6408;
         G_PRE(0x6408, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x6418 : 0x640C;
@@ -60956,9 +60956,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_643C:
         g_last_pc = 0x643C;
         G_PRE(0x643C, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x644D : 0x6440;
@@ -60976,9 +60976,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6443:
         g_last_pc = 0x6443;
         G_PRE(0x6443, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x6453 : 0x6447;
@@ -61095,8 +61095,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6469:
         g_last_pc = 0x6469;
         G_PRE(0x6469, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x646B;
@@ -61145,8 +61145,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6479:
         g_last_pc = 0x6479;
         G_PRE(0x6479, 0x5C);
-        // inlined v2_vm_op_5C_sub_self: self.res_handle -= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_5C_sub_self: self.health -= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) - vm.acc)); }
         vm.pc = 0x647B;
         G_POST(0x6479, 0x5C);
@@ -61154,8 +61154,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_647B:
         g_last_pc = 0x647B;
         G_PRE(0x647B, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x647D;
@@ -61174,8 +61174,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6482:
         g_last_pc = 0x6482;
         G_PRE(0x6482, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x6484;
@@ -61203,17 +61203,17 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_648C:
         g_last_pc = 0x648C;
         G_PRE(0x648C, 0x5D);
-        // inlined v2_vm_op_5D_sub_glob: [hud_scratch_42d] -= acc
-        vm.g.portrait_snd(2, (uint16_t)(vm.g.portrait_snd(2) - vm.acc));
+        // inlined v2_vm_op_5D_sub_glob: [shield_olaf] -= acc
+        vm.g.shield(2, (uint16_t)(vm.g.shield(2) - vm.acc));
         vm.pc = 0x648F;
         G_POST(0x648C, 0x5D);
         continue;
     L_648F:
         g_last_pc = 0x648F;
         G_PRE(0x648F, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_scratch_42d]
+        // inlined v2_vm_op_53_load_glob: acc = [shield_olaf]
         vm.si_track = 0x042D;
-        vm.acc = vm.g.portrait_snd(2);
+        vm.acc = vm.g.shield(2);
         vm.pc = 0x6492;
         G_POST(0x648F, 0x53);
         continue;
@@ -61238,8 +61238,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_649A:
         g_last_pc = 0x649A;
         G_PRE(0x649A, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_scratch_42d] = acc
-        vm.g.portrait_snd(2, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield_olaf] = acc
+        vm.g.shield(2, vm.acc);
         vm.pc = 0x649D;
         G_POST(0x649A, 0x57);
         continue;
@@ -61261,17 +61261,17 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_64A3:
         g_last_pc = 0x64A3;
         G_PRE(0x64A3, 0x5D);
-        // inlined v2_vm_op_5D_sub_glob: [hud_scratch_42b] -= acc
-        vm.g.portrait_snd(1, (uint16_t)(vm.g.portrait_snd(1) - vm.acc));
+        // inlined v2_vm_op_5D_sub_glob: [shield_baleog] -= acc
+        vm.g.shield(1, (uint16_t)(vm.g.shield(1) - vm.acc));
         vm.pc = 0x64A6;
         G_POST(0x64A3, 0x5D);
         continue;
     L_64A6:
         g_last_pc = 0x64A6;
         G_PRE(0x64A6, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_scratch_42b]
+        // inlined v2_vm_op_53_load_glob: acc = [shield_baleog]
         vm.si_track = 0x042B;
-        vm.acc = vm.g.portrait_snd(1);
+        vm.acc = vm.g.shield(1);
         vm.pc = 0x64A9;
         G_POST(0x64A6, 0x53);
         continue;
@@ -61296,8 +61296,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_64B1:
         g_last_pc = 0x64B1;
         G_PRE(0x64B1, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_scratch_42b] = acc
-        vm.g.portrait_snd(1, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield_baleog] = acc
+        vm.g.shield(1, vm.acc);
         vm.pc = 0x64B4;
         G_POST(0x64B1, 0x57);
         continue;
@@ -61319,17 +61319,17 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_64BA:
         g_last_pc = 0x64BA;
         G_PRE(0x64BA, 0x5D);
-        // inlined v2_vm_op_5D_sub_glob: [portrait_snd] -= acc
-        vm.g.portrait_snd(0, (uint16_t)(vm.g.portrait_snd(0) - vm.acc));
+        // inlined v2_vm_op_5D_sub_glob: [shield] -= acc
+        vm.g.shield(0, (uint16_t)(vm.g.shield(0) - vm.acc));
         vm.pc = 0x64BD;
         G_POST(0x64BA, 0x5D);
         continue;
     L_64BD:
         g_last_pc = 0x64BD;
         G_PRE(0x64BD, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [portrait_snd]
+        // inlined v2_vm_op_53_load_glob: acc = [shield]
         vm.si_track = 0x0429;
-        vm.acc = vm.g.portrait_snd(0);
+        vm.acc = vm.g.shield(0);
         vm.pc = 0x64C0;
         G_POST(0x64BD, 0x53);
         continue;
@@ -61354,16 +61354,16 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_64C8:
         g_last_pc = 0x64C8;
         G_PRE(0x64C8, 0x57);
-        // inlined v2_vm_op_57_store_glob: [portrait_snd] = acc
-        vm.g.portrait_snd(0, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield] = acc
+        vm.g.shield(0, vm.acc);
         vm.pc = 0x64CB;
         G_POST(0x64C8, 0x57);
         continue;
     L_64CB:
         g_last_pc = 0x64CB;
         G_PRE(0x64CB, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.res_handle
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_52_load_self: acc = self.health
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x64CD;
@@ -61390,8 +61390,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_64D5:
         g_last_pc = 0x64D5;
         G_PRE(0x64D5, 0x56);
-        // inlined v2_vm_op_56_store_self: self.res_handle = acc
-        vm.g.obj_res_handle_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.health = acc
+        vm.g.obj_health_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x64D7;
         G_POST(0x64D5, 0x56);
         continue;
@@ -61597,8 +61597,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6507:
         g_last_pc = 0x6507;
         G_PRE(0x6507, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x6509;
         G_POST(0x6507, 0x56);
         continue;
@@ -61669,9 +61669,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_651D:
         g_last_pc = 0x651D;
         G_PRE(0x651D, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x652E : 0x6521;
@@ -61689,9 +61689,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6524:
         g_last_pc = 0x6524;
         G_PRE(0x6524, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x6534 : 0x6528;
@@ -61761,8 +61761,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6540:
         g_last_pc = 0x6540;
         G_PRE(0x6540, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x6542;
         G_POST(0x6540, 0x56);
         continue;
@@ -61833,9 +61833,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6556:
         g_last_pc = 0x6556;
         G_PRE(0x6556, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x6567 : 0x655A;
@@ -61853,9 +61853,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_655D:
         g_last_pc = 0x655D;
         G_PRE(0x655D, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x656D : 0x6561;
@@ -61925,8 +61925,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6579:
         g_last_pc = 0x6579;
         G_PRE(0x6579, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x657B;
         G_POST(0x6579, 0x56);
         continue;
@@ -61997,9 +61997,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_658F:
         g_last_pc = 0x658F;
         G_PRE(0x658F, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x65A0 : 0x6593;
@@ -62017,9 +62017,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6596:
         g_last_pc = 0x6596;
         G_PRE(0x6596, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x65A6 : 0x659A;
@@ -62153,9 +62153,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_65C6:
         g_last_pc = 0x65C6;
         G_PRE(0x65C6, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x65D7 : 0x65CA;
@@ -62173,9 +62173,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_65CD:
         g_last_pc = 0x65CD;
         G_PRE(0x65CD, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x65DD : 0x65D1;
@@ -62238,8 +62238,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_65E6:
         g_last_pc = 0x65E6;
         G_PRE(0x65E6, 0x56);
-        // inlined v2_vm_op_56_store_self: self.res_handle = acc
-        vm.g.obj_res_handle_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.health = acc
+        vm.g.obj_health_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x65E8;
         G_POST(0x65E6, 0x56);
         continue;
@@ -62254,8 +62254,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_65EB:
         g_last_pc = 0x65EB;
         G_PRE(0x65EB, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_idx = acc
-        vm.g.obj_state_idx_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.kind = acc
+        vm.g.obj_kind_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x65ED;
         G_POST(0x65EB, 0x56);
         continue;
@@ -62286,9 +62286,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_65F5:
         g_last_pc = 0x65F5;
         G_PRE(0x65F5, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x6607 : 0x65F9;
@@ -62306,9 +62306,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_65FC:
         g_last_pc = 0x65FC;
         G_PRE(0x65FC, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x660E : 0x6600;
@@ -62326,8 +62326,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6603:
         g_last_pc = 0x6603;
         G_PRE(0x6603, 0x57);
-        // inlined v2_vm_op_57_store_glob: [portrait_snd] = acc
-        vm.g.portrait_snd(0, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield] = acc
+        vm.g.shield(0, vm.acc);
         vm.pc = 0x6606;
         G_POST(0x6603, 0x57);
         continue;
@@ -62348,8 +62348,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_660A:
         g_last_pc = 0x660A;
         G_PRE(0x660A, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_scratch_42b] = acc
-        vm.g.portrait_snd(1, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield_baleog] = acc
+        vm.g.shield(1, vm.acc);
         vm.pc = 0x660D;
         G_POST(0x660A, 0x57);
         continue;
@@ -62370,8 +62370,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6611:
         g_last_pc = 0x6611;
         G_PRE(0x6611, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_scratch_42d] = acc
-        vm.g.portrait_snd(2, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield_olaf] = acc
+        vm.g.shield(2, vm.acc);
         vm.pc = 0x6614;
         G_POST(0x6611, 0x57);
         continue;
@@ -62416,16 +62416,16 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_661F:
         g_last_pc = 0x661F;
         G_PRE(0x661F, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x6621;
         G_POST(0x661F, 0x56);
         continue;
     L_6621:
         g_last_pc = 0x6621;
         G_PRE(0x6621, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x6623;
@@ -62444,8 +62444,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6628:
         g_last_pc = 0x6628;
         G_PRE(0x6628, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x662A;
@@ -62472,8 +62472,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6632:
         g_last_pc = 0x6632;
         G_PRE(0x6632, 0x56);
-        // inlined v2_vm_op_56_store_self: self.anim_idx = acc
-        vm.g.obj_anim_idx_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.type = acc
+        vm.g.obj_type_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x6634;
         G_POST(0x6632, 0x56);
         continue;
@@ -62488,8 +62488,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6637:
         g_last_pc = 0x6637;
         G_PRE(0x6637, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_scratch_42d] = acc
-        vm.g.portrait_snd(2, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield_olaf] = acc
+        vm.g.shield(2, vm.acc);
         vm.pc = 0x663A;
         G_POST(0x6637, 0x57);
         continue;
@@ -62504,7 +62504,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_663D:
         g_last_pc = 0x663D;
         G_PRE(0x663D, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_3] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_olaf] = acc
         vm.g.hud_sel(2, vm.acc);
         vm.pc = 0x6640;
         G_POST(0x663D, 0x57);
@@ -62590,8 +62590,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_665C:
         g_last_pc = 0x665C;
         G_PRE(0x665C, 0x56);
-        // inlined v2_vm_op_56_store_self: self.anim_idx = acc
-        vm.g.obj_anim_idx_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.type = acc
+        vm.g.obj_type_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x665E;
         G_POST(0x665C, 0x56);
         continue;
@@ -62606,8 +62606,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6661:
         g_last_pc = 0x6661;
         G_PRE(0x6661, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_scratch_42b] = acc
-        vm.g.portrait_snd(1, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield_baleog] = acc
+        vm.g.shield(1, vm.acc);
         vm.pc = 0x6664;
         G_POST(0x6661, 0x57);
         continue;
@@ -62622,7 +62622,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6667:
         g_last_pc = 0x6667;
         G_PRE(0x6667, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_2] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_baleog] = acc
         vm.g.hud_sel(1, vm.acc);
         vm.pc = 0x666A;
         G_POST(0x6667, 0x57);
@@ -62708,8 +62708,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6686:
         g_last_pc = 0x6686;
         G_PRE(0x6686, 0x56);
-        // inlined v2_vm_op_56_store_self: self.anim_idx = acc
-        vm.g.obj_anim_idx_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.type = acc
+        vm.g.obj_type_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x6688;
         G_POST(0x6686, 0x56);
         continue;
@@ -62724,8 +62724,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_668B:
         g_last_pc = 0x668B;
         G_PRE(0x668B, 0x57);
-        // inlined v2_vm_op_57_store_glob: [portrait_snd] = acc
-        vm.g.portrait_snd(0, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield] = acc
+        vm.g.shield(0, vm.acc);
         vm.pc = 0x668E;
         G_POST(0x668B, 0x57);
         continue;
@@ -62880,8 +62880,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_66BD:
         g_last_pc = 0x66BD;
         G_PRE(0x66BD, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x66BF;
@@ -62900,8 +62900,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_66C4:
         g_last_pc = 0x66C4;
         G_PRE(0x66C4, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x66C6;
@@ -62926,8 +62926,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_66CE:
         g_last_pc = 0x66CE;
         G_PRE(0x66CE, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x66D0;
@@ -62946,8 +62946,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_66D5:
         g_last_pc = 0x66D5;
         G_PRE(0x66D5, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x66D7;
@@ -62972,8 +62972,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_66DF:
         g_last_pc = 0x66DF;
         G_PRE(0x66DF, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x66E1;
@@ -62992,8 +62992,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_66E6:
         g_last_pc = 0x66E6;
         G_PRE(0x66E6, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x66E8;
@@ -63118,8 +63118,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6713:
         g_last_pc = 0x6713;
         G_PRE(0x6713, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x6715;
@@ -63138,8 +63138,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_671A:
         g_last_pc = 0x671A;
         G_PRE(0x671A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x671C;
@@ -63264,8 +63264,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6747:
         g_last_pc = 0x6747;
         G_PRE(0x6747, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x6749;
@@ -63284,8 +63284,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_674E:
         g_last_pc = 0x674E;
         G_PRE(0x674E, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x6750;
@@ -63732,8 +63732,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_67CC:
         g_last_pc = 0x67CC;
         G_PRE(0x67CC, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x67CE;
@@ -63750,8 +63750,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_67D1:
         g_last_pc = 0x67D1;
         G_PRE(0x67D1, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x67D3;
@@ -63768,7 +63768,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_67D6:
         g_last_pc = 0x67D6;
         G_PRE(0x67D6, 0x92);
-        v2_vm_op_92_addflip_partner(vm);  // partner.state_18cd ±= acc by hflip
+        v2_vm_op_92_addflip_partner(vm);  // partner.event_arg ±= acc by hflip
         G_POST(0x67D6, 0x92);
         continue;
     L_67D8:
@@ -63945,8 +63945,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6D2C:
         g_last_pc = 0x6D2C;
         G_PRE(0x6D2C, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x6D2E;
         G_POST(0x6D2C, 0x56);
         continue;
@@ -63967,14 +63967,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6D34:
         g_last_pc = 0x6D34;
         G_PRE(0x6D34, 0x75);
-        // inlined v2_vm_op_75_je_partner: when acc == partner.anim_idx
+        // inlined v2_vm_op_75_je_partner: when acc == partner.type
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x0208);
-          // partner.anim_idx
+          // partner.type
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_anim_idx_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_type_at((uint16_t)(_pp));
           vm.pc = (_v == vm.acc) ? 0x6D6B : 0x6D38;
         }
         G_POST(0x6D34, 0x75);
@@ -63990,14 +63990,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6D3B:
         g_last_pc = 0x6D3B;
         G_PRE(0x6D3B, 0x75);
-        // inlined v2_vm_op_75_je_partner: when acc == partner.anim_idx
+        // inlined v2_vm_op_75_je_partner: when acc == partner.type
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x0208);
-          // partner.anim_idx
+          // partner.type
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_anim_idx_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_type_at((uint16_t)(_pp));
           vm.pc = (_v == vm.acc) ? 0x6DA2 : 0x6D3F;
         }
         G_POST(0x6D3B, 0x75);
@@ -64013,8 +64013,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6D42:
         g_last_pc = 0x6D42;
         G_PRE(0x6D42, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x6D44;
@@ -64031,8 +64031,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6D47:
         g_last_pc = 0x6D47;
         G_PRE(0x6D47, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x6D49;
@@ -64053,7 +64053,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6D4C:
         g_last_pc = 0x6D4C;
         G_PRE(0x6D4C, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -64207,8 +64207,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6D79:
         g_last_pc = 0x6D79;
         G_PRE(0x6D79, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x6D7B;
@@ -64225,8 +64225,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6D7E:
         g_last_pc = 0x6D7E;
         G_PRE(0x6D7E, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x6D80;
@@ -64247,7 +64247,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6D83:
         g_last_pc = 0x6D83;
         G_PRE(0x6D83, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -64547,8 +64547,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6DD9:
         g_last_pc = 0x6DD9;
         G_PRE(0x6DD9, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x6DDB;
@@ -64565,8 +64565,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6DDE:
         g_last_pc = 0x6DDE;
         G_PRE(0x6DDE, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x6DE0;
@@ -64587,7 +64587,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6DE3:
         g_last_pc = 0x6DE3;
         G_PRE(0x6DE3, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -64820,8 +64820,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6E84:
         g_last_pc = 0x6E84;
         G_PRE(0x6E84, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x6E86;
@@ -64838,8 +64838,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6E89:
         g_last_pc = 0x6E89;
         G_PRE(0x6E89, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x6E8B;
@@ -64860,7 +64860,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6E8E:
         g_last_pc = 0x6E8E;
         G_PRE(0x6E8E, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -64980,8 +64980,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6EB0:
         g_last_pc = 0x6EB0;
         G_PRE(0x6EB0, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x6EB2;
@@ -64998,8 +64998,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6EB5:
         g_last_pc = 0x6EB5;
         G_PRE(0x6EB5, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x6EB7;
@@ -65020,7 +65020,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6EBA:
         g_last_pc = 0x6EBA;
         G_PRE(0x6EBA, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -65051,9 +65051,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6EC2:
         g_last_pc = 0x6EC2;
         G_PRE(0x6EC2, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x6F09 : 0x6EC6;
@@ -65071,9 +65071,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6EC9:
         g_last_pc = 0x6EC9;
         G_PRE(0x6EC9, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x6F4D : 0x6ECD;
@@ -65232,7 +65232,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6F09:
         g_last_pc = 0x6F09;
         G_PRE(0x6F09, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_2]
+        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_baleog]
         vm.si_track = 0x0416;
         vm.acc = vm.g.hud_sel(1);
         vm.pc = 0x6F0C;
@@ -65251,7 +65251,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6F11:
         g_last_pc = 0x6F11;
         G_PRE(0x6F11, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_2]
+        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_baleog]
         vm.si_track = 0x0416;
         vm.acc = vm.g.hud_sel(1);
         vm.pc = 0x6F14;
@@ -65270,7 +65270,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6F19:
         g_last_pc = 0x6F19;
         G_PRE(0x6F19, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_2]
+        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_baleog]
         vm.si_track = 0x0416;
         vm.acc = vm.g.hud_sel(1);
         vm.pc = 0x6F1C;
@@ -65400,7 +65400,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6F4D:
         g_last_pc = 0x6F4D;
         G_PRE(0x6F4D, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_3]
+        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_olaf]
         vm.si_track = 0x0418;
         vm.acc = vm.g.hud_sel(2);
         vm.pc = 0x6F50;
@@ -65419,7 +65419,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6F55:
         g_last_pc = 0x6F55;
         G_PRE(0x6F55, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_3]
+        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_olaf]
         vm.si_track = 0x0418;
         vm.acc = vm.g.hud_sel(2);
         vm.pc = 0x6F58;
@@ -65438,7 +65438,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p11(V2VM& vm) {
     L_6F5D:
         g_last_pc = 0x6F5D;
         G_PRE(0x6F5D, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_3]
+        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_olaf]
         vm.si_track = 0x0418;
         vm.acc = vm.g.hud_sel(2);
         vm.pc = 0x6F60;
@@ -66424,8 +66424,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_701B:
         g_last_pc = 0x701B;
         G_PRE(0x701B, 0x59);
-        // inlined v2_vm_op_59_add_self: self.res_handle += acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_59_add_self: self.health += acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) + vm.acc)); }
         vm.pc = 0x701D;
         G_POST(0x701B, 0x59);
@@ -66441,8 +66441,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7020:
         g_last_pc = 0x7020;
         G_PRE(0x7020, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.res_handle
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_52_load_self: acc = self.health
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7022;
@@ -66471,8 +66471,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_702A:
         g_last_pc = 0x702A;
         G_PRE(0x702A, 0x56);
-        // inlined v2_vm_op_56_store_self: self.res_handle = acc
-        vm.g.obj_res_handle_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.health = acc
+        vm.g.obj_health_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x702C;
         G_POST(0x702A, 0x56);
         continue;
@@ -66500,8 +66500,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7035:
         g_last_pc = 0x7035;
         G_PRE(0x7035, 0x59);
-        // inlined v2_vm_op_59_add_self: self.res_handle += acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_59_add_self: self.health += acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) + vm.acc)); }
         vm.pc = 0x7037;
         G_POST(0x7035, 0x59);
@@ -66517,8 +66517,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_703A:
         g_last_pc = 0x703A;
         G_PRE(0x703A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.res_handle
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_52_load_self: acc = self.health
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x703C;
@@ -66547,8 +66547,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7044:
         g_last_pc = 0x7044;
         G_PRE(0x7044, 0x56);
-        // inlined v2_vm_op_56_store_self: self.res_handle = acc
-        vm.g.obj_res_handle_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.health = acc
+        vm.g.obj_health_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x7046;
         G_POST(0x7044, 0x56);
         continue;
@@ -67434,8 +67434,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_712A:
         g_last_pc = 0x712A;
         G_PRE(0x712A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x712C;
@@ -67454,8 +67454,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7131:
         g_last_pc = 0x7131;
         G_PRE(0x7131, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7133;
@@ -67474,9 +67474,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7138:
         g_last_pc = 0x7138;
         G_PRE(0x7138, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_scratch_42d]
+        // inlined v2_vm_op_53_load_glob: acc = [shield_olaf]
         vm.si_track = 0x042D;
-        vm.acc = vm.g.portrait_snd(2);
+        vm.acc = vm.g.shield(2);
         vm.pc = 0x713B;
         G_POST(0x7138, 0x53);
         continue;
@@ -67493,17 +67493,17 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7140:
         g_last_pc = 0x7140;
         G_PRE(0x7140, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_scratch_42d]
+        // inlined v2_vm_op_53_load_glob: acc = [shield_olaf]
         vm.si_track = 0x042D;
-        vm.acc = vm.g.portrait_snd(2);
+        vm.acc = vm.g.shield(2);
         vm.pc = 0x7143;
         G_POST(0x7140, 0x53);
         continue;
     L_7143:
         g_last_pc = 0x7143;
         G_PRE(0x7143, 0x5C);
-        // inlined v2_vm_op_5C_sub_self: self.res_handle -= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_5C_sub_self: self.health -= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) - vm.acc)); }
         vm.pc = 0x7145;
         G_POST(0x7143, 0x5C);
@@ -67519,8 +67519,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7148:
         g_last_pc = 0x7148;
         G_PRE(0x7148, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_scratch_42d] = acc
-        vm.g.portrait_snd(2, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield_olaf] = acc
+        vm.g.shield(2, vm.acc);
         vm.pc = 0x714B;
         G_POST(0x7148, 0x57);
         continue;
@@ -67535,8 +67535,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_714E:
         g_last_pc = 0x714E;
         G_PRE(0x714E, 0x59);
-        // inlined v2_vm_op_59_add_self: self.res_handle += acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_59_add_self: self.health += acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) + vm.acc)); }
         vm.pc = 0x7150;
         G_POST(0x714E, 0x59);
@@ -67558,9 +67558,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7156:
         g_last_pc = 0x7156;
         G_PRE(0x7156, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_scratch_42b]
+        // inlined v2_vm_op_53_load_glob: acc = [shield_baleog]
         vm.si_track = 0x042B;
-        vm.acc = vm.g.portrait_snd(1);
+        vm.acc = vm.g.shield(1);
         vm.pc = 0x7159;
         G_POST(0x7156, 0x53);
         continue;
@@ -67577,17 +67577,17 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_715E:
         g_last_pc = 0x715E;
         G_PRE(0x715E, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_scratch_42b]
+        // inlined v2_vm_op_53_load_glob: acc = [shield_baleog]
         vm.si_track = 0x042B;
-        vm.acc = vm.g.portrait_snd(1);
+        vm.acc = vm.g.shield(1);
         vm.pc = 0x7161;
         G_POST(0x715E, 0x53);
         continue;
     L_7161:
         g_last_pc = 0x7161;
         G_PRE(0x7161, 0x5C);
-        // inlined v2_vm_op_5C_sub_self: self.res_handle -= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_5C_sub_self: self.health -= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) - vm.acc)); }
         vm.pc = 0x7163;
         G_POST(0x7161, 0x5C);
@@ -67603,8 +67603,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7166:
         g_last_pc = 0x7166;
         G_PRE(0x7166, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_scratch_42b] = acc
-        vm.g.portrait_snd(1, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield_baleog] = acc
+        vm.g.shield(1, vm.acc);
         vm.pc = 0x7169;
         G_POST(0x7166, 0x57);
         continue;
@@ -67619,8 +67619,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_716C:
         g_last_pc = 0x716C;
         G_PRE(0x716C, 0x59);
-        // inlined v2_vm_op_59_add_self: self.res_handle += acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_59_add_self: self.health += acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) + vm.acc)); }
         vm.pc = 0x716E;
         G_POST(0x716C, 0x59);
@@ -67642,9 +67642,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7174:
         g_last_pc = 0x7174;
         G_PRE(0x7174, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [portrait_snd]
+        // inlined v2_vm_op_53_load_glob: acc = [shield]
         vm.si_track = 0x0429;
-        vm.acc = vm.g.portrait_snd(0);
+        vm.acc = vm.g.shield(0);
         vm.pc = 0x7177;
         G_POST(0x7174, 0x53);
         continue;
@@ -67661,17 +67661,17 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_717C:
         g_last_pc = 0x717C;
         G_PRE(0x717C, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [portrait_snd]
+        // inlined v2_vm_op_53_load_glob: acc = [shield]
         vm.si_track = 0x0429;
-        vm.acc = vm.g.portrait_snd(0);
+        vm.acc = vm.g.shield(0);
         vm.pc = 0x717F;
         G_POST(0x717C, 0x53);
         continue;
     L_717F:
         g_last_pc = 0x717F;
         G_PRE(0x717F, 0x5C);
-        // inlined v2_vm_op_5C_sub_self: self.res_handle -= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_5C_sub_self: self.health -= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) - vm.acc)); }
         vm.pc = 0x7181;
         G_POST(0x717F, 0x5C);
@@ -67687,8 +67687,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7184:
         g_last_pc = 0x7184;
         G_PRE(0x7184, 0x57);
-        // inlined v2_vm_op_57_store_glob: [portrait_snd] = acc
-        vm.g.portrait_snd(0, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield] = acc
+        vm.g.shield(0, vm.acc);
         vm.pc = 0x7187;
         G_POST(0x7184, 0x57);
         continue;
@@ -67703,8 +67703,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_718A:
         g_last_pc = 0x718A;
         G_PRE(0x718A, 0x59);
-        // inlined v2_vm_op_59_add_self: self.res_handle += acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_59_add_self: self.health += acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) + vm.acc)); }
         vm.pc = 0x718C;
         G_POST(0x718A, 0x59);
@@ -68018,8 +68018,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_71EC:
         g_last_pc = 0x71EC;
         G_PRE(0x71EC, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x71EE;
@@ -68050,8 +68050,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_71F7:
         g_last_pc = 0x71F7;
         G_PRE(0x71F7, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x71F9;
@@ -68090,8 +68090,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7205:
         g_last_pc = 0x7205;
         G_PRE(0x7205, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7207;
@@ -68110,8 +68110,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_720C:
         g_last_pc = 0x720C;
         G_PRE(0x720C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x720E;
@@ -68130,9 +68130,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7213:
         g_last_pc = 0x7213;
         G_PRE(0x7213, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_scratch_42d]
+        // inlined v2_vm_op_53_load_glob: acc = [shield_olaf]
         vm.si_track = 0x042D;
-        vm.acc = vm.g.portrait_snd(2);
+        vm.acc = vm.g.shield(2);
         vm.pc = 0x7216;
         G_POST(0x7213, 0x53);
         continue;
@@ -68153,9 +68153,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_721C:
         g_last_pc = 0x721C;
         G_PRE(0x721C, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_scratch_42b]
+        // inlined v2_vm_op_53_load_glob: acc = [shield_baleog]
         vm.si_track = 0x042B;
-        vm.acc = vm.g.portrait_snd(1);
+        vm.acc = vm.g.shield(1);
         vm.pc = 0x721F;
         G_POST(0x721C, 0x53);
         continue;
@@ -68176,9 +68176,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7225:
         g_last_pc = 0x7225;
         G_PRE(0x7225, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [portrait_snd]
+        // inlined v2_vm_op_53_load_glob: acc = [shield]
         vm.si_track = 0x0429;
-        vm.acc = vm.g.portrait_snd(0);
+        vm.acc = vm.g.shield(0);
         vm.pc = 0x7228;
         G_POST(0x7225, 0x53);
         continue;
@@ -68193,8 +68193,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_722B:
         g_last_pc = 0x722B;
         G_PRE(0x722B, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.res_handle
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_52_load_self: acc = self.health
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x722D;
@@ -68248,8 +68248,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_723D:
         g_last_pc = 0x723D;
         G_PRE(0x723D, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x723F;
@@ -68268,8 +68268,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7244:
         g_last_pc = 0x7244;
         G_PRE(0x7244, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7246;
@@ -68296,7 +68296,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_724E:
         g_last_pc = 0x724E;
         G_PRE(0x724E, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_3]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_olaf]
         {
           vm.si_track = 0x0418;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(2);
@@ -68315,7 +68315,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7256:
         g_last_pc = 0x7256;
         G_PRE(0x7256, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_3]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_olaf]
         {
           vm.si_track = 0x0418;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(2);
@@ -68334,7 +68334,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_725E:
         g_last_pc = 0x725E;
         G_PRE(0x725E, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_3]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_olaf]
         {
           vm.si_track = 0x0418;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(2);
@@ -68441,7 +68441,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_728A:
         g_last_pc = 0x728A;
         G_PRE(0x728A, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_2]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_baleog]
         {
           vm.si_track = 0x0416;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(1);
@@ -68460,7 +68460,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7292:
         g_last_pc = 0x7292;
         G_PRE(0x7292, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_2]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_baleog]
         {
           vm.si_track = 0x0416;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(1);
@@ -68479,7 +68479,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_729A:
         g_last_pc = 0x729A;
         G_PRE(0x729A, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_2]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_baleog]
         {
           vm.si_track = 0x0416;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(1);
@@ -68723,7 +68723,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_72FF:
         g_last_pc = 0x72FF;
         G_PRE(0x72FF, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_3]
+        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_olaf]
         vm.si_track = 0x0418;
         vm.acc = vm.g.hud_sel(2);
         vm.pc = 0x7302;
@@ -68843,7 +68843,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7330:
         g_last_pc = 0x7330;
         G_PRE(0x7330, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_3] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_olaf] = acc
         vm.g.hud_sel(2, vm.acc);
         vm.pc = 0x7333;
         G_POST(0x7330, 0x57);
@@ -68884,7 +68884,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7341:
         g_last_pc = 0x7341;
         G_PRE(0x7341, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_3] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_olaf] = acc
         vm.g.hud_sel(2, vm.acc);
         vm.pc = 0x7344;
         G_POST(0x7341, 0x57);
@@ -68925,7 +68925,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7352:
         g_last_pc = 0x7352;
         G_PRE(0x7352, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_3] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_olaf] = acc
         vm.g.hud_sel(2, vm.acc);
         vm.pc = 0x7355;
         G_POST(0x7352, 0x57);
@@ -68966,7 +68966,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7363:
         g_last_pc = 0x7363;
         G_PRE(0x7363, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_3] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_olaf] = acc
         vm.g.hud_sel(2, vm.acc);
         vm.pc = 0x7366;
         G_POST(0x7363, 0x57);
@@ -69040,7 +69040,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7380:
         g_last_pc = 0x7380;
         G_PRE(0x7380, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_3]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_olaf]
         {
           vm.si_track = 0x0418;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(2);
@@ -69057,7 +69057,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7388:
         g_last_pc = 0x7388;
         G_PRE(0x7388, 0x53);
-        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_2]
+        // inlined v2_vm_op_53_load_glob: acc = [hud_sel_baleog]
         vm.si_track = 0x0416;
         vm.acc = vm.g.hud_sel(1);
         vm.pc = 0x738B;
@@ -69177,7 +69177,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_73B9:
         g_last_pc = 0x73B9;
         G_PRE(0x73B9, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_2] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_baleog] = acc
         vm.g.hud_sel(1, vm.acc);
         vm.pc = 0x73BC;
         G_POST(0x73B9, 0x57);
@@ -69218,7 +69218,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_73CA:
         g_last_pc = 0x73CA;
         G_PRE(0x73CA, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_2] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_baleog] = acc
         vm.g.hud_sel(1, vm.acc);
         vm.pc = 0x73CD;
         G_POST(0x73CA, 0x57);
@@ -69259,7 +69259,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_73DB:
         g_last_pc = 0x73DB;
         G_PRE(0x73DB, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_2] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_baleog] = acc
         vm.g.hud_sel(1, vm.acc);
         vm.pc = 0x73DE;
         G_POST(0x73DB, 0x57);
@@ -69300,7 +69300,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_73EC:
         g_last_pc = 0x73EC;
         G_PRE(0x73EC, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_2] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_baleog] = acc
         vm.g.hud_sel(1, vm.acc);
         vm.pc = 0x73EF;
         G_POST(0x73EC, 0x57);
@@ -69374,7 +69374,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7409:
         g_last_pc = 0x7409;
         G_PRE(0x7409, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_2]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_baleog]
         {
           vm.si_track = 0x0416;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(1);
@@ -69725,8 +69725,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_749A:
         g_last_pc = 0x749A;
         G_PRE(0x749A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x749C;
@@ -69745,8 +69745,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_74A1:
         g_last_pc = 0x74A1;
         G_PRE(0x74A1, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x74A3;
@@ -69773,7 +69773,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_74AB:
         g_last_pc = 0x74AB;
         G_PRE(0x74AB, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_3]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_olaf]
         {
           vm.si_track = 0x0418;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(2);
@@ -69792,7 +69792,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_74B3:
         g_last_pc = 0x74B3;
         G_PRE(0x74B3, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_3]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_olaf]
         {
           vm.si_track = 0x0418;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(2);
@@ -69811,7 +69811,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_74BB:
         g_last_pc = 0x74BB;
         G_PRE(0x74BB, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_3]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_olaf]
         {
           vm.si_track = 0x0418;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(2);
@@ -69922,7 +69922,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_74DF:
         g_last_pc = 0x74DF;
         G_PRE(0x74DF, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_2]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_baleog]
         {
           vm.si_track = 0x0416;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(1);
@@ -69941,7 +69941,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_74E7:
         g_last_pc = 0x74E7;
         G_PRE(0x74E7, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_2]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_baleog]
         {
           vm.si_track = 0x0416;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(1);
@@ -69960,7 +69960,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_74EF:
         g_last_pc = 0x74EF;
         G_PRE(0x74EF, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_2]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_baleog]
         {
           vm.si_track = 0x0416;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(1);
@@ -70226,9 +70226,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_754A:
         g_last_pc = 0x754A;
         G_PRE(0x754A, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7554 : 0x754E;
@@ -70312,8 +70312,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7589:
         g_last_pc = 0x7589;
         G_PRE(0x7589, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x758B;
         G_POST(0x7589, 0x56);
         continue;
@@ -70510,8 +70510,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7639:
         g_last_pc = 0x7639;
         G_PRE(0x7639, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x763B;
         G_POST(0x7639, 0x56);
         continue;
@@ -70529,9 +70529,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_763F:
         g_last_pc = 0x763F;
         G_PRE(0x763F, 0xA9);
-        // inlined v2_vm_op_A9_je_bit_self: when acc == bit(self.spawn_pool & 0x8000)
+        // inlined v2_vm_op_A9_je_bit_self: when acc == bit(self.spawn_arg & 0x8000)
         {
-          uint16_t _fv = vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
+          uint16_t _fv = vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x001E;  // 15403 tail: POP si = mask byte
           vm.pc = (((_fv & 0x8000) ? 1 : 0) == vm.acc) ? 0x765C : 0x7644;
         }
@@ -70564,9 +70564,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_764C:
         g_last_pc = 0x764C;
         G_PRE(0x764C, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7656 : 0x7650;
@@ -70614,8 +70614,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_765F:
         g_last_pc = 0x765F;
         G_PRE(0x765F, 0x5F);
-        // inlined v2_vm_op_5F_and_self: self.spawn_pool &= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_5F_and_self: self.spawn_arg &= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) & vm.acc)); }
         vm.pc = 0x7661;
         G_POST(0x765F, 0x5F);
@@ -70647,9 +70647,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7669:
         g_last_pc = 0x7669;
         G_PRE(0x7669, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7673 : 0x766D;
@@ -70713,9 +70713,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_767C:
         g_last_pc = 0x767C;
         G_PRE(0x767C, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -70742,8 +70742,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_7686:
         g_last_pc = 0x7686;
         G_PRE(0x7686, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x7688;
         G_POST(0x7686, 0x56);
         continue;
@@ -70758,8 +70758,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_768B:
         g_last_pc = 0x768B;
         G_PRE(0x768B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18cd = acc
-        vm.g.obj_state_18cd_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event_arg = acc
+        vm.g.obj_event_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x768D;
         G_POST(0x768B, 0x56);
         continue;
@@ -70818,9 +70818,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p12(V2VM& vm) {
     L_769F:
         g_last_pc = 0x769F;
         G_PRE(0x769F, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x76A9 : 0x76A3;
@@ -71407,9 +71407,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_76B7:
         g_last_pc = 0x76B7;
         G_PRE(0x76B7, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x76C1 : 0x76BB;
@@ -71451,9 +71451,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_76C7:
         g_last_pc = 0x76C7;
         G_PRE(0x76C7, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x76D1 : 0x76CB;
@@ -71463,8 +71463,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_76CB:
         g_last_pc = 0x76CB;
         G_PRE(0x76CB, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x76CD;
@@ -71487,8 +71487,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_76D1:
         g_last_pc = 0x76D1;
         G_PRE(0x76D1, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x76D3;
@@ -71519,9 +71519,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_76DA:
         g_last_pc = 0x76DA;
         G_PRE(0x76DA, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7683 : 0x76DE;
@@ -71539,9 +71539,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_76E1:
         g_last_pc = 0x76E1;
         G_PRE(0x76E1, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7683 : 0x76E5;
@@ -71585,8 +71585,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_76F0:
         g_last_pc = 0x76F0;
         G_PRE(0x76F0, 0x5F);
-        // inlined v2_vm_op_5F_and_self: self.spawn_pool &= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_5F_and_self: self.spawn_arg &= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) & vm.acc)); }
         vm.pc = 0x76F2;
         G_POST(0x76F0, 0x5F);
@@ -71608,8 +71608,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_76F8:
         g_last_pc = 0x76F8;
         G_PRE(0x76F8, 0x62);
-        // inlined v2_vm_op_62_or_self: self.spawn_pool |= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_62_or_self: self.spawn_arg |= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) | vm.acc)); }
         vm.pc = 0x76FA;
         G_POST(0x76F8, 0x62);
@@ -71617,8 +71617,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_76FA:
         g_last_pc = 0x76FA;
         G_PRE(0x76FA, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x76FC;
@@ -71653,8 +71653,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_773B:
         g_last_pc = 0x773B;
         G_PRE(0x773B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x773D;
         G_POST(0x773B, 0x56);
         continue;
@@ -71700,9 +71700,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7746:
         g_last_pc = 0x7746;
         G_PRE(0x7746, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -71729,8 +71729,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7750:
         g_last_pc = 0x7750;
         G_PRE(0x7750, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x7752;
         G_POST(0x7750, 0x56);
         continue;
@@ -71745,8 +71745,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7755:
         g_last_pc = 0x7755;
         G_PRE(0x7755, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18cd = acc
-        vm.g.obj_state_18cd_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event_arg = acc
+        vm.g.obj_event_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x7757;
         G_POST(0x7755, 0x56);
         continue;
@@ -71769,9 +71769,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_775D:
         g_last_pc = 0x775D;
         G_PRE(0x775D, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x778A : 0x7761;
@@ -71789,9 +71789,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7764:
         g_last_pc = 0x7764;
         G_PRE(0x7764, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.anim_idx
+        // inlined v2_vm_op_73_je_self: when acc == self.type
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x77A1 : 0x7768;
@@ -71801,8 +71801,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7768:
         g_last_pc = 0x7768;
         G_PRE(0x7768, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x776A;
@@ -71850,8 +71850,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7773:
         g_last_pc = 0x7773;
         G_PRE(0x7773, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7775;
@@ -71927,8 +71927,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_778A:
         g_last_pc = 0x778A;
         G_PRE(0x778A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x778C;
@@ -71953,8 +71953,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7792:
         g_last_pc = 0x7792;
         G_PRE(0x7792, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x7794;
         G_POST(0x7792, 0x56);
         continue;
@@ -72012,8 +72012,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_77A1:
         g_last_pc = 0x77A1;
         G_PRE(0x77A1, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x77A3;
@@ -72180,16 +72180,16 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_77D1:
         g_last_pc = 0x77D1;
         G_PRE(0x77D1, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x77D3;
         G_POST(0x77D1, 0x56);
         continue;
     L_77D3:
         g_last_pc = 0x77D3;
         G_PRE(0x77D3, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x77D5;
@@ -72285,9 +72285,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_77F2:
         g_last_pc = 0x77F2;
         G_PRE(0x77F2, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x774D : 0x77F6;
@@ -72305,9 +72305,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_77F9:
         g_last_pc = 0x77F9;
         G_PRE(0x77F9, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x774D : 0x77FD;
@@ -72337,8 +72337,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7819:
         g_last_pc = 0x7819;
         G_PRE(0x7819, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x781B;
         G_POST(0x7819, 0x56);
         continue;
@@ -72401,8 +72401,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_782C:
         g_last_pc = 0x782C;
         G_PRE(0x782C, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x782E;
         G_POST(0x782C, 0x56);
         continue;
@@ -72465,8 +72465,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_783F:
         g_last_pc = 0x783F;
         G_PRE(0x783F, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x7841;
         G_POST(0x783F, 0x56);
         continue;
@@ -72536,9 +72536,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7851:
         g_last_pc = 0x7851;
         G_PRE(0x7851, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -72565,8 +72565,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_785B:
         g_last_pc = 0x785B;
         G_PRE(0x785B, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x785D;
@@ -72583,9 +72583,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7860:
         g_last_pc = 0x7860;
         G_PRE(0x7860, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -72616,9 +72616,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7865:
         g_last_pc = 0x7865;
         G_PRE(0x7865, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7858 : 0x7869;
@@ -72636,8 +72636,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_786C:
         g_last_pc = 0x786C;
         G_PRE(0x786C, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x786E;
         G_POST(0x786C, 0x56);
         continue;
@@ -72705,7 +72705,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_789E:
         g_last_pc = 0x789E;
         G_PRE(0x789E, 0x27);
-        // inlined v2_vm_op_27_tile_type: self.res_cost = tile_type(self.state_187d, self.state_18f5)
+        // inlined v2_vm_op_27_tile_type: self.damage = tile_type(self.state_187d, self.state_18f5)
         { uint16_t _tt = 0; (void)_tt;
         { uint16_t _t3 = 0; (void)_t3;
           vm.ch4_mul_clobber = false;
@@ -72719,7 +72719,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
           { uint16_t _sx = _a, _dy = _b;
             if (vm.ch4_mul_clobber) _sx = vm.ch4_mul_dx;
             _tt = v2_vm_tile_type_141a7(vm, _sx, _dy); }
-          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
             vm.si_track = _sa;   // 154cb: slot addr in SI
             vm.ds_write(_sa, _tt); }
         }
@@ -72738,9 +72738,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_78A7:
         g_last_pc = 0x78A7;
         G_PRE(0x78A7, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_cost
+        // inlined v2_vm_op_73_je_self: when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x78B3 : 0x78AB;
@@ -72758,9 +72758,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_78AE:
         g_last_pc = 0x78AE;
         G_PRE(0x78AE, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_cost
+        // inlined v2_vm_op_73_je_self: when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x78B3 : 0x78B2;
@@ -72885,8 +72885,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_78CD:
         g_last_pc = 0x78CD;
         G_PRE(0x78CD, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.res_cost
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+        // inlined v2_vm_op_52_load_self: acc = self.damage
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x78CF;
@@ -72922,7 +72922,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_78D9:
         g_last_pc = 0x78D9;
         G_PRE(0x78D9, 0x27);
-        // inlined v2_vm_op_27_tile_type: self.res_cost = tile_type(self.state_187d, self.state_18f5)
+        // inlined v2_vm_op_27_tile_type: self.damage = tile_type(self.state_187d, self.state_18f5)
         { uint16_t _tt = 0; (void)_tt;
         { uint16_t _t3 = 0; (void)_t3;
           vm.ch4_mul_clobber = false;
@@ -72936,7 +72936,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
           { uint16_t _sx = _a, _dy = _b;
             if (vm.ch4_mul_clobber) _sx = vm.ch4_mul_dx;
             _tt = v2_vm_tile_type_141a7(vm, _sx, _dy); }
-          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
             vm.si_track = _sa;   // 154cb: slot addr in SI
             vm.ds_write(_sa, _tt); }
         }
@@ -72955,9 +72955,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_78E2:
         g_last_pc = 0x78E2;
         G_PRE(0x78E2, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_cost
+        // inlined v2_vm_op_73_je_self: when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7948 : 0x78E6;
@@ -72975,9 +72975,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_78E9:
         g_last_pc = 0x78E9;
         G_PRE(0x78E9, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_cost
+        // inlined v2_vm_op_73_je_self: when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7948 : 0x78ED;
@@ -73021,7 +73021,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_78F7:
         g_last_pc = 0x78F7;
         G_PRE(0x78F7, 0x27);
-        // inlined v2_vm_op_27_tile_type: self.res_cost = tile_type(self.state_187d, self.state_18f5)
+        // inlined v2_vm_op_27_tile_type: self.damage = tile_type(self.state_187d, self.state_18f5)
         { uint16_t _tt = 0; (void)_tt;
         { uint16_t _t3 = 0; (void)_t3;
           vm.ch4_mul_clobber = false;
@@ -73035,7 +73035,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
           { uint16_t _sx = _a, _dy = _b;
             if (vm.ch4_mul_clobber) _sx = vm.ch4_mul_dx;
             _tt = v2_vm_tile_type_141a7(vm, _sx, _dy); }
-          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
             vm.si_track = _sa;   // 154cb: slot addr in SI
             vm.ds_write(_sa, _tt); }
         }
@@ -73054,9 +73054,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7900:
         g_last_pc = 0x7900;
         G_PRE(0x7900, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_cost
+        // inlined v2_vm_op_73_je_self: when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7950 : 0x7904;
@@ -73074,9 +73074,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7907:
         g_last_pc = 0x7907;
         G_PRE(0x7907, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_cost
+        // inlined v2_vm_op_73_je_self: when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7950 : 0x790B;
@@ -73117,7 +73117,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7915:
         g_last_pc = 0x7915;
         G_PRE(0x7915, 0x27);
-        // inlined v2_vm_op_27_tile_type: self.res_cost = tile_type(self.state_187d, self.state_18f5)
+        // inlined v2_vm_op_27_tile_type: self.damage = tile_type(self.state_187d, self.state_18f5)
         { uint16_t _tt = 0; (void)_tt;
         { uint16_t _t3 = 0; (void)_t3;
           vm.ch4_mul_clobber = false;
@@ -73131,7 +73131,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
           { uint16_t _sx = _a, _dy = _b;
             if (vm.ch4_mul_clobber) _sx = vm.ch4_mul_dx;
             _tt = v2_vm_tile_type_141a7(vm, _sx, _dy); }
-          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
             vm.si_track = _sa;   // 154cb: slot addr in SI
             vm.ds_write(_sa, _tt); }
         }
@@ -73150,9 +73150,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_791E:
         g_last_pc = 0x791E;
         G_PRE(0x791E, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_cost
+        // inlined v2_vm_op_73_je_self: when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7958 : 0x7922;
@@ -73170,9 +73170,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7925:
         g_last_pc = 0x7925;
         G_PRE(0x7925, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_cost
+        // inlined v2_vm_op_73_je_self: when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7958 : 0x7929;
@@ -73210,7 +73210,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7933:
         g_last_pc = 0x7933;
         G_PRE(0x7933, 0x27);
-        // inlined v2_vm_op_27_tile_type: self.res_cost = tile_type(self.state_187d, self.state_18f5)
+        // inlined v2_vm_op_27_tile_type: self.damage = tile_type(self.state_187d, self.state_18f5)
         { uint16_t _tt = 0; (void)_tt;
         { uint16_t _t3 = 0; (void)_t3;
           vm.ch4_mul_clobber = false;
@@ -73224,7 +73224,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
           { uint16_t _sx = _a, _dy = _b;
             if (vm.ch4_mul_clobber) _sx = vm.ch4_mul_dx;
             _tt = v2_vm_tile_type_141a7(vm, _sx, _dy); }
-          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
             vm.si_track = _sa;   // 154cb: slot addr in SI
             vm.ds_write(_sa, _tt); }
         }
@@ -73243,9 +73243,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_793C:
         g_last_pc = 0x793C;
         G_PRE(0x793C, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_cost
+        // inlined v2_vm_op_73_je_self: when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7960 : 0x7940;
@@ -73263,9 +73263,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7943:
         g_last_pc = 0x7943;
         G_PRE(0x7943, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_cost
+        // inlined v2_vm_op_73_je_self: when acc == self.damage
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.res_cost */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15D5) /* self.damage */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7960 : 0x7947;
@@ -73412,8 +73412,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7991:
         g_last_pc = 0x7991;
         G_PRE(0x7991, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7993;
@@ -73422,8 +73422,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7993:
         g_last_pc = 0x7993;
         G_PRE(0x7993, 0x56);
-        // inlined v2_vm_op_56_store_self: self.res_handle = acc
-        vm.g.obj_res_handle_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.health = acc
+        vm.g.obj_health_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x7995;
         G_POST(0x7993, 0x56);
         continue;
@@ -73438,8 +73438,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7998:
         g_last_pc = 0x7998;
         G_PRE(0x7998, 0x5F);
-        // inlined v2_vm_op_5F_and_self: self.spawn_pool &= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_5F_and_self: self.spawn_arg &= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) & vm.acc)); }
         vm.pc = 0x799A;
         G_POST(0x7998, 0x5F);
@@ -73455,8 +73455,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_799D:
         g_last_pc = 0x799D;
         G_PRE(0x799D, 0x5F);
-        // inlined v2_vm_op_5F_and_self: self.res_handle &= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_5F_and_self: self.health &= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) & vm.acc)); }
         vm.pc = 0x799F;
         G_POST(0x799D, 0x5F);
@@ -73520,8 +73520,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_79AC:
         g_last_pc = 0x79AC;
         G_PRE(0x79AC, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x79AE;
@@ -73555,8 +73555,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_79B7:
         g_last_pc = 0x79B7;
         G_PRE(0x79B7, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x79B9;
@@ -73582,7 +73582,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_79C1:
         g_last_pc = 0x79C1;
         G_PRE(0x79C1, 0x27);
-        // inlined v2_vm_op_27_tile_type: self.spawn_pool = tile_type(self.state_187d, self.state_18f5)
+        // inlined v2_vm_op_27_tile_type: self.spawn_arg = tile_type(self.state_187d, self.state_18f5)
         { uint16_t _tt = 0; (void)_tt;
         { uint16_t _t3 = 0; (void)_t3;
           vm.ch4_mul_clobber = false;
@@ -73596,7 +73596,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
           { uint16_t _sx = _a, _dy = _b;
             if (vm.ch4_mul_clobber) _sx = vm.ch4_mul_dx;
             _tt = v2_vm_tile_type_141a7(vm, _sx, _dy); }
-          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
             vm.si_track = _sa;   // 154cb: slot addr in SI
             vm.ds_write(_sa, _tt); }
         }
@@ -73700,9 +73700,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_79E0:
         g_last_pc = 0x79E0;
         G_PRE(0x79E0, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7A3E : 0x79E4;
@@ -73773,9 +73773,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_79F8:
         g_last_pc = 0x79F8;
         G_PRE(0x79F8, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7A46 : 0x79FC;
@@ -73849,9 +73849,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7A10:
         g_last_pc = 0x7A10;
         G_PRE(0x7A10, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7A2E : 0x7A14;
@@ -73928,9 +73928,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7A28:
         g_last_pc = 0x7A28;
         G_PRE(0x7A28, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7A36 : 0x7A2C;
@@ -73940,9 +73940,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7A2C:
         g_last_pc = 0x7A2C;
         G_PRE(0x7A2C, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -74054,8 +74054,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7A4E:
         g_last_pc = 0x7A4E;
         G_PRE(0x7A4E, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x7A50;
         G_POST(0x7A4E, 0x56);
         continue;
@@ -74070,9 +74070,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7A53:
         g_last_pc = 0x7A53;
         G_PRE(0x7A53, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.res_handle
+        // inlined v2_vm_op_73_je_self: when acc == self.health
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x79C7 : 0x7A57;
@@ -74192,8 +74192,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7A7B:
         g_last_pc = 0x7A7B;
         G_PRE(0x7A7B, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7A7D;
@@ -74227,8 +74227,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7A86:
         g_last_pc = 0x7A86;
         G_PRE(0x7A86, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7A88;
@@ -74254,7 +74254,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7A90:
         g_last_pc = 0x7A90;
         G_PRE(0x7A90, 0x27);
-        // inlined v2_vm_op_27_tile_type: self.spawn_pool = tile_type(self.state_187d, self.state_18f5)
+        // inlined v2_vm_op_27_tile_type: self.spawn_arg = tile_type(self.state_187d, self.state_18f5)
         { uint16_t _tt = 0; (void)_tt;
         { uint16_t _t3 = 0; (void)_t3;
           vm.ch4_mul_clobber = false;
@@ -74268,7 +74268,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
           { uint16_t _sx = _a, _dy = _b;
             if (vm.ch4_mul_clobber) _sx = vm.ch4_mul_dx;
             _tt = v2_vm_tile_type_141a7(vm, _sx, _dy); }
-          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          { uint16_t _sa = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
             vm.si_track = _sa;   // 154cb: slot addr in SI
             vm.ds_write(_sa, _tt); }
         }
@@ -74380,9 +74380,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7AB2:
         g_last_pc = 0x7AB2;
         G_PRE(0x7AB2, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7B10 : 0x7AB6;
@@ -74453,9 +74453,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7ACA:
         g_last_pc = 0x7ACA;
         G_PRE(0x7ACA, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7B18 : 0x7ACE;
@@ -74529,9 +74529,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7AE2:
         g_last_pc = 0x7AE2;
         G_PRE(0x7AE2, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7B00 : 0x7AE6;
@@ -74608,9 +74608,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7AFA:
         g_last_pc = 0x7AFA;
         G_PRE(0x7AFA, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7B08 : 0x7AFE;
@@ -74620,9 +74620,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7AFE:
         g_last_pc = 0x7AFE;
         G_PRE(0x7AFE, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -74734,8 +74734,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B20:
         g_last_pc = 0x7B20;
         G_PRE(0x7B20, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x7B22;
         G_POST(0x7B20, 0x56);
         continue;
@@ -74754,9 +74754,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B2C:
         g_last_pc = 0x7B2C;
         G_PRE(0x7B2C, 0x98);
-        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.spawn_pool & 0x8000)
+        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.spawn_arg & 0x8000)
         {
-          uint16_t _fv = vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
+          uint16_t _fv = vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x001E;  // 15403 tail: POP si = mask byte
           vm.acc = ((_fv & 0x8000) ? 1 : 0);
         }
@@ -74790,11 +74790,11 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B36:
         g_last_pc = 0x7B36;
         G_PRE(0x7B36, 0x9C);
-        // inlined v2_vm_op_9C_setbit_self: self.spawn_pool = self.spawn_pool & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9C_setbit_self: self.spawn_arg = self.spawn_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)((vm.ds_read(_a) & 0x7FFF) | vm.acc));
         }
         vm.pc = 0x7B39;
@@ -74833,9 +74833,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B43:
         g_last_pc = 0x7B43;
         G_PRE(0x7B43, 0x98);
-        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.spawn_pool & 0x8000)
+        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.spawn_arg & 0x8000)
         {
-          uint16_t _fv = vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
+          uint16_t _fv = vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x001E;  // 15403 tail: POP si = mask byte
           vm.acc = ((_fv & 0x8000) ? 1 : 0);
         }
@@ -74869,11 +74869,11 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B4D:
         g_last_pc = 0x7B4D;
         G_PRE(0x7B4D, 0x9C);
-        // inlined v2_vm_op_9C_setbit_self: self.spawn_pool = self.spawn_pool & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9C_setbit_self: self.spawn_arg = self.spawn_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)((vm.ds_read(_a) & 0x7FFF) | vm.acc));
         }
         vm.pc = 0x7B50;
@@ -74908,9 +74908,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B57:
         g_last_pc = 0x7B57;
         G_PRE(0x7B57, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7BD3 : 0x7B5B;
@@ -74928,9 +74928,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B5E:
         g_last_pc = 0x7B5E;
         G_PRE(0x7B5E, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7BD9 : 0x7B62;
@@ -74948,9 +74948,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B65:
         g_last_pc = 0x7B65;
         G_PRE(0x7B65, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7BDF : 0x7B69;
@@ -74968,9 +74968,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B6C:
         g_last_pc = 0x7B6C;
         G_PRE(0x7B6C, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7BE5 : 0x7B70;
@@ -74988,9 +74988,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B73:
         g_last_pc = 0x7B73;
         G_PRE(0x7B73, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7BEB : 0x7B77;
@@ -75008,9 +75008,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B7A:
         g_last_pc = 0x7B7A;
         G_PRE(0x7B7A, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7BF1 : 0x7B7E;
@@ -75028,9 +75028,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B81:
         g_last_pc = 0x7B81;
         G_PRE(0x7B81, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7BF7 : 0x7B85;
@@ -75048,9 +75048,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B88:
         g_last_pc = 0x7B88;
         G_PRE(0x7B88, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7BFD : 0x7B8C;
@@ -75068,9 +75068,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B8F:
         g_last_pc = 0x7B8F;
         G_PRE(0x7B8F, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7C03 : 0x7B93;
@@ -75088,9 +75088,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B96:
         g_last_pc = 0x7B96;
         G_PRE(0x7B96, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7C09 : 0x7B9A;
@@ -75108,9 +75108,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7B9D:
         g_last_pc = 0x7B9D;
         G_PRE(0x7B9D, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7C0F : 0x7BA1;
@@ -75128,9 +75128,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7BA4:
         g_last_pc = 0x7BA4;
         G_PRE(0x7BA4, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7C15 : 0x7BA8;
@@ -75148,9 +75148,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7BAB:
         g_last_pc = 0x7BAB;
         G_PRE(0x7BAB, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7C1B : 0x7BAF;
@@ -75168,9 +75168,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7BB2:
         g_last_pc = 0x7BB2;
         G_PRE(0x7BB2, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7C21 : 0x7BB6;
@@ -75188,9 +75188,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7BB9:
         g_last_pc = 0x7BB9;
         G_PRE(0x7BB9, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7C27 : 0x7BBD;
@@ -75208,9 +75208,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7BC0:
         g_last_pc = 0x7BC0;
         G_PRE(0x7BC0, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7C2D : 0x7BC4;
@@ -75228,9 +75228,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7BC7:
         g_last_pc = 0x7BC7;
         G_PRE(0x7BC7, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7C33 : 0x7BCB;
@@ -75248,9 +75248,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7BCE:
         g_last_pc = 0x7BCE;
         G_PRE(0x7BCE, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x7C39 : 0x7BD2;
@@ -75820,8 +75820,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7C8A:
         g_last_pc = 0x7C8A;
         G_PRE(0x7C8A, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.anim_idx
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.anim_idx */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.type
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.type */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0x7C8C;
@@ -75840,8 +75840,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7C91:
         g_last_pc = 0x7C91;
         G_PRE(0x7C91, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.anim_idx
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.anim_idx */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.type
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.type */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0x7C93;
@@ -75860,8 +75860,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7C98:
         g_last_pc = 0x7C98;
         G_PRE(0x7C98, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.anim_idx
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.anim_idx */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.type
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.type */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0x7C9A;
@@ -75937,8 +75937,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7CB4:
         g_last_pc = 0x7CB4;
         G_PRE(0x7CB4, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7CB6;
@@ -75996,8 +75996,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7CC9:
         g_last_pc = 0x7CC9;
         G_PRE(0x7CC9, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7CCB;
@@ -76055,8 +76055,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7CDE:
         g_last_pc = 0x7CDE;
         G_PRE(0x7CDE, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7CE0;
@@ -76114,8 +76114,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p13(V2VM& vm) {
     L_7CF3:
         g_last_pc = 0x7CF3;
         G_PRE(0x7CF3, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7CF5;
@@ -76712,8 +76712,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7D0D:
         g_last_pc = 0x7D0D;
         G_PRE(0x7D0D, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7D0F;
@@ -76771,8 +76771,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7D22:
         g_last_pc = 0x7D22;
         G_PRE(0x7D22, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7D24;
@@ -76830,8 +76830,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7D37:
         g_last_pc = 0x7D37;
         G_PRE(0x7D37, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7D39;
@@ -76889,8 +76889,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7D4C:
         g_last_pc = 0x7D4C;
         G_PRE(0x7D4C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7D4E;
@@ -76964,8 +76964,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7D66:
         g_last_pc = 0x7D66;
         G_PRE(0x7D66, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7D68;
@@ -77023,8 +77023,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7D7B:
         g_last_pc = 0x7D7B;
         G_PRE(0x7D7B, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7D7D;
@@ -77082,8 +77082,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7D90:
         g_last_pc = 0x7D90;
         G_PRE(0x7D90, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7D92;
@@ -77141,8 +77141,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7DA5:
         g_last_pc = 0x7DA5;
         G_PRE(0x7DA5, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7DA7;
@@ -77472,7 +77472,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7E02:
         g_last_pc = 0x7E02;
         G_PRE(0x7E02, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_3]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_olaf]
         {
           vm.si_track = 0x0418;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(2);
@@ -77491,7 +77491,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7E0A:
         g_last_pc = 0x7E0A;
         G_PRE(0x7E0A, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_3]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_olaf]
         {
           vm.si_track = 0x0418;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(2);
@@ -77510,7 +77510,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7E12:
         g_last_pc = 0x7E12;
         G_PRE(0x7E12, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_3]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_olaf]
         {
           vm.si_track = 0x0418;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(2);
@@ -77550,7 +77550,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7E21:
         g_last_pc = 0x7E21;
         G_PRE(0x7E21, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_3] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_olaf] = acc
         vm.g.hud_sel(2, vm.acc);
         vm.pc = 0x7E24;
         G_POST(0x7E21, 0x57);
@@ -77593,7 +77593,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7E31:
         g_last_pc = 0x7E31;
         G_PRE(0x7E31, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_3] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_olaf] = acc
         vm.g.hud_sel(2, vm.acc);
         vm.pc = 0x7E34;
         G_POST(0x7E31, 0x57);
@@ -77636,7 +77636,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7E41:
         g_last_pc = 0x7E41;
         G_PRE(0x7E41, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_3] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_olaf] = acc
         vm.g.hud_sel(2, vm.acc);
         vm.pc = 0x7E44;
         G_POST(0x7E41, 0x57);
@@ -77679,7 +77679,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7E51:
         g_last_pc = 0x7E51;
         G_PRE(0x7E51, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_3] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_olaf] = acc
         vm.g.hud_sel(2, vm.acc);
         vm.pc = 0x7E54;
         G_POST(0x7E51, 0x57);
@@ -77701,7 +77701,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7E5A:
         g_last_pc = 0x7E5A;
         G_PRE(0x7E5A, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_2]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_baleog]
         {
           vm.si_track = 0x0416;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(1);
@@ -77720,7 +77720,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7E62:
         g_last_pc = 0x7E62;
         G_PRE(0x7E62, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_2]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_baleog]
         {
           vm.si_track = 0x0416;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(1);
@@ -77739,7 +77739,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7E6A:
         g_last_pc = 0x7E6A;
         G_PRE(0x7E6A, 0x74);
-        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_2]
+        // inlined v2_vm_op_74_je_glob: when acc == [hud_sel_baleog]
         {
           vm.si_track = 0x0416;  // ch2: address in SI
           const uint16_t _v = vm.g.hud_sel(1);
@@ -77779,7 +77779,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7E79:
         g_last_pc = 0x7E79;
         G_PRE(0x7E79, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_2] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_baleog] = acc
         vm.g.hud_sel(1, vm.acc);
         vm.pc = 0x7E7C;
         G_POST(0x7E79, 0x57);
@@ -77822,7 +77822,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7E89:
         g_last_pc = 0x7E89;
         G_PRE(0x7E89, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_2] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_baleog] = acc
         vm.g.hud_sel(1, vm.acc);
         vm.pc = 0x7E8C;
         G_POST(0x7E89, 0x57);
@@ -77865,7 +77865,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7E99:
         g_last_pc = 0x7E99;
         G_PRE(0x7E99, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_2] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_baleog] = acc
         vm.g.hud_sel(1, vm.acc);
         vm.pc = 0x7E9C;
         G_POST(0x7E99, 0x57);
@@ -77908,7 +77908,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7EA9:
         g_last_pc = 0x7EA9;
         G_PRE(0x7EA9, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_2] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_baleog] = acc
         vm.g.hud_sel(1, vm.acc);
         vm.pc = 0x7EAC;
         G_POST(0x7EA9, 0x57);
@@ -78151,9 +78151,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7F07:
         g_last_pc = 0x7F07;
         G_PRE(0x7F07, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -78190,8 +78190,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7F7E:
         g_last_pc = 0x7F7E;
         G_PRE(0x7F7E, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x7F80;
         G_POST(0x7F7E, 0x56);
         continue;
@@ -78216,8 +78216,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7F84:
         g_last_pc = 0x7F84;
         G_PRE(0x7F84, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7F86;
@@ -78262,8 +78262,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7F93:
         g_last_pc = 0x7F93;
         G_PRE(0x7F93, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7F95;
@@ -78288,8 +78288,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7F9A:
         g_last_pc = 0x7F9A;
         G_PRE(0x7F9A, 0x5F);
-        // inlined v2_vm_op_5F_and_self: self.spawn_pool &= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_5F_and_self: self.spawn_arg &= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) & vm.acc)); }
         vm.pc = 0x7F9C;
         G_POST(0x7F9A, 0x5F);
@@ -78455,8 +78455,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7FD0:
         g_last_pc = 0x7FD0;
         G_PRE(0x7FD0, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7FD2;
@@ -78620,8 +78620,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7FF2:
         g_last_pc = 0x7FF2;
         G_PRE(0x7FF2, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x7FF4;
         G_POST(0x7FF2, 0x56);
         continue;
@@ -78634,8 +78634,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_7FF7:
         g_last_pc = 0x7FF7;
         G_PRE(0x7FF7, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x7FF9;
@@ -78668,9 +78668,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_8002:
         g_last_pc = 0x8002;
         G_PRE(0x8002, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x800C : 0x8006;
@@ -78688,8 +78688,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_8009:
         g_last_pc = 0x8009;
         G_PRE(0x8009, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x800B;
         G_POST(0x8009, 0x56);
         continue;
@@ -78710,16 +78710,16 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_800F:
         g_last_pc = 0x800F;
         G_PRE(0x800F, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x8011;
         G_POST(0x800F, 0x56);
         continue;
     L_8011:
         g_last_pc = 0x8011;
         G_PRE(0x8011, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8013;
@@ -78866,8 +78866,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_804F:
         g_last_pc = 0x804F;
         G_PRE(0x804F, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8051;
@@ -78892,8 +78892,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_8057:
         g_last_pc = 0x8057;
         G_PRE(0x8057, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x8059;
@@ -79202,9 +79202,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_8094:
         g_last_pc = 0x8094;
         G_PRE(0x8094, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -79980,14 +79980,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_8179:
         g_last_pc = 0x8179;
         G_PRE(0x8179, 0x7A);
-        // inlined v2_vm_op_7A_jne_partner: when acc != partner.state_idx
+        // inlined v2_vm_op_7A_jne_partner: when acc != partner.kind
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x0118);
-          // partner.state_idx
+          // partner.kind
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_state_idx_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_kind_at((uint16_t)(_pp));
           vm.pc = (_v != vm.acc) ? 0x81A6 : 0x817D;
         }
         G_POST(0x8179, 0x7A);
@@ -80882,8 +80882,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_829C:
         g_last_pc = 0x829C;
         G_PRE(0x829C, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x829E;
@@ -80900,8 +80900,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_82A1:
         g_last_pc = 0x82A1;
         G_PRE(0x82A1, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x82A3;
@@ -80922,7 +80922,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_82A6:
         g_last_pc = 0x82A6;
         G_PRE(0x82A6, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -80991,14 +80991,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_82B7:
         g_last_pc = 0x82B7;
         G_PRE(0x82B7, 0x7A);
-        // inlined v2_vm_op_7A_jne_partner: when acc != partner.state_idx
+        // inlined v2_vm_op_7A_jne_partner: when acc != partner.kind
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x0118);
-          // partner.state_idx
+          // partner.kind
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_state_idx_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_kind_at((uint16_t)(_pp));
           vm.pc = (_v != vm.acc) ? 0x82C0 : 0x82BB;
         }
         G_POST(0x82B7, 0x7A);
@@ -81281,8 +81281,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_8323:
         g_last_pc = 0x8323;
         G_PRE(0x8323, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x8325;
         G_POST(0x8323, 0x56);
         continue;
@@ -81309,8 +81309,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_832A:
         g_last_pc = 0x832A;
         G_PRE(0x832A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x832C;
@@ -81337,8 +81337,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_8334:
         g_last_pc = 0x8334;
         G_PRE(0x8334, 0x59);
-        // inlined v2_vm_op_59_add_self: self.spawn_pool += acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_59_add_self: self.spawn_arg += acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) + vm.acc)); }
         vm.pc = 0x8336;
         G_POST(0x8334, 0x59);
@@ -81352,8 +81352,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_833C:
         g_last_pc = 0x833C;
         G_PRE(0x833C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x833E;
@@ -81378,14 +81378,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_8342:
         g_last_pc = 0x8342;
         G_PRE(0x8342, 0x75);
-        // inlined v2_vm_op_75_je_partner: when acc == partner.state_idx
+        // inlined v2_vm_op_75_je_partner: when acc == partner.kind
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x0118);
-          // partner.state_idx
+          // partner.kind
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_state_idx_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_kind_at((uint16_t)(_pp));
           vm.pc = (_v == vm.acc) ? 0x8347 : 0x8346;
         }
         G_POST(0x8342, 0x75);
@@ -81407,8 +81407,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_834A:
         g_last_pc = 0x834A;
         G_PRE(0x834A, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x834C;
@@ -81425,8 +81425,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_834F:
         g_last_pc = 0x834F;
         G_PRE(0x834F, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x8351;
@@ -81534,8 +81534,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_836B:
         g_last_pc = 0x836B;
         G_PRE(0x836B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x836D;
         G_POST(0x836B, 0x56);
         continue;
@@ -81573,8 +81573,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_8373:
         g_last_pc = 0x8373;
         G_PRE(0x8373, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8375;
@@ -81608,8 +81608,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_837E:
         g_last_pc = 0x837E;
         G_PRE(0x837E, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8380;
@@ -81629,8 +81629,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_8385:
         g_last_pc = 0x8385;
         G_PRE(0x8385, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8387;
@@ -81664,8 +81664,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
     L_8390:
         g_last_pc = 0x8390;
         G_PRE(0x8390, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8392;
@@ -81689,7 +81689,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p14(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -83257,8 +83257,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_846F:
         g_last_pc = 0x846F;
         G_PRE(0x846F, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8471;
@@ -83283,8 +83283,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_8477:
         g_last_pc = 0x8477;
         G_PRE(0x8477, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x8479;
         G_POST(0x8477, 0x56);
         continue;
@@ -83673,8 +83673,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_84D3:
         g_last_pc = 0x84D3;
         G_PRE(0x84D3, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x84D5;
         G_POST(0x84D3, 0x56);
         continue;
@@ -83687,8 +83687,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_84D8:
         g_last_pc = 0x84D8;
         G_PRE(0x84D8, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x84DA;
@@ -83724,9 +83724,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_84E5:
         g_last_pc = 0x84E5;
         G_PRE(0x84E5, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x84EF : 0x84E9;
@@ -83744,8 +83744,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_84EC:
         g_last_pc = 0x84EC;
         G_PRE(0x84EC, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x84EE;
         G_POST(0x84EC, 0x56);
         continue;
@@ -83766,16 +83766,16 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_84F2:
         g_last_pc = 0x84F2;
         G_PRE(0x84F2, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x84F4;
         G_POST(0x84F2, 0x56);
         continue;
     L_84F4:
         g_last_pc = 0x84F4;
         G_PRE(0x84F4, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x84F6;
@@ -83792,8 +83792,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_84F7:
         g_last_pc = 0x84F7;
         G_PRE(0x84F7, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x84F9;
@@ -83827,8 +83827,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_8502:
         g_last_pc = 0x8502;
         G_PRE(0x8502, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8504;
@@ -83868,8 +83868,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_852E:
         g_last_pc = 0x852E;
         G_PRE(0x852E, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x8530;
         G_POST(0x852E, 0x56);
         continue;
@@ -83907,8 +83907,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_8536:
         g_last_pc = 0x8536;
         G_PRE(0x8536, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8538;
@@ -83942,8 +83942,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_8541:
         g_last_pc = 0x8541;
         G_PRE(0x8541, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8543;
@@ -83983,8 +83983,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_854F:
         g_last_pc = 0x854F;
         G_PRE(0x854F, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8551;
@@ -84018,8 +84018,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_855A:
         g_last_pc = 0x855A;
         G_PRE(0x855A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x855C;
@@ -84043,7 +84043,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -84349,8 +84349,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_85B7:
         g_last_pc = 0x85B7;
         G_PRE(0x85B7, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x85B9;
@@ -84391,8 +84391,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_85C4:
         g_last_pc = 0x85C4;
         G_PRE(0x85C4, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x85C6;
         G_POST(0x85C4, 0x56);
         continue;
@@ -84609,8 +84609,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_85FD:
         g_last_pc = 0x85FD;
         G_PRE(0x85FD, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x85FF;
         G_POST(0x85FD, 0x56);
         continue;
@@ -84647,7 +84647,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -84977,8 +84977,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_8667:
         g_last_pc = 0x8667;
         G_PRE(0x8667, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x8669;
         G_POST(0x8667, 0x56);
         continue;
@@ -84991,8 +84991,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_866C:
         g_last_pc = 0x866C;
         G_PRE(0x866C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x866E;
@@ -85028,9 +85028,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_8679:
         g_last_pc = 0x8679;
         G_PRE(0x8679, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x8683 : 0x867D;
@@ -85048,8 +85048,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_8680:
         g_last_pc = 0x8680;
         G_PRE(0x8680, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x8682;
         G_POST(0x8680, 0x56);
         continue;
@@ -85070,16 +85070,16 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_8686:
         g_last_pc = 0x8686;
         G_PRE(0x8686, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x8688;
         G_POST(0x8686, 0x56);
         continue;
     L_8688:
         g_last_pc = 0x8688;
         G_PRE(0x8688, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x868A;
@@ -85096,8 +85096,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_868B:
         g_last_pc = 0x868B;
         G_PRE(0x868B, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x868D;
@@ -85131,8 +85131,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_8696:
         g_last_pc = 0x8696;
         G_PRE(0x8696, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8698;
@@ -85270,8 +85270,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_86DD:
         g_last_pc = 0x86DD;
         G_PRE(0x86DD, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.anim_idx
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.anim_idx */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.type
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.type */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0x86DF;
@@ -86242,8 +86242,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_87EC:
         g_last_pc = 0x87EC;
         G_PRE(0x87EC, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x87EE;
@@ -86276,8 +86276,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_87F5:
         g_last_pc = 0x87F5;
         G_PRE(0x87F5, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x87F7;
@@ -86310,8 +86310,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_87FE:
         g_last_pc = 0x87FE;
         G_PRE(0x87FE, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x8800;
@@ -86619,8 +86619,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_8861:
         g_last_pc = 0x8861;
         G_PRE(0x8861, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x8863;
@@ -86637,8 +86637,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_8866:
         g_last_pc = 0x8866;
         G_PRE(0x8866, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x8868;
@@ -86659,7 +86659,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_886B:
         g_last_pc = 0x886B;
         G_PRE(0x886B, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -86828,8 +86828,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_88BB:
         g_last_pc = 0x88BB;
         G_PRE(0x88BB, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x88BD;
         G_POST(0x88BB, 0x56);
         continue;
@@ -86867,8 +86867,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_88C3:
         g_last_pc = 0x88C3;
         G_PRE(0x88C3, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x88C5;
@@ -86902,8 +86902,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_88CE:
         g_last_pc = 0x88CE;
         G_PRE(0x88CE, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x88D0;
@@ -86927,7 +86927,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -87839,8 +87839,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_8995:
         g_last_pc = 0x8995;
         G_PRE(0x8995, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8997;
@@ -87865,8 +87865,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_899D:
         g_last_pc = 0x899D;
         G_PRE(0x899D, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x899F;
         G_POST(0x899D, 0x56);
         continue;
@@ -87885,8 +87885,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_89A5:
         g_last_pc = 0x89A5;
         G_PRE(0x89A5, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18a5
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+        // inlined v2_vm_op_52_load_self: acc = self.event
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x89A7;
@@ -87922,9 +87922,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_89B2:
         g_last_pc = 0x89B2;
         G_PRE(0x89B2, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x89BC : 0x89B6;
@@ -87942,8 +87942,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_89B9:
         g_last_pc = 0x89B9;
         G_PRE(0x89B9, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x89BB;
         G_POST(0x89B9, 0x56);
         continue;
@@ -87964,16 +87964,16 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_89BF:
         g_last_pc = 0x89BF;
         G_PRE(0x89BF, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x89C1;
         G_POST(0x89BF, 0x56);
         continue;
     L_89C1:
         g_last_pc = 0x89C1;
         G_PRE(0x89C1, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x89C3;
@@ -88090,8 +88090,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p15(V2VM& vm) {
     L_8A00:
         g_last_pc = 0x8A00;
         G_PRE(0x8A00, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.anim_idx
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.anim_idx */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.type
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.type */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0x8A02;
@@ -92037,9 +92037,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8CF8:
         g_last_pc = 0x8CF8;
         G_PRE(0x8CF8, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -92069,11 +92069,11 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8D03:
         g_last_pc = 0x8D03;
         G_PRE(0x8D03, 0x9C);
-        // inlined v2_vm_op_9C_setbit_self: self.state_18cd = self.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9C_setbit_self: self.event_arg = self.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.ds_write(_a, (uint16_t)((vm.ds_read(_a) & 0x7FFF) | vm.acc));
         }
         vm.pc = 0x8D06;
@@ -92082,8 +92082,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8D06:
         g_last_pc = 0x8D06;
         G_PRE(0x8D06, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8D08;
@@ -92092,9 +92092,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8D08:
         g_last_pc = 0x8D08;
         G_PRE(0x8D08, 0x69);
-        // inlined v2_vm_op_69_jae_self: when acc >=u self.res_handle
+        // inlined v2_vm_op_69_jae_self: when acc >=u self.health
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (vm.acc >= _v) ? 0x8D1B : 0x8D0C;
@@ -92104,8 +92104,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8D0C:
         g_last_pc = 0x8D0C;
         G_PRE(0x8D0C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.state_18cd
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+        // inlined v2_vm_op_52_load_self: acc = self.event_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8D0E;
@@ -92114,8 +92114,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8D0E:
         g_last_pc = 0x8D0E;
         G_PRE(0x8D0E, 0x5C);
-        // inlined v2_vm_op_5C_sub_self: self.res_handle -= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.res_handle */;
+        // inlined v2_vm_op_5C_sub_self: self.health -= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x15AD) /* self.health */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) - vm.acc)); }
         vm.pc = 0x8D10;
         G_POST(0x8D0E, 0x5C);
@@ -92131,8 +92131,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8D13:
         g_last_pc = 0x8D13;
         G_PRE(0x8D13, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x8D15;
         G_POST(0x8D13, 0x56);
         continue;
@@ -92147,8 +92147,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8D18:
         g_last_pc = 0x8D18;
         G_PRE(0x8D18, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18cd = acc
-        vm.g.obj_state_18cd_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event_arg = acc
+        vm.g.obj_event_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x8D1A;
         G_POST(0x8D18, 0x56);
         continue;
@@ -92288,8 +92288,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8D40:
         g_last_pc = 0x8D40;
         G_PRE(0x8D40, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8D42;
@@ -94102,9 +94102,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8F89:
         g_last_pc = 0x8F89;
         G_PRE(0x8F89, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -94135,9 +94135,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8F8E:
         g_last_pc = 0x8F8E;
         G_PRE(0x8F8E, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x8CFF : 0x8F92;
@@ -94155,9 +94155,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8F95:
         g_last_pc = 0x8F95;
         G_PRE(0x8F95, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x8CFF : 0x8F99;
@@ -94175,9 +94175,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8F9C:
         g_last_pc = 0x8F9C;
         G_PRE(0x8F9C, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x8CFF : 0x8FA0;
@@ -94195,9 +94195,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8FA3:
         g_last_pc = 0x8FA3;
         G_PRE(0x8FA3, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0x8CFF : 0x8FA7;
@@ -94265,8 +94265,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8FBC:
         g_last_pc = 0x8FBC;
         G_PRE(0x8FBC, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8FBE;
@@ -94300,8 +94300,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8FC7:
         g_last_pc = 0x8FC7;
         G_PRE(0x8FC7, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8FC9;
@@ -94345,8 +94345,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8FD7:
         g_last_pc = 0x8FD7;
         G_PRE(0x8FD7, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_idx = acc
-        vm.g.obj_state_idx_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.kind = acc
+        vm.g.obj_kind_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x8FD9;
         G_POST(0x8FD7, 0x56);
         continue;
@@ -94383,8 +94383,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8FE0:
         g_last_pc = 0x8FE0;
         G_PRE(0x8FE0, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8FE2;
@@ -94418,8 +94418,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_8FEB:
         g_last_pc = 0x8FEB;
         G_PRE(0x8FEB, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x8FED;
@@ -94538,8 +94538,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_9013:
         g_last_pc = 0x9013;
         G_PRE(0x9013, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_idx = acc
-        vm.g.obj_state_idx_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.kind = acc
+        vm.g.obj_kind_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x9015;
         G_POST(0x9013, 0x56);
         continue;
@@ -94559,8 +94559,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_9017:
         g_last_pc = 0x9017;
         G_PRE(0x9017, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9019;
@@ -94594,8 +94594,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_9022:
         g_last_pc = 0x9022;
         G_PRE(0x9022, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9024;
@@ -94621,8 +94621,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_902C:
         g_last_pc = 0x902C;
         G_PRE(0x902C, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.state_idx
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x15FD) /* partner.state_idx */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.kind
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x15FD) /* partner.kind */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0x902E;
@@ -94797,8 +94797,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_9060:
         g_last_pc = 0x9060;
         G_PRE(0x9060, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x9062;
@@ -94882,8 +94882,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_9075:
         g_last_pc = 0x9075;
         G_PRE(0x9075, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9077;
@@ -94924,8 +94924,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p16(V2VM& vm) {
     L_9083:
         g_last_pc = 0x9083;
         G_PRE(0x9083, 0x5F);
-        // inlined v2_vm_op_5F_and_self: self.spawn_pool &= acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_5F_and_self: self.spawn_arg &= acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) & vm.acc)); }
         vm.pc = 0x9085;
         G_POST(0x9083, 0x5F);
@@ -97324,8 +97324,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_92DD:
         g_last_pc = 0x92DD;
         G_PRE(0x92DD, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x92DF;
@@ -97359,8 +97359,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_92E8:
         g_last_pc = 0x92E8;
         G_PRE(0x92E8, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x92EA;
@@ -97397,8 +97397,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_92F5:
         g_last_pc = 0x92F5;
         G_PRE(0x92F5, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x92F7;
         G_POST(0x92F5, 0x56);
         continue;
@@ -97441,8 +97441,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_92FF:
         g_last_pc = 0x92FF;
         G_PRE(0x92FF, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9301;
@@ -97476,8 +97476,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_930A:
         g_last_pc = 0x930A;
         G_PRE(0x930A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x930C;
@@ -97512,9 +97512,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9317:
         g_last_pc = 0x9317;
         G_PRE(0x9317, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -97543,8 +97543,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_931E:
         g_last_pc = 0x931E;
         G_PRE(0x931E, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9320;
@@ -97578,8 +97578,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9329:
         g_last_pc = 0x9329;
         G_PRE(0x9329, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x932B;
@@ -97607,8 +97607,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9333:
         g_last_pc = 0x9333;
         G_PRE(0x9333, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x9335;
         G_POST(0x9333, 0x56);
         continue;
@@ -97645,8 +97645,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_933C:
         g_last_pc = 0x933C;
         G_PRE(0x933C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x933E;
@@ -97680,8 +97680,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9347:
         g_last_pc = 0x9347;
         G_PRE(0x9347, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9349;
@@ -97713,8 +97713,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9354:
         g_last_pc = 0x9354;
         G_PRE(0x9354, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9356;
@@ -97748,8 +97748,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_935F:
         g_last_pc = 0x935F;
         G_PRE(0x935F, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9361;
@@ -97786,8 +97786,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_936C:
         g_last_pc = 0x936C;
         G_PRE(0x936C, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x936E;
         G_POST(0x936C, 0x56);
         continue;
@@ -97833,8 +97833,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9376:
         g_last_pc = 0x9376;
         G_PRE(0x9376, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9378;
@@ -97868,8 +97868,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9381:
         g_last_pc = 0x9381;
         G_PRE(0x9381, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9383;
@@ -98083,9 +98083,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_93CD:
         g_last_pc = 0x93CD;
         G_PRE(0x93CD, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -98116,8 +98116,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_93D4:
         g_last_pc = 0x93D4;
         G_PRE(0x93D4, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x93D6;
@@ -98353,9 +98353,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9420:
         g_last_pc = 0x9420;
         G_PRE(0x9420, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -98378,9 +98378,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9422:
         g_last_pc = 0x9422;
         G_PRE(0x9422, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -98409,8 +98409,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9427:
         g_last_pc = 0x9427;
         G_PRE(0x9427, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9429;
@@ -98444,8 +98444,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9432:
         g_last_pc = 0x9432;
         G_PRE(0x9432, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9434;
@@ -98498,8 +98498,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9440:
         g_last_pc = 0x9440;
         G_PRE(0x9440, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x9442;
         G_POST(0x9440, 0x56);
         continue;
@@ -98542,8 +98542,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_944A:
         g_last_pc = 0x944A;
         G_PRE(0x944A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x944C;
@@ -98577,8 +98577,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9455:
         g_last_pc = 0x9455;
         G_PRE(0x9455, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9457;
@@ -98612,8 +98612,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9462:
         g_last_pc = 0x9462;
         G_PRE(0x9462, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x9464;
         G_POST(0x9462, 0x56);
         continue;
@@ -98658,8 +98658,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9468:
         g_last_pc = 0x9468;
         G_PRE(0x9468, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x946A;
@@ -98693,8 +98693,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9473:
         g_last_pc = 0x9473;
         G_PRE(0x9473, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9475;
@@ -98771,8 +98771,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_948C:
         g_last_pc = 0x948C;
         G_PRE(0x948C, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x948E;
@@ -98806,8 +98806,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9497:
         g_last_pc = 0x9497;
         G_PRE(0x9497, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x9499;
@@ -98860,8 +98860,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_94A5:
         g_last_pc = 0x94A5;
         G_PRE(0x94A5, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x94A7;
         G_POST(0x94A5, 0x56);
         continue;
@@ -98907,8 +98907,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_94AF:
         g_last_pc = 0x94AF;
         G_PRE(0x94AF, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x94B1;
@@ -98942,8 +98942,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_94BA:
         g_last_pc = 0x94BA;
         G_PRE(0x94BA, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x94BC;
@@ -98977,8 +98977,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_94C7:
         g_last_pc = 0x94C7;
         G_PRE(0x94C7, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0x94C9;
         G_POST(0x94C7, 0x56);
         continue;
@@ -99023,8 +99023,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_94CD:
         g_last_pc = 0x94CD;
         G_PRE(0x94CD, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x94CF;
@@ -99058,8 +99058,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_94D8:
         g_last_pc = 0x94D8;
         G_PRE(0x94D8, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0x94DA;
@@ -99585,8 +99585,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9671:
         g_last_pc = 0x9671;
         G_PRE(0x9671, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.res_handle = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x15AD) /* partner.res_handle */;
+        // inlined v2_vm_op_58_store_partner: partner.health = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x15AD) /* partner.health */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x9673;
@@ -99619,8 +99619,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_967A:
         g_last_pc = 0x967A;
         G_PRE(0x967A, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.res_handle = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x15AD) /* partner.res_handle */;
+        // inlined v2_vm_op_58_store_partner: partner.health = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x15AD) /* partner.health */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x967C;
@@ -99653,8 +99653,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9683:
         g_last_pc = 0x9683;
         G_PRE(0x9683, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.res_handle = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x15AD) /* partner.res_handle */;
+        // inlined v2_vm_op_58_store_partner: partner.health = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x15AD) /* partner.health */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0x9685;
@@ -99671,8 +99671,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9688:
         g_last_pc = 0x9688;
         G_PRE(0x9688, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_scratch_42b] = acc
-        vm.g.portrait_snd(1, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield_baleog] = acc
+        vm.g.shield(1, vm.acc);
         vm.pc = 0x968B;
         G_POST(0x9688, 0x57);
         continue;
@@ -99687,8 +99687,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_968E:
         g_last_pc = 0x968E;
         G_PRE(0x968E, 0x57);
-        // inlined v2_vm_op_57_store_glob: [portrait_snd] = acc
-        vm.g.portrait_snd(0, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield] = acc
+        vm.g.shield(0, vm.acc);
         vm.pc = 0x9691;
         G_POST(0x968E, 0x57);
         continue;
@@ -99703,8 +99703,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_9694:
         g_last_pc = 0x9694;
         G_PRE(0x9694, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_scratch_42d] = acc
-        vm.g.portrait_snd(2, vm.acc);
+        // inlined v2_vm_op_57_store_glob: [shield_olaf] = acc
+        vm.g.shield(2, vm.acc);
         vm.pc = 0x9697;
         G_POST(0x9694, 0x57);
         continue;
@@ -99911,7 +99911,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_96E2:
         g_last_pc = 0x96E2;
         G_PRE(0x96E2, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_2] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_baleog] = acc
         vm.g.hud_sel(1, vm.acc);
         vm.pc = 0x96E5;
         G_POST(0x96E2, 0x57);
@@ -99943,7 +99943,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p17(V2VM& vm) {
     L_96EE:
         g_last_pc = 0x96EE;
         G_PRE(0x96EE, 0x57);
-        // inlined v2_vm_op_57_store_glob: [hud_sel_3] = acc
+        // inlined v2_vm_op_57_store_glob: [hud_sel_olaf] = acc
         vm.g.hud_sel(2, vm.acc);
         vm.pc = 0x96F1;
         G_POST(0x96EE, 0x57);
@@ -102867,9 +102867,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p18(V2VM& vm) {
     L_993E:
         g_last_pc = 0x993E;
         G_PRE(0x993E, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -114010,8 +114010,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A289:
         g_last_pc = 0xA289;
         G_PRE(0xA289, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xA28B;
         G_POST(0xA289, 0x56);
         continue;
@@ -114062,8 +114062,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A297:
         g_last_pc = 0xA297;
         G_PRE(0xA297, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xA299;
@@ -114104,9 +114104,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A2A5:
         g_last_pc = 0xA2A5;
         G_PRE(0xA2A5, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA3C2 : 0xA2A9;
@@ -114124,9 +114124,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A2AC:
         g_last_pc = 0xA2AC;
         G_PRE(0xA2AC, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA3C2 : 0xA2B0;
@@ -114144,9 +114144,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A2B3:
         g_last_pc = 0xA2B3;
         G_PRE(0xA2B3, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA3CD : 0xA2B7;
@@ -114164,9 +114164,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A2BA:
         g_last_pc = 0xA2BA;
         G_PRE(0xA2BA, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA3D8 : 0xA2BE;
@@ -114184,9 +114184,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A2C1:
         g_last_pc = 0xA2C1;
         G_PRE(0xA2C1, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA3E3 : 0xA2C5;
@@ -114204,9 +114204,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A2C8:
         g_last_pc = 0xA2C8;
         G_PRE(0xA2C8, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA3EE : 0xA2CC;
@@ -114224,9 +114224,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A2CF:
         g_last_pc = 0xA2CF;
         G_PRE(0xA2CF, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA3F9 : 0xA2D3;
@@ -114244,9 +114244,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A2D6:
         g_last_pc = 0xA2D6;
         G_PRE(0xA2D6, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA404 : 0xA2DA;
@@ -114264,9 +114264,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A2DD:
         g_last_pc = 0xA2DD;
         G_PRE(0xA2DD, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA40F : 0xA2E1;
@@ -114284,9 +114284,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A2E4:
         g_last_pc = 0xA2E4;
         G_PRE(0xA2E4, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA41A : 0xA2E8;
@@ -114304,9 +114304,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A2EB:
         g_last_pc = 0xA2EB;
         G_PRE(0xA2EB, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA425 : 0xA2EF;
@@ -114324,9 +114324,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A2F2:
         g_last_pc = 0xA2F2;
         G_PRE(0xA2F2, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA430 : 0xA2F6;
@@ -114344,9 +114344,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A2F9:
         g_last_pc = 0xA2F9;
         G_PRE(0xA2F9, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA43B : 0xA2FD;
@@ -114364,9 +114364,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A300:
         g_last_pc = 0xA300;
         G_PRE(0xA300, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA446 : 0xA304;
@@ -114384,9 +114384,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A307:
         g_last_pc = 0xA307;
         G_PRE(0xA307, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA451 : 0xA30B;
@@ -114404,9 +114404,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A30E:
         g_last_pc = 0xA30E;
         G_PRE(0xA30E, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA45C : 0xA312;
@@ -114424,9 +114424,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A315:
         g_last_pc = 0xA315;
         G_PRE(0xA315, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA467 : 0xA319;
@@ -114444,9 +114444,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A31C:
         g_last_pc = 0xA31C;
         G_PRE(0xA31C, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA472 : 0xA320;
@@ -114464,9 +114464,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A323:
         g_last_pc = 0xA323;
         G_PRE(0xA323, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA47D : 0xA327;
@@ -114484,9 +114484,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A32A:
         g_last_pc = 0xA32A;
         G_PRE(0xA32A, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA488 : 0xA32E;
@@ -114504,9 +114504,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A331:
         g_last_pc = 0xA331;
         G_PRE(0xA331, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA493 : 0xA335;
@@ -114524,9 +114524,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A338:
         g_last_pc = 0xA338;
         G_PRE(0xA338, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA49E : 0xA33C;
@@ -114544,9 +114544,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A33F:
         g_last_pc = 0xA33F;
         G_PRE(0xA33F, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA4A9 : 0xA343;
@@ -114564,9 +114564,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A346:
         g_last_pc = 0xA346;
         G_PRE(0xA346, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA4B4 : 0xA34A;
@@ -114584,9 +114584,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A34D:
         g_last_pc = 0xA34D;
         G_PRE(0xA34D, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA4BF : 0xA351;
@@ -114604,9 +114604,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A354:
         g_last_pc = 0xA354;
         G_PRE(0xA354, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA4CA : 0xA358;
@@ -114624,9 +114624,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A35B:
         g_last_pc = 0xA35B;
         G_PRE(0xA35B, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA4D5 : 0xA35F;
@@ -114644,9 +114644,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A362:
         g_last_pc = 0xA362;
         G_PRE(0xA362, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA4E0 : 0xA366;
@@ -114664,9 +114664,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A369:
         g_last_pc = 0xA369;
         G_PRE(0xA369, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA4EB : 0xA36D;
@@ -114684,9 +114684,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A370:
         g_last_pc = 0xA370;
         G_PRE(0xA370, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA4EB : 0xA374;
@@ -114704,9 +114704,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A377:
         g_last_pc = 0xA377;
         G_PRE(0xA377, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA4F6 : 0xA37B;
@@ -114724,9 +114724,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A37E:
         g_last_pc = 0xA37E;
         G_PRE(0xA37E, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA501 : 0xA382;
@@ -114744,9 +114744,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A385:
         g_last_pc = 0xA385;
         G_PRE(0xA385, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA50C : 0xA389;
@@ -114764,9 +114764,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A38C:
         g_last_pc = 0xA38C;
         G_PRE(0xA38C, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA517 : 0xA390;
@@ -114784,9 +114784,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A393:
         g_last_pc = 0xA393;
         G_PRE(0xA393, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA522 : 0xA397;
@@ -114804,9 +114804,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A39A:
         g_last_pc = 0xA39A;
         G_PRE(0xA39A, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA52D : 0xA39E;
@@ -114824,9 +114824,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A3A1:
         g_last_pc = 0xA3A1;
         G_PRE(0xA3A1, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA538 : 0xA3A5;
@@ -114844,9 +114844,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A3A8:
         g_last_pc = 0xA3A8;
         G_PRE(0xA3A8, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA543 : 0xA3AC;
@@ -114864,9 +114864,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A3AF:
         g_last_pc = 0xA3AF;
         G_PRE(0xA3AF, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA54E : 0xA3B3;
@@ -114884,9 +114884,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A3B6:
         g_last_pc = 0xA3B6;
         G_PRE(0xA3B6, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA559 : 0xA3BA;
@@ -114904,9 +114904,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p19(V2VM& vm) {
     L_A3BD:
         g_last_pc = 0xA3BD;
         G_PRE(0xA3BD, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA564 : 0xA3C1;
@@ -116957,8 +116957,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A57D:
         g_last_pc = 0xA57D;
         G_PRE(0xA57D, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xA57F;
@@ -116975,8 +116975,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A581:
         g_last_pc = 0xA581;
         G_PRE(0xA581, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xA583;
@@ -117553,8 +117553,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A635:
         g_last_pc = 0xA635;
         G_PRE(0xA635, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xA637;
@@ -117849,8 +117849,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A695:
         g_last_pc = 0xA695;
         G_PRE(0xA695, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xA697;
@@ -118000,8 +118000,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A6C5:
         g_last_pc = 0xA6C5;
         G_PRE(0xA6C5, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.anim_idx
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.anim_idx */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.type
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.type */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0xA6C7;
@@ -118203,9 +118203,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A70A:
         g_last_pc = 0xA70A;
         G_PRE(0xA70A, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA7C8 : 0xA70E;
@@ -119994,8 +119994,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A893:
         g_last_pc = 0xA893;
         G_PRE(0xA893, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xA895;
@@ -120028,8 +120028,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A89C:
         g_last_pc = 0xA89C;
         G_PRE(0xA89C, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xA89E;
@@ -120062,8 +120062,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A8A5:
         g_last_pc = 0xA8A5;
         G_PRE(0xA8A5, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xA8A7;
@@ -120115,14 +120115,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A8B1:
         g_last_pc = 0xA8B1;
         G_PRE(0xA8B1, 0x7A);
-        // inlined v2_vm_op_7A_jne_partner: when acc != partner.state_idx
+        // inlined v2_vm_op_7A_jne_partner: when acc != partner.kind
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x0118);
-          // partner.state_idx
+          // partner.kind
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_state_idx_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_kind_at((uint16_t)(_pp));
           vm.pc = (_v != vm.acc) ? 0xA8A8 : 0xA8B5;
         }
         G_POST(0xA8B1, 0x7A);
@@ -120154,14 +120154,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A8BC:
         g_last_pc = 0xA8BC;
         G_PRE(0xA8BC, 0x7A);
-        // inlined v2_vm_op_7A_jne_partner: when acc != partner.state_idx
+        // inlined v2_vm_op_7A_jne_partner: when acc != partner.kind
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x0118);
-          // partner.state_idx
+          // partner.kind
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_state_idx_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_kind_at((uint16_t)(_pp));
           vm.pc = (_v != vm.acc) ? 0xA8A8 : 0xA8C0;
         }
         G_POST(0xA8BC, 0x7A);
@@ -120193,14 +120193,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A8C7:
         g_last_pc = 0xA8C7;
         G_PRE(0xA8C7, 0x7A);
-        // inlined v2_vm_op_7A_jne_partner: when acc != partner.state_idx
+        // inlined v2_vm_op_7A_jne_partner: when acc != partner.kind
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x0118);
-          // partner.state_idx
+          // partner.kind
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_state_idx_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_kind_at((uint16_t)(_pp));
           vm.pc = (_v != vm.acc) ? 0xA8A8 : 0xA8CB;
         }
         G_POST(0xA8C7, 0x7A);
@@ -120275,9 +120275,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A8E1:
         g_last_pc = 0xA8E1;
         G_PRE(0xA8E1, 0xA9);
-        // inlined v2_vm_op_A9_je_bit_self: when acc == bit(self.spawn_pool & 0x8000)
+        // inlined v2_vm_op_A9_je_bit_self: when acc == bit(self.spawn_arg & 0x8000)
         {
-          uint16_t _fv = vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
+          uint16_t _fv = vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x001E;  // 15403 tail: POP si = mask byte
           vm.pc = (((_fv & 0x8000) ? 1 : 0) == vm.acc) ? 0xA8EB : 0xA8E6;
         }
@@ -120314,11 +120314,11 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A8EF:
         g_last_pc = 0xA8EF;
         G_PRE(0xA8EF, 0x9C);
-        // inlined v2_vm_op_9C_setbit_self: self.spawn_pool = self.spawn_pool & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9C_setbit_self: self.spawn_arg = self.spawn_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)((vm.ds_read(_a) & 0x7FFF) | vm.acc));
         }
         vm.pc = 0xA8F2;
@@ -120335,9 +120335,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A8F5:
         g_last_pc = 0xA8F5;
         G_PRE(0xA8F5, 0x78);
-        // inlined v2_vm_op_78_jne_self: when acc != self.spawn_pool
+        // inlined v2_vm_op_78_jne_self: when acc != self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v != vm.acc) ? 0xA903 : 0xA8F9;
@@ -120411,9 +120411,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A909:
         g_last_pc = 0xA909;
         G_PRE(0xA909, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -120440,9 +120440,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A913:
         g_last_pc = 0xA913;
         G_PRE(0xA913, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xA918 : 0xA917;
@@ -120466,8 +120466,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A91B:
         g_last_pc = 0xA91B;
         G_PRE(0xA91B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xA91D;
         G_POST(0xA91B, 0x56);
         continue;
@@ -120575,9 +120575,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A93A:
         g_last_pc = 0xA93A;
         G_PRE(0xA93A, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -120641,8 +120641,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A949:
         g_last_pc = 0xA949;
         G_PRE(0xA949, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xA94B;
@@ -120659,8 +120659,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A94E:
         g_last_pc = 0xA94E;
         G_PRE(0xA94E, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xA950;
@@ -120790,8 +120790,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A97C:
         g_last_pc = 0xA97C;
         G_PRE(0xA97C, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xA97E;
         G_POST(0xA97C, 0x56);
         continue;
@@ -120844,8 +120844,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A988:
         g_last_pc = 0xA988;
         G_PRE(0xA988, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xA98A;
@@ -120881,8 +120881,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A995:
         g_last_pc = 0xA995;
         G_PRE(0xA995, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xA997;
@@ -120899,8 +120899,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A99A:
         g_last_pc = 0xA99A;
         G_PRE(0xA99A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xA99C;
@@ -120967,8 +120967,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A9B2:
         g_last_pc = 0xA9B2;
         G_PRE(0xA9B2, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xA9B4;
         G_POST(0xA9B2, 0x56);
         continue;
@@ -121021,8 +121021,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A9BE:
         g_last_pc = 0xA9BE;
         G_PRE(0xA9BE, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.anim_idx
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.anim_idx */;
+        // inlined v2_vm_op_52_load_self: acc = self.type
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x16ED) /* self.type */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xA9C0;
@@ -121058,8 +121058,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A9CB:
         g_last_pc = 0xA9CB;
         G_PRE(0xA9CB, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xA9CD;
@@ -121076,8 +121076,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_A9D0:
         g_last_pc = 0xA9D0;
         G_PRE(0xA9D0, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xA9D2;
@@ -121107,7 +121107,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -121338,8 +121338,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_AA33:
         g_last_pc = 0xAA33;
         G_PRE(0xAA33, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xAA35;
         G_POST(0xAA33, 0x56);
         continue;
@@ -121381,8 +121381,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_AA3F:
         g_last_pc = 0xAA3F;
         G_PRE(0xAA3F, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xAA41;
@@ -121399,8 +121399,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_AA44:
         g_last_pc = 0xAA44;
         G_PRE(0xAA44, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xAA46;
@@ -121860,8 +121860,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_AAD9:
         g_last_pc = 0xAAD9;
         G_PRE(0xAAD9, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xAADB;
@@ -121878,8 +121878,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_AADE:
         g_last_pc = 0xAADE;
         G_PRE(0xAADE, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xAAE0;
@@ -122322,8 +122322,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_AB6E:
         g_last_pc = 0xAB6E;
         G_PRE(0xAB6E, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xAB70;
@@ -122340,8 +122340,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_AB73:
         g_last_pc = 0xAB73;
         G_PRE(0xAB73, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xAB75;
@@ -122382,8 +122382,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p20(V2VM& vm) {
     L_AC11:
         g_last_pc = 0xAC11;
         G_PRE(0xAC11, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xAC13;
@@ -123045,8 +123045,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AC37:
         g_last_pc = 0xAC37;
         G_PRE(0xAC37, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xAC39;
@@ -123088,9 +123088,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AC5E:
         g_last_pc = 0xAC5E;
         G_PRE(0xAC5E, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -123109,8 +123109,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AC65:
         g_last_pc = 0xAC65;
         G_PRE(0xAC65, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xAC67;
@@ -123184,9 +123184,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AC7F:
         g_last_pc = 0xAC7F;
         G_PRE(0xAC7F, 0x0E);
-        // inlined v2_vm_op_0E_mark_anim_sub: bits[0x356+sub>>3] |= 1<<(sub&7)
+        // inlined v2_vm_op_0E_spawn_off: spawn_off: bits[0x356+spawn_idx>>3] |= 1<<(spawn_idx&7)
         { vm.si_track = vm.global_r(DS_CUR_OBJ);   // MOV si, ds:42h
-          int16_t _v = (int16_t)vm.self().anim_sub();
+          int16_t _v = (int16_t)vm.self().spawn_idx();
           vm.di_track = (uint16_t)_v;              // MOV di, [si+16C5h]
           if (_v >= 0) {
               uint16_t _bit = (uint16_t)(_v & 7);
@@ -123217,9 +123217,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AC84:
         g_last_pc = 0xAC84;
         G_PRE(0xAC84, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xAC65 : 0xAC88;
@@ -123237,8 +123237,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AC8B:
         g_last_pc = 0xAC8B;
         G_PRE(0xAC8B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xAC8D;
         G_POST(0xAC8B, 0x56);
         continue;
@@ -123282,9 +123282,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AC99:
         g_last_pc = 0xAC99;
         G_PRE(0xAC99, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xACAC : 0xAC9D;
@@ -123402,8 +123402,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AE34:
         g_last_pc = 0xAE34;
         G_PRE(0xAE34, 0x56);
-        // inlined v2_vm_op_56_store_self: self.type_id = acc
-        vm.g.obj_type_id_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.tile_class = acc
+        vm.g.obj_tile_class_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xAE36;
         G_POST(0xAE34, 0x56);
         continue;
@@ -124534,7 +124534,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
           const uint16_t _y = 0x0078;
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
             vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
-            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).moved_by(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0xAF16;
         G_POST(0xAF10, 0x48);
@@ -124663,9 +124663,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AF36:
         g_last_pc = 0xAF36;
         G_PRE(0xAF36, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -124706,8 +124706,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AF44:
         g_last_pc = 0xAF44;
         G_PRE(0xAF44, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xAF46;
         G_POST(0xAF44, 0x56);
         continue;
@@ -124876,9 +124876,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AF6F:
         g_last_pc = 0xAF6F;
         G_PRE(0xAF6F, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -125002,9 +125002,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AF90:
         g_last_pc = 0xAF90;
         G_PRE(0xAF90, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -125063,7 +125063,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AFA5:
         g_last_pc = 0xAFA5;
         G_PRE(0xAFA5, 0x14);
-        // inlined v2_vm_op_14_spawn: spawn(t=CE, x=[0206], y=self.world_y, pool=self.spawn_pool, fl=1&0x801)
+        // inlined v2_vm_op_14_spawn: spawn(t=CE, x=[0206], y=self.world_y, pool=self.spawn_arg, fl=1&0x801)
         { uint16_t _t3 = 0; (void)_t3;
           vm.ch4_mul_clobber = false;
           vm.si_track = 0x0206;
@@ -125075,7 +125075,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
           const uint16_t _y = vm.ds_read(_y_a);
           vm.ds_write(DS_TEXT_ROW, _y);
           vm.ch4_mul_clobber = false;
-          uint16_t _pool_a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _pool_a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_pool_a - OBJ_FIELD_BASE);
           const uint16_t _pool = vm.ds_read(_pool_a);
           vm.ds_write(DS_SPAWN_POOL_SEL, _pool);
@@ -125128,8 +125128,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AFB7:
         g_last_pc = 0xAFB7;
         G_PRE(0xAFB7, 0x59);
-        // inlined v2_vm_op_59_add_self: self.spawn_pool += acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_59_add_self: self.spawn_arg += acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) + vm.acc)); }
         vm.pc = 0xAFB9;
         G_POST(0xAFB7, 0x59);
@@ -125137,8 +125137,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AFB9:
         g_last_pc = 0xAFB9;
         G_PRE(0xAFB9, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xAFBB;
@@ -125165,8 +125165,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AFC3:
         g_last_pc = 0xAFC3;
         G_PRE(0xAFC3, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xAFC5;
         G_POST(0xAFC3, 0x56);
         continue;
@@ -125245,9 +125245,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AFD6:
         g_last_pc = 0xAFD6;
         G_PRE(0xAFD6, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -125268,8 +125268,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_AFDD:
         g_last_pc = 0xAFDD;
         G_PRE(0xAFDD, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xAFDF;
         G_POST(0xAFDD, 0x56);
         continue;
@@ -125438,9 +125438,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B008:
         g_last_pc = 0xB008;
         G_PRE(0xB008, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -125564,9 +125564,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B029:
         g_last_pc = 0xB029;
         G_PRE(0xB029, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -125625,7 +125625,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B03E:
         g_last_pc = 0xB03E;
         G_PRE(0xB03E, 0x14);
-        // inlined v2_vm_op_14_spawn: spawn(t=CE, x=[0206], y=self.world_y, pool=self.spawn_pool, fl=1&0x801)
+        // inlined v2_vm_op_14_spawn: spawn(t=CE, x=[0206], y=self.world_y, pool=self.spawn_arg, fl=1&0x801)
         { uint16_t _t3 = 0; (void)_t3;
           vm.ch4_mul_clobber = false;
           vm.si_track = 0x0206;
@@ -125637,7 +125637,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
           const uint16_t _y = vm.ds_read(_y_a);
           vm.ds_write(DS_TEXT_ROW, _y);
           vm.ch4_mul_clobber = false;
-          uint16_t _pool_a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _pool_a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_pool_a - OBJ_FIELD_BASE);
           const uint16_t _pool = vm.ds_read(_pool_a);
           vm.ds_write(DS_SPAWN_POOL_SEL, _pool);
@@ -125690,8 +125690,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B050:
         g_last_pc = 0xB050;
         G_PRE(0xB050, 0x59);
-        // inlined v2_vm_op_59_add_self: self.spawn_pool += acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_59_add_self: self.spawn_arg += acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) + vm.acc)); }
         vm.pc = 0xB052;
         G_POST(0xB050, 0x59);
@@ -125699,8 +125699,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B052:
         g_last_pc = 0xB052;
         G_PRE(0xB052, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xB054;
@@ -125727,8 +125727,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B05C:
         g_last_pc = 0xB05C;
         G_PRE(0xB05C, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xB05E;
         G_POST(0xB05C, 0x56);
         continue;
@@ -125863,9 +125863,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B080:
         g_last_pc = 0xB080;
         G_PRE(0xB080, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -125928,8 +125928,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B096:
         g_last_pc = 0xB096;
         G_PRE(0xB096, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xB098;
         G_POST(0xB096, 0x56);
         continue;
@@ -126027,9 +126027,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B0AE:
         g_last_pc = 0xB0AE;
         G_PRE(0xB0AE, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -126153,9 +126153,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B0CF:
         g_last_pc = 0xB0CF;
         G_PRE(0xB0CF, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -126214,7 +126214,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B0E4:
         g_last_pc = 0xB0E4;
         G_PRE(0xB0E4, 0x14);
-        // inlined v2_vm_op_14_spawn: spawn(t=CE, x=[0206], y=self.world_y, pool=self.spawn_pool, fl=1&0x801)
+        // inlined v2_vm_op_14_spawn: spawn(t=CE, x=[0206], y=self.world_y, pool=self.spawn_arg, fl=1&0x801)
         { uint16_t _t3 = 0; (void)_t3;
           vm.ch4_mul_clobber = false;
           vm.si_track = 0x0206;
@@ -126226,7 +126226,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
           const uint16_t _y = vm.ds_read(_y_a);
           vm.ds_write(DS_TEXT_ROW, _y);
           vm.ch4_mul_clobber = false;
-          uint16_t _pool_a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _pool_a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_pool_a - OBJ_FIELD_BASE);
           const uint16_t _pool = vm.ds_read(_pool_a);
           vm.ds_write(DS_SPAWN_POOL_SEL, _pool);
@@ -126279,8 +126279,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B0F6:
         g_last_pc = 0xB0F6;
         G_PRE(0xB0F6, 0x59);
-        // inlined v2_vm_op_59_add_self: self.spawn_pool += acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_59_add_self: self.spawn_arg += acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) + vm.acc)); }
         vm.pc = 0xB0F8;
         G_POST(0xB0F6, 0x59);
@@ -126288,8 +126288,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B0F8:
         g_last_pc = 0xB0F8;
         G_PRE(0xB0F8, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xB0FA;
@@ -126316,8 +126316,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B102:
         g_last_pc = 0xB102;
         G_PRE(0xB102, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xB104;
         G_POST(0xB102, 0x56);
         continue;
@@ -126522,9 +126522,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B13B:
         g_last_pc = 0xB13B;
         G_PRE(0xB13B, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -126587,8 +126587,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B151:
         g_last_pc = 0xB151;
         G_PRE(0xB151, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xB153;
         G_POST(0xB151, 0x56);
         continue;
@@ -126686,9 +126686,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B169:
         g_last_pc = 0xB169;
         G_PRE(0xB169, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -126812,9 +126812,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B18A:
         g_last_pc = 0xB18A;
         G_PRE(0xB18A, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -126873,7 +126873,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B19F:
         g_last_pc = 0xB19F;
         G_PRE(0xB19F, 0x14);
-        // inlined v2_vm_op_14_spawn: spawn(t=CE, x=[0206], y=self.world_y, pool=self.spawn_pool, fl=1&0x801)
+        // inlined v2_vm_op_14_spawn: spawn(t=CE, x=[0206], y=self.world_y, pool=self.spawn_arg, fl=1&0x801)
         { uint16_t _t3 = 0; (void)_t3;
           vm.ch4_mul_clobber = false;
           vm.si_track = 0x0206;
@@ -126885,7 +126885,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
           const uint16_t _y = vm.ds_read(_y_a);
           vm.ds_write(DS_TEXT_ROW, _y);
           vm.ch4_mul_clobber = false;
-          uint16_t _pool_a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _pool_a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_pool_a - OBJ_FIELD_BASE);
           const uint16_t _pool = vm.ds_read(_pool_a);
           vm.ds_write(DS_SPAWN_POOL_SEL, _pool);
@@ -126938,8 +126938,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B1B1:
         g_last_pc = 0xB1B1;
         G_PRE(0xB1B1, 0x59);
-        // inlined v2_vm_op_59_add_self: self.spawn_pool += acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_59_add_self: self.spawn_arg += acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) + vm.acc)); }
         vm.pc = 0xB1B3;
         G_POST(0xB1B1, 0x59);
@@ -126947,8 +126947,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B1B3:
         g_last_pc = 0xB1B3;
         G_PRE(0xB1B3, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xB1B5;
@@ -126975,8 +126975,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B1BD:
         g_last_pc = 0xB1BD;
         G_PRE(0xB1BD, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xB1BF;
         G_POST(0xB1BD, 0x56);
         continue;
@@ -127068,8 +127068,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B1DB:
         g_last_pc = 0xB1DB;
         G_PRE(0xB1DB, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xB1DD;
@@ -127144,9 +127144,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B1EB:
         g_last_pc = 0xB1EB;
         G_PRE(0xB1EB, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -127321,9 +127321,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B21E:
         g_last_pc = 0xB21E;
         G_PRE(0xB21E, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -127641,9 +127641,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B275:
         g_last_pc = 0xB275;
         G_PRE(0xB275, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -127706,8 +127706,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B28B:
         g_last_pc = 0xB28B;
         G_PRE(0xB28B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.spawn_pool = acc
-        vm.g.obj_spawn_pool_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.spawn_arg = acc
+        vm.g.obj_spawn_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xB28D;
         G_POST(0xB28B, 0x56);
         continue;
@@ -127805,9 +127805,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B2A3:
         g_last_pc = 0xB2A3;
         G_PRE(0xB2A3, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -127931,9 +127931,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B2C4:
         g_last_pc = 0xB2C4;
         G_PRE(0xB2C4, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -127992,7 +127992,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B2D9:
         g_last_pc = 0xB2D9;
         G_PRE(0xB2D9, 0x14);
-        // inlined v2_vm_op_14_spawn: spawn(t=CE, x=[0206], y=self.world_y, pool=self.spawn_pool, fl=1&0x801)
+        // inlined v2_vm_op_14_spawn: spawn(t=CE, x=[0206], y=self.world_y, pool=self.spawn_arg, fl=1&0x801)
         { uint16_t _t3 = 0; (void)_t3;
           vm.ch4_mul_clobber = false;
           vm.si_track = 0x0206;
@@ -128004,7 +128004,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
           const uint16_t _y = vm.ds_read(_y_a);
           vm.ds_write(DS_TEXT_ROW, _y);
           vm.ch4_mul_clobber = false;
-          uint16_t _pool_a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _pool_a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_pool_a - OBJ_FIELD_BASE);
           const uint16_t _pool = vm.ds_read(_pool_a);
           vm.ds_write(DS_SPAWN_POOL_SEL, _pool);
@@ -128057,8 +128057,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B2EB:
         g_last_pc = 0xB2EB;
         G_PRE(0xB2EB, 0x59);
-        // inlined v2_vm_op_59_add_self: self.spawn_pool += acc
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_59_add_self: self.spawn_arg += acc
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.ds_write(_a, (uint16_t)(vm.ds_read(_a) + vm.acc)); }
         vm.pc = 0xB2ED;
         G_POST(0xB2EB, 0x59);
@@ -128066,8 +128066,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B2ED:
         g_last_pc = 0xB2ED;
         G_PRE(0xB2ED, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xB2EF;
@@ -128193,9 +128193,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B30F:
         g_last_pc = 0xB30F;
         G_PRE(0xB30F, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -128278,8 +128278,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p21(V2VM& vm) {
     L_B32C:
         g_last_pc = 0xB32C;
         G_PRE(0xB32C, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xB32E;
@@ -129135,8 +129135,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B39F:
         g_last_pc = 0xB39F;
         G_PRE(0xB39F, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xB3A1;
@@ -129240,9 +129240,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B3BB:
         g_last_pc = 0xB3BB;
         G_PRE(0xB3BB, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -129319,9 +129319,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B3D0:
         g_last_pc = 0xB3D0;
         G_PRE(0xB3D0, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -129588,7 +129588,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
           const uint16_t _y = 0x01E8;
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
             vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
-            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).moved_by(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0xB42A;
         G_POST(0xB424, 0x48);
@@ -129668,7 +129668,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
           const uint16_t _y = 0x0338;
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
             vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
-            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).moved_by(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0xB446;
         G_POST(0xB440, 0x48);
@@ -129814,7 +129814,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
           const uint16_t _y = 0x0208;
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
             vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
-            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).moved_by(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0xB475;
         G_POST(0xB46F, 0x48);
@@ -129852,9 +129852,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B47F:
         g_last_pc = 0xB47F;
         G_PRE(0xB47F, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xB4D6 : 0xB483;
@@ -129872,9 +129872,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B486:
         g_last_pc = 0xB486;
         G_PRE(0xB486, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xB54A : 0xB48A;
@@ -129892,9 +129892,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B48D:
         g_last_pc = 0xB48D;
         G_PRE(0xB48D, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xB49E : 0xB491;
@@ -129912,9 +129912,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B494:
         g_last_pc = 0xB494;
         G_PRE(0xB494, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xB620 : 0xB498;
@@ -129932,8 +129932,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B49B:
         g_last_pc = 0xB49B;
         G_PRE(0xB49B, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xB49D;
         G_POST(0xB49B, 0x56);
         continue;
@@ -129954,8 +129954,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B4A1:
         g_last_pc = 0xB4A1;
         G_PRE(0xB4A1, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xB4A3;
         G_POST(0xB4A1, 0x56);
         continue;
@@ -129970,9 +129970,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B4A6:
         g_last_pc = 0xB4A6;
         G_PRE(0xB4A6, 0x69);
-        // inlined v2_vm_op_69_jae_self: when acc >=u self.state_18cd
+        // inlined v2_vm_op_69_jae_self: when acc >=u self.event_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.state_18cd */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18CD) /* self.event_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (vm.acc >= _v) ? 0xB4D6 : 0xB4AA;
@@ -130149,8 +130149,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B4D9:
         g_last_pc = 0xB4D9;
         G_PRE(0xB4D9, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xB4DB;
         G_POST(0xB4D9, 0x56);
         continue;
@@ -130264,9 +130264,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B4F6:
         g_last_pc = 0xB4F6;
         G_PRE(0xB4F6, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -130307,8 +130307,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B504:
         g_last_pc = 0xB504;
         G_PRE(0xB504, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xB506;
         G_POST(0xB504, 0x56);
         continue;
@@ -130447,9 +130447,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B539:
         g_last_pc = 0xB539;
         G_PRE(0xB539, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xB54A : 0xB53D;
@@ -130467,9 +130467,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B540:
         g_last_pc = 0xB540;
         G_PRE(0xB540, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xB620 : 0xB544;
@@ -130487,8 +130487,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B547:
         g_last_pc = 0xB547;
         G_PRE(0xB547, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xB549;
         G_POST(0xB547, 0x56);
         continue;
@@ -130509,8 +130509,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B54D:
         g_last_pc = 0xB54D;
         G_PRE(0xB54D, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xB54F;
         G_POST(0xB54D, 0x56);
         continue;
@@ -130542,9 +130542,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B557:
         g_last_pc = 0xB557;
         G_PRE(0xB557, 0x98);
-        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.state_18cd & 0x8000)
+        // inlined v2_vm_op_98_load_bit_self: acc = bit(self.event_arg & 0x8000)
         {
-          uint16_t _fv = vm.g.obj_state_18cd_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
+          uint16_t _fv = vm.g.obj_event_arg_at((uint16_t)(vm.global_r(DS_CUR_OBJ)));
           vm.si_track = 0x001E;  // 15403 tail: POP si = mask byte
           vm.acc = ((_fv & 0x8000) ? 1 : 0);
         }
@@ -131209,7 +131209,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
           const uint16_t _y = 0x0098;
           { uint16_t _o = vm.global_r(DS_CUR_OBJ);
             vm.obj_at(_o).vel_y((uint16_t)(_y - vm.obj_at(_o).world_y()));
-            vm.obj_at(_o).anim_table(0x100); }   // MOV [si+141D],100h
+            vm.obj_at(_o).moved_by(0x100); }   // MOV [si+141D],100h
         }
         vm.pc = 0xB613;
         G_POST(0xB60D, 0x48);
@@ -131378,14 +131378,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B643:
         g_last_pc = 0xB643;
         G_PRE(0xB643, 0x75);
-        // inlined v2_vm_op_75_je_partner: when acc == partner.res_handle
+        // inlined v2_vm_op_75_je_partner: when acc == partner.health
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x00C8);
-          // partner.res_handle
+          // partner.health
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_res_handle_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_health_at((uint16_t)(_pp));
           vm.pc = (_v == vm.acc) ? 0xB65E : 0xB647;
         }
         G_POST(0xB643, 0x75);
@@ -131417,14 +131417,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B64E:
         g_last_pc = 0xB64E;
         G_PRE(0xB64E, 0x75);
-        // inlined v2_vm_op_75_je_partner: when acc == partner.res_handle
+        // inlined v2_vm_op_75_je_partner: when acc == partner.health
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x00C8);
-          // partner.res_handle
+          // partner.health
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_res_handle_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_health_at((uint16_t)(_pp));
           vm.pc = (_v == vm.acc) ? 0xB65E : 0xB652;
         }
         G_POST(0xB64E, 0x75);
@@ -131456,14 +131456,14 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B659:
         g_last_pc = 0xB659;
         G_PRE(0xB659, 0x75);
-        // inlined v2_vm_op_75_je_partner: when acc == partner.res_handle
+        // inlined v2_vm_op_75_je_partner: when acc == partner.health
         {
           uint16_t _si = vm.global_r(DS_CUR_OBJ);
           uint16_t _pp = vm.g.obj_partner_at((uint16_t)(_si));
           uint16_t _di = (uint16_t)(_pp + 0x00C8);
-          // partner.res_handle
+          // partner.health
           vm.si_track = _si; vm.di_track = _di;
-          const uint16_t _v = vm.g.obj_res_handle_at((uint16_t)(_pp));
+          const uint16_t _v = vm.g.obj_health_at((uint16_t)(_pp));
           vm.pc = (_v == vm.acc) ? 0xB65E : 0xB65D;
         }
         G_POST(0xB659, 0x75);
@@ -131548,8 +131548,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B673:
         g_last_pc = 0xB673;
         G_PRE(0xB673, 0x18);
-        // inlined v2_vm_op_18_vel_tbl_partner: anim_tbl=partner; vel 0,0
-        vm.self().anim_table(vm.self().partner());
+        // inlined v2_vm_op_18_vel_tbl_partner: moved_by=partner; vel 0,0
+        vm.self().moved_by(vm.self().partner());
         vm.self().vel_x((uint16_t)(int16_t)0);
         vm.self().vel_y((uint16_t)(int16_t)0);
         vm.pc = 0xB676;
@@ -132083,8 +132083,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B709:
         g_last_pc = 0xB709;
         G_PRE(0xB709, 0x18);
-        // inlined v2_vm_op_18_vel_tbl_partner: anim_tbl=partner; vel 0,0
-        vm.self().anim_table(vm.self().partner());
+        // inlined v2_vm_op_18_vel_tbl_partner: moved_by=partner; vel 0,0
+        vm.self().moved_by(vm.self().partner());
         vm.self().vel_x((uint16_t)(int16_t)0);
         vm.self().vel_y((uint16_t)(int16_t)0);
         vm.pc = 0xB70C;
@@ -132618,8 +132618,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B79F:
         g_last_pc = 0xB79F;
         G_PRE(0xB79F, 0x18);
-        // inlined v2_vm_op_18_vel_tbl_partner: anim_tbl=partner; vel 0,0
-        vm.self().anim_table(vm.self().partner());
+        // inlined v2_vm_op_18_vel_tbl_partner: moved_by=partner; vel 0,0
+        vm.self().moved_by(vm.self().partner());
         vm.self().vel_x((uint16_t)(int16_t)0);
         vm.self().vel_y((uint16_t)(int16_t)0);
         vm.pc = 0xB7A2;
@@ -133307,9 +133307,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B85F:
         g_last_pc = 0xB85F;
         G_PRE(0xB85F, 0x8C);
-        // inlined v2_vm_op_8C_callne_self: call when acc != self.state_18a5
+        // inlined v2_vm_op_8C_callne_self: call when acc != self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           if (_v != vm.acc) {
@@ -133336,9 +133336,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B869:
         g_last_pc = 0xB869;
         G_PRE(0xB869, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.state_18a5
+        // inlined v2_vm_op_73_je_self: when acc == self.event
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.state_18a5 */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x18A5) /* self.event */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xB873 : 0xB86D;
@@ -133356,8 +133356,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B870:
         g_last_pc = 0xB870;
         G_PRE(0xB870, 0x56);
-        // inlined v2_vm_op_56_store_self: self.state_18a5 = acc
-        vm.g.obj_state_18a5_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
+        // inlined v2_vm_op_56_store_self: self.event = acc
+        vm.g.obj_event_at((uint16_t)(vm.global_r(DS_CUR_OBJ)), vm.acc);
         vm.pc = 0xB872;
         G_POST(0xB870, 0x56);
         continue;
@@ -133461,8 +133461,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B88E:
         g_last_pc = 0xB88E;
         G_PRE(0xB88E, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xB890;
@@ -133554,8 +133554,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B8AA:
         g_last_pc = 0xB8AA;
         G_PRE(0xB8AA, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xB8AC;
@@ -133572,8 +133572,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B8AF:
         g_last_pc = 0xB8AF;
         G_PRE(0xB8AF, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xB8B1;
@@ -133640,7 +133640,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B8C2:
         g_last_pc = 0xB8C2;
         G_PRE(0xB8C2, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -133696,7 +133696,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B8D5:
         g_last_pc = 0xB8D5;
         G_PRE(0xB8D5, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -133730,7 +133730,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_B8DF:
         g_last_pc = 0xB8DF;
         G_PRE(0xB8DF, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -133925,9 +133925,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_BAB1:
         g_last_pc = 0xBAB1;
         G_PRE(0xBAB1, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xBABF : 0xBAB5;
@@ -133945,9 +133945,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p22(V2VM& vm) {
     L_BAB8:
         g_last_pc = 0xBAB8;
         G_PRE(0xBAB8, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xBACC : 0xBABC;
@@ -134370,9 +134370,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BAE4:
         g_last_pc = 0xBAE4;
         G_PRE(0xBAE4, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xBBC7 : 0xBAE8;
@@ -134390,9 +134390,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BAEB:
         g_last_pc = 0xBAEB;
         G_PRE(0xBAEB, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xBBC7 : 0xBAEF;
@@ -134416,9 +134416,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BAF5:
         g_last_pc = 0xBAF5;
         G_PRE(0xBAF5, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xBB11 : 0xBAF9;
@@ -134436,9 +134436,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BAFC:
         g_last_pc = 0xBAFC;
         G_PRE(0xBAFC, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xBB1E : 0xBB00;
@@ -134456,9 +134456,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BB03:
         g_last_pc = 0xBB03;
         G_PRE(0xBB03, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xBB2B : 0xBB07;
@@ -134476,9 +134476,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BB0A:
         g_last_pc = 0xBB0A;
         G_PRE(0xBB0A, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xBB38 : 0xBB0E;
@@ -134654,9 +134654,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BB48:
         g_last_pc = 0xBB48;
         G_PRE(0xBB48, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xBB56 : 0xBB4C;
@@ -134674,9 +134674,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BB4F:
         g_last_pc = 0xBB4F;
         G_PRE(0xBB4F, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xBB56 : 0xBB53;
@@ -134738,9 +134738,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BB66:
         g_last_pc = 0xBB66;
         G_PRE(0xBB66, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xBB74 : 0xBB6A;
@@ -134758,9 +134758,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BB6D:
         g_last_pc = 0xBB6D;
         G_PRE(0xBB6D, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xBB74 : 0xBB71;
@@ -135493,8 +135493,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BC48:
         g_last_pc = 0xBC48;
         G_PRE(0xBC48, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xBC4A;
@@ -135511,8 +135511,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BC4D:
         g_last_pc = 0xBC4D;
         G_PRE(0xBC4D, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xBC4F;
@@ -135533,7 +135533,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BC52:
         g_last_pc = 0xBC52;
         G_PRE(0xBC52, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -135698,8 +135698,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BC82:
         g_last_pc = 0xBC82;
         G_PRE(0xBC82, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xBC84;
@@ -135716,8 +135716,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BC87:
         g_last_pc = 0xBC87;
         G_PRE(0xBC87, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xBC89;
@@ -135738,7 +135738,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BC8C:
         g_last_pc = 0xBC8C;
         G_PRE(0xBC8C, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -135832,8 +135832,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BCA8:
         g_last_pc = 0xBCA8;
         G_PRE(0xBCA8, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.anim_idx
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.anim_idx */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.type
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.type */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0xBCAA;
@@ -136043,8 +136043,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BD15:
         g_last_pc = 0xBD15;
         G_PRE(0xBD15, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xBD17;
@@ -136061,8 +136061,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BD1A:
         g_last_pc = 0xBD1A;
         G_PRE(0xBD1A, 0x52);
-        // inlined v2_vm_op_52_load_self: acc = self.spawn_pool
-        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+        // inlined v2_vm_op_52_load_self: acc = self.spawn_arg
+        { uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // orig ch1: slot base in SI
           vm.acc = vm.ds_read(_a); }
         vm.pc = 0xBD1C;
@@ -136259,8 +136259,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BD50:
         g_last_pc = 0xBD50;
         G_PRE(0xBD50, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xBD52;
@@ -136289,9 +136289,9 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BE32:
         g_last_pc = 0xBE32;
         G_PRE(0xBE32, 0x73);
-        // inlined v2_vm_op_73_je_self: when acc == self.spawn_pool
+        // inlined v2_vm_op_73_je_self: when acc == self.spawn_arg
         {
-          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_pool */;
+          uint16_t _a = (uint16_t)(vm.global_r(DS_CUR_OBJ) + 0x169D) /* self.spawn_arg */;
           vm.si_track = (uint16_t)(_a - OBJ_FIELD_BASE);  // ch1: slot base in SI
           const uint16_t _v = vm.ds_read(_a);
           vm.pc = (_v == vm.acc) ? 0xBEB2 : 0xBE36;
@@ -136641,8 +136641,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BE9A:
         g_last_pc = 0xBE9A;
         G_PRE(0xBE9A, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18a5 = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.state_18a5 */;
+        // inlined v2_vm_op_58_store_partner: partner.event = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18A5) /* partner.event */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xBE9C;
@@ -136659,8 +136659,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BE9F:
         g_last_pc = 0xBE9F;
         G_PRE(0xBE9F, 0x58);
-        // inlined v2_vm_op_58_store_partner: partner.state_18cd = acc
-        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.state_18cd */;
+        // inlined v2_vm_op_58_store_partner: partner.event_arg = acc
+        { uint16_t _a = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x18CD) /* partner.event_arg */;
           vm.ds_write(_a, vm.acc);
           vm.di_track = (uint16_t)(_a - OBJ_FIELD_BASE); }
         vm.pc = 0xBEA1;
@@ -136681,7 +136681,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BEA4:
         g_last_pc = 0xBEA4;
         G_PRE(0xBEA4, 0x9E);
-        // inlined v2_vm_op_9E_setbit_partner: partner.state_18cd = partner.state_18cd & 0x7FFF | (acc? 0x8000 : 0)
+        // inlined v2_vm_op_9E_setbit_partner: partner.event_arg = partner.event_arg & 0x7FFF | (acc? 0x8000 : 0)
         {
           if (vm.acc != 0)
               vm.acc = 0x8000;
@@ -136757,7 +136757,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
         { uint16_t _di = vm.global_r(DS_CUR_OBJ);
           uint16_t _bd = 0xFFFF;
           for (uint16_t _si = 0; _si < 6; _si += 2) {
-              if (vm.obj_at(_si).res_handle() == 0) continue;
+              if (vm.obj_at(_si).health() == 0) continue;
               int16_t _dx = (int16_t)(vm.obj_at(_di).world_x() - vm.obj_at(_si).world_x());
               if (_dx < 0) _dx = -_dx;
               int16_t _dy = (int16_t)(vm.obj_at(_di).world_y() - vm.obj_at(_si).world_y());
@@ -136943,8 +136943,8 @@ static __attribute__((noinline)) bool v2_gen_exec_1c1_p23(V2VM& vm) {
     L_BED8:
         g_last_pc = 0xBED8;
         G_PRE(0xBED8, 0x54);
-        // inlined v2_vm_op_54_load_partner: acc = partner.anim_idx
-        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.anim_idx */;
+        // inlined v2_vm_op_54_load_partner: acc = partner.type
+        { uint16_t _di = (uint16_t)(vm.g.obj_partner_at((uint16_t)(vm.global_r(DS_CUR_OBJ))) + 0x16ED) /* partner.type */;
           vm.acc = vm.ds_read(_di);
           vm.di_track = (uint16_t)(_di - OBJ_FIELD_BASE); }
         vm.pc = 0xBEDA;

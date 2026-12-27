@@ -216,8 +216,8 @@ void v2_render_callback(GameState& g) {
 //   0151 mov [334h], 0 — and what follows is the transition's (v2_run_transition_chain)
 V2FrameAsks v2_frame_flags_10138(GameState& g) {
     const uint16_t flags = g.frame_flags();
-    if (flags & 4) {
-        g.frame_flags(flags & 0xFFFB);
+    if (flags & FRAMEF_WAIT) {
+        g.frame_flags(flags & (uint16_t)~FRAMEF_WAIT);
         return V2FrameAsks::Wait;
     }
     if (!(flags & 1)) {
@@ -306,7 +306,7 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
                   g.level((uint16_t)atoi(pe));
                   v2_log(Log::Main, "V2: START_PREV hook -> level=%s\n", pe);
               } }
-            g.frame_flags(g.frame_flags() | 1);
+            g.frame_flags(g.frame_flags() | FRAMEF_LOAD);
             v2_log(Log::Main, "V2: START_LEVEL hook -> level_load=%d (f%d)\n",
                     want, g.eng.game_frame);
             want = -1;
@@ -319,7 +319,7 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
         // game-over path (password shore 0x25 under the world template) headless
         static const int go = dbg::num_if_value("V2_TEST_GAMEOVER", -1);
         if (go > 0 && g.eng.game_frame == go) {
-            g.frame_flags(g.frame_flags() | 2);
+            g.frame_flags(g.frame_flags() | FRAMEF_OVER);
             v2_log(Log::Main, "V2: TEST_GAMEOVER hook -> [334] |= 2 (f%d)\n", g.eng.game_frame);
         }
     }
@@ -359,7 +359,7 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
             // sub_14590 (only from loc_10469 path)
             v2_cc_v2_hit(CC_14590);   // M1 wave-2 — pw-path copy
             g.pal_shade_r_b(0); g.pal_shade_g_b(0); g.pal_shade_b_b(0);
-            g.pal_flags_b(g.pal_flags_b() & (0xFE));
+            g.pal_flags_b(g.pal_flags_b() & (uint8_t)~PALF_SHADE);
             if (g.pal_flags_b() == 0)
                 g.pal_src_ptr(DS_PAL_SRC);
             v2_probe_ladder_req4(4);
@@ -430,9 +430,9 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
     //   V2_ONLY: orig not running → no signal. v2 drives full pause loop itself
     //            via v2_run_pause_entry + spin v2_run_pause_loop until exit.
 #ifdef V2_ONLY
-    if ((g.level_flags_b() & 1) && (g.input_edges() & 0x2000)) {
+    if ((g.level_flags_b() & LEVELF_HUD) && (g.input_edges() & INPUT_INVENTORY)) {
         // Mirror orig sub_11ba5 entry: clear bit, plays pause SFX, init state, render block.
-        g.frame_flags(g.frame_flags() & (0xFFFB));       // clear word_28814 bit 4 (analog viking switch)
+        g.frame_flags(g.frame_flags() & (uint16_t)~FRAMEF_WAIT);       // clear word_28814 bit 4 (analog viking switch)
         v2_run_pause_entry(g);
         // Mirror orig sub_11ba5 loc_11c1f loop: continue while CF clear (no cbb_exit
         // and no transition+ESC). v2_run_pause_loop_iter_exit returns true on exit
@@ -767,7 +767,7 @@ void v2_phase_post_flip1(GameState& g, uint16_t ds_val) {
     {
         uint16_t si = v2_viking_pick_next_12e2d(g, g.active_viking());
         g.active_viking(si);                     // 6051
-        if (si == 0xFFFF) g.frame_flags(g.frame_flags() | (2));     // 6052-6054
+        if (si == 0xFFFF) g.frame_flags(g.frame_flags() | FRAMEF_OVER);     // 6052-6054
     }
     // sub_15530: collision pass 2
     v2_coll_sweep_15530(g);
@@ -994,7 +994,7 @@ void v2_phase_post_flip3(GameState& g, uint16_t ds_val) {
             if (g.key_x_b() == 1 || g.key_q_b() == 1) trigger = true;
         }
         if (trigger) {
-            if (g.game_mode_ac() == GAME_MODE_DEMO || (g.level_flags_b() & 8)) {
+            if (g.game_mode_ac() == GAME_MODE_DEMO || (g.level_flags_b() & LEVELF_F10_QUITS)) {
                 // 037C / 0386 JMP loc_10E35: the direct quit to DOS — the attract/title F10 (synth_title_f10
                 // ends here; 2026-09-06: the wide canon had no golden for it). The chain is listed at
                 // v2_quit_to_dos_10e35.
@@ -1018,7 +1018,7 @@ void v2_phase_post_flip3(GameState& g, uint16_t ds_val) {
                     // where sub_1450b ran). Clear palette transform + restore
                     // default via sub_10e99. Same as the ESC path.
                     g.pal_shade_r_b(0); g.pal_shade_g_b(0); g.pal_shade_b_b(0);
-                    g.pal_flags_b(g.pal_flags_b() & (0xFE));
+                    g.pal_flags_b(g.pal_flags_b() & (uint8_t)~PALF_SHADE);
                     if (g.pal_flags_b() == 0)
                         g.pal_src_ptr(DS_PAL_SRC);
                     v2_probe_ladder_req4(6);
@@ -1030,7 +1030,7 @@ void v2_phase_post_flip3(GameState& g, uint16_t ds_val) {
                 // The chain is listed at v2_quit_to_dos_10e35 (level5/level6 end here; 2026-09-06: the only
                 // quit site that had no golden dump — the HEADLESS+V2_ONLY wide canon lost the goldens of
                 // level5/level6/synth_title_f10, the dual-run judge reaches its dump through the orig side).
-                if (g.frame_flags() & 2) v2_quit_to_dos_10e35(g);   // 0418 JMP loc_10E35: the quit to DOS
+                if (g.frame_flags() & FRAMEF_OVER) v2_quit_to_dos_10e35(g);   // 0418 JMP loc_10E35: the quit to DOS
                 // else: continue gameplay (user pressed N — return to game).
             }
         }
@@ -1129,7 +1129,7 @@ void v2_phase_frame_end(GameState& g, uint16_t ds_val) {
                 g.spec_key_f5_b(v2_host_key(g, 0x91AB));  // SDL F5 — exact orig INT9
                 if (g.spec_key_f5_b() == 1) { // byte_3168B == 1 (F5: prev level)
                     g.spec_key_f5_b(0); // SDL port: clear byte (no INT 9 KEYUP path)
-                    g.frame_flags(g.frame_flags() | (1)); // OR word_28814, 1
+                    g.frame_flags(g.frame_flags() | FRAMEF_LOAD); // OR word_28814, 1
                     int16_t ax = level;
                     ax -= 1; // DEC ax
                     if (ax < 0) ax = 0;
@@ -1139,7 +1139,7 @@ void v2_phase_frame_end(GameState& g, uint16_t ds_val) {
                     g.spec_key_f6_b(v2_host_key(g, 0x91AC));  // SDL F6 — exact orig INT9
                     if (g.spec_key_f6_b() == 1) { // byte_3168C == 1 (F6: next level)
                         g.spec_key_f6_b(0); // SDL port: clear byte (no INT 9 KEYUP path)
-                        g.frame_flags(g.frame_flags() | (1)); // OR word_28814, 1
+                        g.frame_flags(g.frame_flags() | FRAMEF_LOAD); // OR word_28814, 1
                         // word_2AAA9 already set by VM (next level destination)
                     }
                 }
@@ -1230,21 +1230,21 @@ bool v2_run_viking_switch_loop(GameState& g) {
     // The flag the wait is for: v2_frame_flags_10138 has taken it, but for the wait at the top of a frame in test mode —
     // there this phase is the first the mirror hears of it (0164 and [334h], 0FFFBh; the frame's own look at the flags
     // comes with PRE_VM and must not answer them once more).
-    if (g.frame_flags() & 4) {
-        g.frame_flags(g.frame_flags() & (0xFFFB));
+    if (g.frame_flags() & FRAMEF_WAIT) {
+        g.frame_flags(g.frame_flags() & (uint16_t)~FRAMEF_WAIT);
         g.eng.frame_waited = true;
     }
 
     // test word_28898 (DS:0x03B8 = ds_seg + 0x28898 - 0x284E0 = 0x3B8) & 0xC0C0
-    uint16_t edges_c0c0 = g.input_edges();
+    uint16_t edges = g.input_edges();
     if (g_v2_coop_players > 1) {
         // UX stage 8 step 2: the loop runs inside the talker's execution (its
         // getter would hand back the talker's player only) — the DS word OR
         // the edges of players 2..3: any player turns the page
-        edges_c0c0 = g.word(DS_INPUT_EDGES);
-        for (int k = 1; k < g_v2_coop_players; k++) edges_c0c0 |= g.eng.coop.p[k].edges;
+        edges = g.word(DS_INPUT_EDGES);
+        for (int k = 1; k < g_v2_coop_players; k++) edges |= g.eng.coop.p[k].edges;
     }
-    if (edges_c0c0 & 0xC0C0) {
+    if (edges & INPUT_BUTTONS) {
         // loc_10191: exit loop. orig does JMP sub_12352 (one more input read).
 #ifdef V2_ONLY
         v2_read_input_12352_iter(g);
@@ -1285,15 +1285,15 @@ bool v2_run_viking_switch_loop(GameState& g) {
 // V2_PHASE_PW_* machinery; this predicate is the diffable prefix.
 static bool v2_pw_gate_1041c(const GameState& g) {
     return g.active_vk_sel_b() != 0 &&                       // byte_2AA9A
-           (g.frame_flags() & 3) == 0 &&    // word_28814 & 3
-           (g.input_edges() & 0x1000) != 0 && // word_28898 ESC
+           (g.frame_flags() & (FRAMEF_LOAD | FRAMEF_OVER)) == 0 &&    // word_28814 & 3
+           (g.input_edges() & INPUT_ESC) != 0 &&                           // word_28898
            g.cmd_write() == 0;                // word_2A66F
 }
 
 void v2_transition_kick_102ad(GameState& g) {
     int16_t ac = (int16_t)g.game_mode_ac();
     if (ac >= 0) return;
-    if (!(g.input_keys() & 0x1000)) return;
+    if (!(g.input_keys() & INPUT_ESC)) return;
     uint16_t ac_u = (uint16_t)ac;
     if (ac_u == GAME_MODE_DEMO) {
         uint16_t level = g.level();
@@ -1338,7 +1338,7 @@ void v2_transition_kick_102ad(GameState& g) {
         g.game_mode_ac(GAME_MODE_REPLAY);
         g.level_load(g.level());
     }
-    g.frame_flags(g.frame_flags() | (1));
+    g.frame_flags(g.frame_flags() | FRAMEF_LOAD);
 }
 
 // V2_PHASE_PAUSE_ENTRY handler — orig sub_11ba5 BEFORE loc_11c1f
@@ -1439,25 +1439,25 @@ bool v2_run_pause_loop_iter_exit(GameState& g) {
         // sub_12d72 (mirror from the v2_game_loop_pre_vm body)
         int16_t ax = (int16_t)g.game_mode_ac();
         if (ax == (int16_t)GAME_MODE_DEMO || ax == (int16_t)GAME_MODE_REPLAY) {
-            if (g.input_keys() & 0x1000) {
-                g.scratch_3ce(0xFFFF);
-                g.scratch_3d0(0xFFFF);
+            if (g.input_keys() & INPUT_ESC) {
+                g.demo_count(0xFFFF);
+                g.demo_keys(0xFFFF);
             }
-            if (g.scratch_3ce() != 0) {
-                g.scratch_3ce((uint16_t)(g.scratch_3ce() - 1));
-                g.input_accum(g.input_accum() | g.scratch_3d0());
+            if (g.demo_count() != 0) {
+                g.demo_count((uint16_t)(g.demo_count() - 1));
+                g.input_accum(g.input_accum() | g.demo_keys());
             } else {
                 uint16_t bx = g.obj_queue_head();
                 g.input_accum(g.word((uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
-                g.scratch_3d0(g.word((uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
+                g.demo_keys(g.word((uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
                 uint16_t cnt = g.word((uint16_t)(bx + DS_TRANSITION_CHUNK_BUF));
-                g.scratch_3ce(cnt - 1);
+                g.demo_count(cnt - 1);
                 g.obj_queue_head(bx + 4);
             }
         }
         // orig eip 0x1c40-0x1c4a: TEST word_28898, 0x1000; JZ loc_11c4b; STC.
         // ESC during transition = exit.
-        if (g.input_edges() & 0x1000) { cbb_exit = true; esc_quit = true; }
+        if (g.input_edges() & INPUT_ESC) { cbb_exit = true; esc_quit = true; }
     }
     // UX stage 10: the console restarts the looping effects when its menu closes on
     // the continue path ($84AC / $EF75) and not on the quit exit ($84A2: $0338 |= 2).
@@ -1615,14 +1615,14 @@ void v2_pw_pre_loop(GameState& g) {
 // with the snap itself).
 static bool v2_pw_exit_check_105cb(GameState& g, uint16_t* out_ax) {
     uint16_t ni = g.input_edges();
-    if (ni & 0x200) {
+    if (ni & INPUT_LEFT) {
         if (g.quit_active() != 0) {
             g.quit_active((uint16_t)(g.quit_active() - 1));    // DEC word_28923
             g.quit_blink(0x11);
             v2_text_print_1265b(g, 4, 0x16, 0x0F);             // sub_1265b
         }
     }
-    if (ni & 0x100) {
+    if (ni & INPUT_RIGHT) {
         if (g.quit_active() == 0) {
             g.quit_active((uint16_t)(g.quit_active() + 1));    // INC word_28923
             g.quit_blink(0x11);
@@ -1630,8 +1630,8 @@ static bool v2_pw_exit_check_105cb(GameState& g, uint16_t* out_ax) {
         }
     }
     uint16_t exit_ax; bool exit;
-    if (ni & 0x8000) { exit_ax = g.quit_active(); exit = true; }
-    else if (ni & 0x1000) { exit_ax = 1; exit = true; }
+    if (ni & INPUT_ACTION) { exit_ax = g.quit_active(); exit = true; }
+    else if (ni & INPUT_ESC) { exit_ax = 1; exit = true; }
     else {
         // Y/N: live state read (no snap) — see seg000 sub_105cb note about why.
         g.spec_key_y_b(v2_host_key_now(g, 0x9181));  // SDL Y — live atomic
@@ -1700,7 +1700,7 @@ static void v2_pw_post_loop(GameState& g) {
 #ifdef V2_ONLY
     v2_read_input_12352_iter(g);
 #endif
-    if (exit_ax == 0) g.frame_flags(g.frame_flags() | (2));   // OR word_28814, 2
+    if (exit_ax == 0) g.frame_flags(g.frame_flags() | FRAMEF_OVER);   // OR word_28814, 2
     // UX stage 10: the prompt opened with the console's menu sound (SFX 0 -> $890A + 0xE7);
     // its continue exit restarts the looping effects ($8943), the quit exit (Y) does not.
     if (exit_ax != 0 && v2_snes_lane(g)) v2_snes_snd_menu_close();
@@ -1734,7 +1734,7 @@ static void v2_pw_post_loop(GameState& g) {
     // entered the path that called sub_1450b.
     if (g.eng.pw_did_save_1450b) {
         g.pal_shade_r_b(0); g.pal_shade_g_b(0); g.pal_shade_b_b(0);
-        g.pal_flags_b(g.pal_flags_b() & (0xFE));
+        g.pal_flags_b(g.pal_flags_b() & (uint8_t)~PALF_SHADE);
         if (g.pal_flags_b() == 0)
             g.pal_src_ptr(DS_PAL_SRC);
         v2_probe_ladder_req4(7);

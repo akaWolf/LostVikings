@@ -31,28 +31,30 @@
 // Full logic opcodes — exact replicas of original
 // ============================================================================
 
-// sub_15505: [si+0x15AD] -= [di+0x15D5]; if no borrow → 0. 0 bytes.
-void v2_vm_res_deduct_15505(V2VM& vm, uint16_t si, uint16_t di) {
-    uint16_t a = vm.obj_at(si).res_handle();
-    uint16_t b = vm.obj_at(di).res_cost();
-    vm.obj_at(si).res_handle((a < b) ? (uint16_t)(a - b) : 0);
+// sub_15505: the damage of the object at di goes off the health of the one at si: [si+0x15AD] -= [di+0x15D5].
+// 550D jb: only a difference below zero is stored as it is, any other becomes 0. (The scripts of the game count
+// their hits themselves, in OBJ_EVENT and OBJ_EVENT_ARG; opcode 12h stands in two places, 11h and 3Ah in none.)
+void v2_vm_damage_15505(V2VM& vm, uint16_t si, uint16_t di) {
+    uint16_t a = vm.obj_at(si).health();
+    uint16_t b = vm.obj_at(di).damage();
+    vm.obj_at(si).health((a < b) ? (uint16_t)(a - b) : 0);
 }
 
-// 0x11 (sub_14334): si=ds:0x42, di=[si+0x1995] → sub_15505. 0 bytes.
-void v2_vm_op_11_res_deduct(V2VM& vm) {
+// 0x11 (sub_14334): the partner's damage off its own health: si=ds:0x42, di=[si+0x1995] → sub_15505. 0 bytes.
+void v2_vm_op_11_take_damage(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     uint16_t di = vm.obj_at(si).partner();
     vm.si_track = si; vm.di_track = di;   // orig regs at RETN (15505 is di-clean)
-    v2_vm_res_deduct_15505(vm, si, di);
+    v2_vm_damage_15505(vm, si, di);
 }
 
-// 0x3A (sub_14340): di=ds:0x42, si=[di+0x1995] → sub_15505. 0 bytes.
+// 0x3A (sub_14340): its own damage off the partner's health: di=ds:0x42, si=[di+0x1995] → sub_15505. 0 bytes.
 // Note: si/di SWAPPED vs 0x11.
-void v2_vm_op_3A_res_deduct(V2VM& vm) {
+void v2_vm_op_3A_deal_damage(V2VM& vm) {
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     uint16_t si = vm.obj_at(di).partner();
     vm.si_track = si; vm.di_track = di;   // orig regs at RETN (15505 is di-clean)
-    v2_vm_res_deduct_15505(vm, si, di);
+    v2_vm_damage_15505(vm, si, di);
 }
 
 void v2_vm_vflip_body_13757(V2VM& vm, uint16_t si);  // vertical-flip body (defined below)
@@ -137,10 +139,10 @@ void v2_vm_op_D4_aim(V2VM& vm) {
     vm.obj_at(si).anim_dy(yr);
 }
 
-// 0x1B (sub_143fe): Set obj0's collision to self + read 2 signed velocity bytes → obj0. 2 bytes.
+// 0x1B (sub_143fe): object 0 (Erik) is carried by this one at the offset of 2 signed bytes. 2 bytes.
 void v2_vm_op_1B_vel_obj0(V2VM& vm) {
     uint16_t si = 0;
-    vm.ds_write(OBJ_ANIM_TABLE, vm.global_r(DS_CUR_OBJ)); // obj0.collision = self
+    vm.ds_write(OBJ_MOVED_BY, vm.global_r(DS_CUR_OBJ)); // obj0.moved_by = self
     // loc_14415: 2 signed bytes → velocity
     int8_t vx = (int8_t)vm.read_u8();
     vm.obj_at(si).vel_x((uint16_t)sext8(vx)); // CBW
@@ -189,7 +191,7 @@ void v2_vm_op_15_delta_active_vik(V2VM& vm) {
 // at least once whenever [si+1AD5h] != 0, even if [si+1A85h] >= [si+1AADh].
 void v2_vm_hflip_body_136a0(V2VM& vm, uint16_t si) {
     ObjRef self{vm, si};
-    self.flags(self.flags() ^ 0x40);                      // XOR [si+1585h], 40h
+    self.flags(self.flags() ^ OBJF_HFLIP);                    // XOR [si+1585h], 40h
     uint16_t ax = (uint16_t)((uint16_t)(self.world_x() << 1)
                              - self.bbox_x1() - 1);                // ax = [173D]*2-[155D]-1
     uint16_t dx = (uint16_t)((uint16_t)(self.world_x() << 1)
@@ -219,7 +221,7 @@ void v2_vm_hflip_body_136a0(V2VM& vm, uint16_t si) {
 // [si+1AD5h] != 0).
 void v2_vm_vflip_body_13757(V2VM& vm, uint16_t si) {
     ObjRef self{vm, si};
-    self.flags(self.flags() ^ 0x80);                      // XOR [si+1585h], 80h
+    self.flags(self.flags() ^ OBJF_VFLIP);                    // XOR [si+1585h], 80h
     uint16_t ax = (uint16_t)((uint16_t)(self.world_y()
                              + self.world_y())
                              - self.bbox_y1() - 1);                // ax = [1765]*2-[150D]-1
@@ -260,10 +262,10 @@ void v2_vm_op_0C_vflip(V2VM& vm) {
     v2_vm_vflip_body_13757(vm, si);
 }
 
-// 0x0D (sub_142dc): Clear bit in ds:[byte+0x356]. 0 bytes.
-void v2_vm_op_0D_unmark_anim_sub(V2VM& vm) {
+// 0x0D (sub_142dc): its entry of the spawn table makes objects again: clear the bit in ds:[byte+0x356]. 0 bytes.
+void v2_vm_op_0D_spawn_on(V2VM& vm) {
     vm.si_track = vm.global_r(DS_CUR_OBJ);            // MOV si, ds:42h
-    int16_t val = (int16_t)vm.self().anim_sub();
+    int16_t val = (int16_t)vm.self().spawn_idx();
     vm.di_track = (uint16_t)val;                // MOV di, [si+16C5h]
     if (val < 0) return;                        // JS: di exits negative
     uint16_t bit = val & 7;
@@ -275,10 +277,10 @@ void v2_vm_op_0D_unmark_anim_sub(V2VM& vm) {
     vm.g.byte(addr, (uint8_t)(vm.g.byte(addr) & mask));   // a uint16_t address is always inside the 64K shadow
 }
 
-// 0x0E (sub_142fc): Set bit in ds:[byte+0x356]. 0 bytes.
-void v2_vm_op_0E_mark_anim_sub(V2VM& vm) {
+// 0x0E (sub_142fc): its entry of the spawn table makes no object any more: set the bit in ds:[byte+0x356]. 0 bytes.
+void v2_vm_op_0E_spawn_off(V2VM& vm) {
     vm.si_track = vm.global_r(DS_CUR_OBJ);            // MOV si, ds:42h
-    int16_t val = (int16_t)vm.self().anim_sub();
+    int16_t val = (int16_t)vm.self().spawn_idx();
     vm.di_track = (uint16_t)val;                // MOV di, [si+16C5h]
     if (val < 0) return;                        // JS: di exits negative
     uint16_t bit = val & 7;
@@ -311,15 +313,15 @@ void v2_vm_op_9C_setbit_self(V2VM& vm) {
     vm.ds_write(addr, (vm.ds_read(addr) & dx) | vm.acc);
 }
 
-// 0x12 (sub_14340): Release animation object. 0 bytes.
-// di=ds:0x42; si=ds:[di+0x1995]; calls sub_15505 (sprite release)
-void v2_vm_op_12_res_deduct(V2VM& vm) {
+// 0x12 (sub_14340, as 0x3A): its own damage off the partner's health. 0 bytes.
+// di=ds:0x42; si=ds:[di+0x1995]; calls sub_15505
+void v2_vm_op_12_deal_damage(V2VM& vm) {
     // sub_14340: di=ds:0x42; si=[di+0x1995]; CALL sub_15505
     // sub_15505: [si+15AD] -= [di+15D5]; if no borrow → 0
     uint16_t di = vm.global_r(DS_CUR_OBJ);
     uint16_t si = vm.obj_at(di).partner();
     vm.si_track = si; vm.di_track = di;   // orig regs at RETN (15505 is di-clean)
-    v2_vm_res_deduct_15505(vm, si, di);
+    v2_vm_damage_15505(vm, si, di);
 }
 
 // 0x14 (sub_14f59): Object creation. Full implementation.
@@ -346,7 +348,7 @@ void v2_vm_op_14_spawn(V2VM& vm) {
     vm.ds_write(DS_SPAWN_POOL_SEL, val374);
     uint16_t flags_raw = v2_vm_dispatch_30c98(vm, mode2 >> 3, 0x4F77, &ch_intr);
     if (ch_intr) return;   // clean
-    vm.ds_write(DS_MODE_WORD, flags_raw & 0x801);
+    vm.ds_write(DS_MODE_WORD, flags_raw & (OBJF_ALWAYS | OBJF_LARGE));
 
     // Step 3: Compute flags (si) = (current_obj.flags & 0xFE) | ds:0x32
     uint16_t cur_obj = vm.global_r(DS_CUR_OBJ);
@@ -457,10 +459,10 @@ void v2_despawn_13c93(V2VM& vm, uint16_t di) {
     // 5. Respawn tail (orig eips 0x3cfd..0x3d2e): [16C5]==FFFF -> ret;
     // TEST [1585],0x100 -> ret; else full viewport bounds (sub_139EF), then
     // sub_13AE0 for THIS spawn index (di = idx*0x0E) under [42]=FFFF.
-    if (vm.obj_at(di).anim_sub() != 0xFFFF) {              // 0x3cfd
-        if (vm.obj_at(di).flags() & 0x100) {               // 0x3d04 TEST
+    if (vm.obj_at(di).spawn_idx() != 0xFFFF) {              // 0x3cfd
+        if (vm.obj_at(di).flags() & OBJF_AT_ONCE) {               // 0x3d04 TEST
             v2_viewport_bounds_139ef(vm.g);                        // 0x3d0d CALL sub_139EF
-            uint16_t spawn_idx = vm.obj_at(di).anim_sub(); // 0x3d10 si=[16C5]
+            uint16_t spawn_idx = vm.obj_at(di).spawn_idx(); // 0x3d10 si=[16C5]
             uint16_t di_off = (uint16_t)(spawn_idx * 0x0E);        // 0x3d14 MUL 0Eh
             uint16_t save_42 = vm.g.cur_obj();                     // 0x3d1d PUSH [42]
             vm.g.cur_obj(0xFFFF);                                  // 0x3d21
@@ -568,10 +570,10 @@ void v2_vm_op_0B_hflip(V2VM& vm) {
     v2_vm_hflip_body_136a0(vm, si);
 }
 
-// 0x17 (sub_143f2): Set [obj+141D]=0, then read 2 signed bytes as X/Y velocity. 2 bytes.
+// 0x17 (sub_143f2): carried by object 0 (Erik) at the offset of 2 signed bytes: [obj+141D]=0, X/Y velocity = the bytes. 2 bytes.
 void v2_vm_op_17_vel(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    vm.obj_at(si).anim_table(0);
+    vm.obj_at(si).moved_by(0);
     // loc_14415: read signed byte → X velocity, read signed byte → Y velocity
     int8_t vx = (int8_t)vm.es[vm.pc]; vm.pc++;
     vm.obj_at(si).vel_x((uint16_t)sext8(vx)); // CBW: sign-extend
@@ -588,7 +590,7 @@ void v2_vm_op_3E_pal_shade_off(V2VM& vm) {
     vm.ds_write_b(DS_PAL_SHADE_R, 0);
     vm.ds_write_b(DS_PAL_SHADE_G, 0);
     vm.ds_write_b(DS_PAL_SHADE_B, 0);
-    uint8_t flags = vm.g.pal_flags_b() & 0xFE;
+    uint8_t flags = vm.g.pal_flags_b() & (uint8_t)~PALF_SHADE;
     vm.ds_write_b(DS_PAL_FLAGS, flags);
     if (flags == 0) {
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_SRC);
@@ -646,7 +648,7 @@ void v2_vm_op_48_vel_to(V2VM& vm) {
     // MOV si, ds:42h; SUB ax, [si+1765h]; MOV [si+196Dh], ax
     vm.obj_at(si).vel_y(y_pos - vm.obj_at(si).world_y());
     // MOV [si+141Dh], 100h
-    vm.obj_at(si).anim_table(0x100);
+    vm.obj_at(si).moved_by(0x100);
 }
 
 // sub_10e99: Palette color correction. Copies ds:0x7F02 → ds:0x8202 (256×3 bytes)
@@ -780,7 +782,7 @@ void v2_vm_op_4C_pal_shade2(V2VM& vm) {
     uint8_t b = vm.read_u8();
     vm.ds_write_b(DS_PAL_SHADE_B2, (uint8_t)(b << 1));
     uint8_t flags = vm.g.pal_flags_b();
-    vm.ds_write_b(DS_PAL_FLAGS, flags | 2);
+    vm.ds_write_b(DS_PAL_FLAGS, flags | PALF_SHADE2);
     vm.ds_write(DS_PAL_REQ, 4);
     vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
     v2_vm_pal_correct_10e99(vm);
@@ -794,7 +796,7 @@ void v2_vm_op_4D_pal_shade2_off(V2VM& vm) {
     vm.ds_write_b(DS_PAL_SHADE_R2, 0);
     vm.ds_write_b(DS_PAL_SHADE_G2, 0);
     vm.ds_write_b(DS_PAL_SHADE_B2, 0);
-    uint8_t flags = vm.g.pal_flags_b() & 0xFD;
+    uint8_t flags = vm.g.pal_flags_b() & (uint8_t)~PALF_SHADE2;
     vm.ds_write_b(DS_PAL_FLAGS, flags);
     if (flags == 0) {
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_SRC);
@@ -1156,7 +1158,7 @@ void v2_vm_op_9B_load_bit_rand(V2VM& vm) {
 // 0xC8 (sub_1527b): write acc to state[idx*14+2]. 0 bytes.
 void v2_vm_op_C8_spawn_rec_2(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    uint16_t idx = vm.obj_at(si).anim_sub();
+    uint16_t idx = vm.obj_at(si).spawn_idx();
     if (idx & 0x8000) return;
     vm.ds_write(idx * 0x0E + 2 + DS_SPAWN_TABLE, vm.acc);
 }
@@ -1164,7 +1166,7 @@ void v2_vm_op_C8_spawn_rec_2(V2VM& vm) {
 // 0xCA (sub_152b3): write acc to state[idx*14+0xC]. 0 bytes.
 void v2_vm_op_CA_spawn_rec_c(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    uint16_t idx = vm.obj_at(si).anim_sub();
+    uint16_t idx = vm.obj_at(si).spawn_idx();
     if (idx & 0x8000) return;
     vm.ds_write(idx * 0x0E + 0x0C + DS_SPAWN_TABLE, vm.acc);
 }
@@ -1208,7 +1210,7 @@ void v2_vm_op_55_load_rand(V2VM& vm) {
 void v2_vm_op_C9_spawn_rec_a(V2VM& vm) {
     vm.acc &= 0xCDFF;
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    uint16_t idx = vm.obj_at(si).anim_sub();
+    uint16_t idx = vm.obj_at(si).spawn_idx();
     if (idx & 0x8000) return;
     vm.ds_write(idx * 0x0E + 0x0A + DS_SPAWN_TABLE, vm.acc);
 }
@@ -1357,7 +1359,7 @@ void v2_vm_op_59_add_self(V2VM& vm) {
 // ds:[obj+0x16C5] * 14 + 0x25F6 = target address; write acc there.
 void v2_vm_op_C7_spawn_rec_0(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    uint16_t idx = vm.obj_at(si).anim_sub();
+    uint16_t idx = vm.obj_at(si).spawn_idx();
     if (idx & 0x8000) return;
     uint16_t offset = idx * 0x0E;
     vm.ds_write(offset + DS_SPAWN_TABLE, vm.acc);
@@ -1393,7 +1395,7 @@ void v2_vm_op_D2_pw_chars(V2VM& vm) {
 // si=ds:0x42; ds:[si+0x1585] |= 0x2000
 void v2_vm_op_4B_set_flags_2000h(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
-    vm.obj_at(si).flags(vm.obj_at(si).flags() | 0x2000);
+    vm.obj_at(si).flags(vm.obj_at(si).flags() | OBJF_TO_GROUND);
 }
 
 // 0x19 (sub_14428): Set anim state. 2 bytes.
@@ -1468,10 +1470,10 @@ void v2_vm_op_67_xor_partner(V2VM& vm) {
     vm.di_track = di;   // orig: slot address in DI
 }
 
-// 0x18 (sub_14409): Set velocity + parent ref. 2 bytes (two signed bytes).
+// 0x18 (sub_14409): carried by its partner at the offset of 2 signed bytes. 2 bytes.
 // ds:[obj+0x141D]=ds:[obj+0x1995]; vx=CBW(byte); ds:[obj+0x1945]=vx; vy=CBW(byte); ds:[obj+0x196D]=vy
 void v2_vm_op_18_vel_tbl_partner(V2VM& vm) {
-    vm.self().anim_table(vm.self().partner());
+    vm.self().moved_by(vm.self().partner());
     int8_t vx = (int8_t)vm.read_u8();
     vm.self().vel_x((uint16_t)sext8(vx));
     int8_t vy = (int8_t)vm.read_u8();
@@ -1562,7 +1564,7 @@ void v2_vm_op_3D_pal_shade(V2VM& vm) {
     vm.ds_write_b(DS_PAL_SHADE_G, (uint8_t)(g << 1));
     vm.ds_write_b(DS_PAL_SHADE_B, (uint8_t)(b << 1));
     uint8_t flags = vm.g.pal_flags_b();
-    vm.ds_write_b(DS_PAL_FLAGS, flags | 1);
+    vm.ds_write_b(DS_PAL_FLAGS, flags | PALF_SHADE);
     vm.ds_write(DS_PAL_REQ, 4);
     vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
     v2_vm_pal_correct_10e99(vm);
@@ -1575,15 +1577,14 @@ void v2_vm_op_3D_pal_shade(V2VM& vm) {
 void v2_vm_op_34_delta_nearest_vik(V2VM& vm) {
     uint16_t di = vm.global_r(DS_CUR_OBJ); // current object
     // Exact replica of orig sub_150b5 (the mk_16 f950 divergence):
-    //   50C1: candidate filter is CMP [si+15ADh],0 (OBJ_RES_HANDLE) — NOT
-    //         the portrait row the previous mirror used;
+    //   50C1: the candidates are the living, CMP [si+15ADh],0 (OBJ_HEALTH);
     //   50EA: ds:3CA is written INSIDE the loop only on improvement — a
     //         scan where nobody qualifies leaves the PREVIOUS search's
     //         value in place (no unconditional post-loop store);
     //   50F6: the delta target si is re-read from ds:3CA afterwards.
     uint16_t best_dist = 0xFFFF;                         // 50B5 mov ax,FFFF / 50B8 dx=ax
     for (uint16_t si = 0; si < 6; si += 2) {             // 50BE..50F4
-        if (vm.obj_at(si).res_handle() == 0)     // 50C1 cmp [si+15AD],0
+        if (vm.obj_at(si).health() == 0)     // 50C1 cmp [si+15AD],0
             continue;                                    // 50C6 jz
         int16_t dx_val = (int16_t)(vm.obj_at(di).world_x() - vm.obj_at(si).world_x());
         if (dx_val < 0) dx_val = -dx_val;                // 50D0/50D2 jns/neg

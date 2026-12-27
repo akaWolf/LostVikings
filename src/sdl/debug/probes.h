@@ -169,9 +169,9 @@ void v2_probe_lzss_chunk_end(uint16_t chunk_id, uint16_t es, uint16_t di, const 
 // probes_vik.cpp — V2_VIK_DBG: the viking slots, the spawns, the game mode init
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_probe_vik_mode_init(GameState& g, uint16_t mode);   // V2_VIK_DBG=1: the game mode init of a level
-void v2_probe_vik_spawn_denied(GameState& g, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, const char* outcome);   // V2_VIK_DBG=1: sub_13809 denied (GATE-DENY, TABLE-FULL)
-void v2_probe_vik_spawn_slot(GameState& g, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, uint16_t slot);   // V2_VIK_DBG=1: sub_13809 found a slot
-void v2_probe_vik_spawn_failed(uint16_t code_seg_idx, const char* outcome);   // V2_VIK_DBG=1: sub_13809 failed after the slot (TEMPLATE-FAIL, SUBALLOC-FAIL)
+void v2_probe_vik_spawn_denied(GameState& g, uint16_t type, uint16_t spawn_idx, uint16_t flags, const char* outcome);   // V2_VIK_DBG=1: sub_13809 denied (GATE-DENY, TABLE-FULL)
+void v2_probe_vik_spawn_slot(GameState& g, uint16_t type, uint16_t spawn_idx, uint16_t flags, uint16_t slot);   // V2_VIK_DBG=1: sub_13809 found a slot
+void v2_probe_vik_spawn_failed(uint16_t type, const char* outcome);   // V2_VIK_DBG=1: sub_13809 failed after the slot (TEMPLATE-FAIL, SUBALLOC-FAIL)
 void v2_probe_vik_slots(GameState& g);   // V2_VIK_DBG=1 (every 16 frames) / 2 (every frame) / 3 (every slot): the viking slots
 
 // ---------------------------------------------------------------------------------------------------------------------

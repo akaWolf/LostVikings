@@ -6,13 +6,13 @@ arenas; this re-renders them with the SAME strip model as
 state_render.draw_sprites (verified against the game screen), but
 per-object, cropped, into RGBA icons keyed by (script chunk, class).
 
-Class attribution: OBJ_ANIM_IDX (ds:0x16ED+si) holds the spawn's class
-index — sub_13e52 stores scratch_34 (= code_seg_idx) there. Exception:
-slots 0/2/4 are the vikings BY ENGINE CONSTRUCTION — the viking health
-table (VIK_HEALTH, word_29BCD+vk*2) aliases exactly those three cells of
-the class column, which only works because vikings always occupy the
-first three slots (they spawn first at level init, spawn order
-code_seg 1,0,2). They are stored as pseudo-keys vik0/vik1/vik2.
+Class attribution: OBJ_TYPE (ds:0x16ED+si) holds the spawn's class
+index — sub_13e52 stores it there. Exception: slots 0/2/4 are the
+vikings BY ENGINE CONSTRUCTION — sub_120ff tells the dead ones by the sign
+of exactly those three cells of the column (word_29BCD+vk*2), which only
+works because vikings always occupy the first three slots (they spawn
+first at level init, in the order of the types 1,0,2). They are stored as
+pseudo-keys vik0/vik1/vik2.
 
 Among multiple states the icon with the most opaque pixels wins (fullest
 frame of the walk cycle).
@@ -31,7 +31,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import level_render as LR  # noqa: E402
 import state_render as SR  # noqa: E402
 
-OBJ_CODE_SEG, OBJ_ANIM_IDX = 0x1355, 0x16ED
+OBJ_CODE_SEG, OBJ_TYPE = 0x1355, 0x16ED
 OBJ_SUB_SLOT, OBJ_SUB_END, OBJ_SUB_COUNT = 0x1A85, 0x1AAD, 0x1AD5
 DS_LEVEL, DS_OBJ_COUNT = 0x25AD, 0x0372
 
@@ -159,7 +159,7 @@ def harvest(state_path):
         if si in (0, 2, 4):
             key = f"vik{si // 2}"        # engine invariant, see module docstring
         else:
-            key = f"{w16(OBJ_ANIM_IDX + si):02X}"
+            key = f"{w16(OBJ_TYPE + si):02X}"
         out.append((key, icon))
     return script, out
 

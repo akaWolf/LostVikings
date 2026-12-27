@@ -277,7 +277,7 @@ void v2_read_input_12352_iter(GameState& g) {
 }
 
 // sub_12d72: demo input record/replay tick. ds:0x3CC = mode. Positive →
-// no-op. 0x8000/0x8002 → replay: ESC bit ([3B6]&0x1000) poisons [3CE]/[3D0]
+// no-op. 0x8000/0x8002 → replay: INPUT_ESC held ([3B6]) poisons [3CE]/[3D0]
 // to 0xFFFF; while [3CE]!=0: DEC + OR [86DE]|=[3D0]; else pop a (keys,count)
 // pair from the [2191]-queue ([86DE]=[3D0]=keys, [3CE]=count-1, head+=4).
 // Other negative → record: [3CE]==0 seeds [3D0]=[3B6],[3CE]=1; same keys →
@@ -290,33 +290,33 @@ void v2_demo_input_12d72(GameState& g) {
         // locret_12dc3: no transition active
     } else if (ax == (int16_t)GAME_MODE_DEMO || ax == (int16_t)GAME_MODE_REPLAY) {
         // loc_12dd2: replay path
-        if (g.input_keys() & 0x1000) {
-            g.scratch_3ce(0xFFFF);
-            g.scratch_3d0(0xFFFF);
+        if (g.input_keys() & INPUT_ESC) {
+            g.demo_count(0xFFFF);
+            g.demo_keys(0xFFFF);
         }
-        if (g.scratch_3ce() != 0) {
-            g.scratch_3ce((uint16_t)(g.scratch_3ce() - 1));
-            g.input_accum(g.input_accum() | g.scratch_3d0());
+        if (g.demo_count() != 0) {
+            g.demo_count((uint16_t)(g.demo_count() - 1));
+            g.input_accum(g.input_accum() | g.demo_keys());
         } else {
             // loc_12dfa: pop (keys,count) pair from the ds:0x2191 queue
             uint16_t bx = g.obj_queue_head();
             g.input_accum(g.word((uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
-            g.scratch_3d0(g.word((uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
+            g.demo_keys(g.word((uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
             uint16_t cnt = g.word((uint16_t)(bx + DS_TRANSITION_CHUNK_BUF));
-            g.scratch_3ce(cnt - 1);
+            g.demo_count(cnt - 1);
             g.obj_queue_head(bx + 4);
         }
     } else {
         // record path
-        if (g.scratch_3ce() == 0) {
+        if (g.demo_count() == 0) {
             // loc_12dc4: seed tracking
-            g.scratch_3d0(g.input_keys());
-            g.scratch_3ce(1);
+            g.demo_keys(g.input_keys());
+            g.demo_count(1);
         } else {
             uint16_t cur = g.input_keys();
-            uint16_t prev = g.scratch_3d0();
+            uint16_t prev = g.demo_keys();
             if (cur == prev) {
-                g.scratch_3ce((uint16_t)(g.scratch_3ce() + 1));
+                g.demo_count((uint16_t)(g.demo_count() + 1));
             } else {
                 // loc_12d9b: flush — bx loaded ONCE; the head+=2 changes the
                 // MEMORY word, not bx, so both stores land on bx+0x2191 and
@@ -324,10 +324,10 @@ void v2_demo_input_12d72(GameState& g) {
                 uint16_t bx = g.obj_queue_head();
                 g.obj_queue_head_at(bx, prev);                          // [bx+2191h]: the member, and the image where there is one
                 g.obj_queue_head((uint16_t)(g.obj_queue_head() + 2));   // add word_2A671, 2
-                g.obj_queue_head_at(bx, g.scratch_3ce());
+                g.obj_queue_head_at(bx, g.demo_count());
                 g.obj_queue_head((uint16_t)(g.obj_queue_head() + 2));   // add word_2A671, 2
-                g.scratch_3d0(cur);
-                g.scratch_3ce(1);
+                g.demo_keys(cur);
+                g.demo_count(1);
             }
         }
     }

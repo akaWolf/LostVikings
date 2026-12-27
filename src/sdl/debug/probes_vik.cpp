@@ -38,21 +38,21 @@ bool vik_spawn_dbg(void) {
 }
 }  // namespace
 // the gate of sub_13d30 denied the spawn, or the object table is full
-void v2_probe_vik_spawn_denied(GameState& g, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, const char* outcome) {
+void v2_probe_vik_spawn_denied(GameState& g, uint16_t type, uint16_t spawn_idx, uint16_t flags, const char* outcome) {
     if (vik_spawn_dbg()) v2_log(Log::Probe, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> %s\n",
-                             g.eng.game_frame, code_seg_idx, di_spawn, si_anim,
+                             g.eng.game_frame, type, spawn_idx, flags,
                              (int16_t)g.text_col(), (int16_t)g.text_row(), outcome);
 }
 // a slot is found
-void v2_probe_vik_spawn_slot(GameState& g, uint16_t code_seg_idx, uint16_t di_spawn, uint16_t si_anim, uint16_t slot) {
+void v2_probe_vik_spawn_slot(GameState& g, uint16_t type, uint16_t spawn_idx, uint16_t flags, uint16_t slot) {
     if (vik_spawn_dbg()) v2_log(Log::Probe, "VIKDBG f%d SPAWN code=%04X di=%04X anim=%04X x=%d y=%d -> slot=%04X\n",
-                         g.eng.game_frame, code_seg_idx, di_spawn, si_anim,
+                         g.eng.game_frame, type, spawn_idx, flags,
                          (int16_t)g.text_col(), (int16_t)g.text_row(), (uint16_t)slot);
 }
 // the template init or the sub-sprite allocation failed: the slot is freed
-void v2_probe_vik_spawn_failed(uint16_t code_seg_idx, const char* outcome) {
+void v2_probe_vik_spawn_failed(uint16_t type, const char* outcome) {
     if (vik_spawn_dbg()) v2_log(Log::Probe, "VIKDBG f%d SPAWN code=%04X -> %s\n",
-                             g_engine.game_frame, code_seg_idx, outcome);
+                             g_engine.game_frame, type, outcome);
 }
 
 // The frame's head (v2_game_loop_pre_vm), after the demo input tick.
@@ -75,7 +75,7 @@ void v2_probe_vik_slots(GameState& g) {
                 if (vd >= 3 && o.code_seg() == 0 && o.flags() == 0) continue;
                 v2_log(Log::Probe, " [%d]cs=%04X fl=%04X pc=%04X anim=%04X as=%04X apc=%04X x=%d y=%d",
                         sl, o.code_seg(), o.flags(),
-                        o.pc(), o.anim_idx(), o.anim_sub(),
+                        o.pc(), o.type(), o.spawn_idx(),
                         o.anim_pc(),
                         (int16_t)o.x_prev(), (int16_t)o.y_prev());
                 uint16_t ss = o.sub_slot();

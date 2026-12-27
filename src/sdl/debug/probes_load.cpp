@@ -56,7 +56,7 @@ void v2_probe_sprite_init(uint16_t chunk_id, uint16_t bx, uint32_t dest_sz) {
 // sub_12ce4 at its entry.
 void v2_probe_health_init(GameState& g) {
     { static int _n = 0; if (++_n <= 8)   // capped: selftest calls this thousands of times
-        v2_log(Log::Probe, "V2-12CE4: called, 0x423 before=%02X\n", g.byte((DS_PORTRAIT_PREV))); }
+        v2_log(Log::Probe, "V2-12CE4: called, 0x423 before=%02X\n", g.byte((DS_HEALTH_SHOWN))); }
 }
 
 // The LZSS decompressor (sub_10982's loop) under trace: armed around the decompression of chunk 1AAh; the first 30

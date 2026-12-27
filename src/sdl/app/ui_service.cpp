@@ -178,7 +178,7 @@ void v2_ui_service(GameState& g) {
         // into DS_LEVEL_LOAD, so arming the transition bit is the exact path
         // a finished scene takes (v2_level_desc_init_116e3 resets the mode).
         if (!v2_options.scenes.load() && v2_lvx_demo_cid(lv)) {
-            g.frame_flags(g.frame_flags() | 1);
+            g.frame_flags(g.frame_flags() | FRAMEF_LOAD);
             v2_ui_toast("SCENE SKIPPED");
         }
     });
@@ -204,7 +204,7 @@ void v2_ui_service(GameState& g) {
         if (net_game) v2_ui_toast("NOT IN A NETWORK GAME");
         else {
             g.level_load((uint16_t)k);
-            g.frame_flags(g.frame_flags() | 1);   // sub_102ad's arming, as V2_START_LEVEL
+            g.frame_flags(g.frame_flags() | FRAMEF_LOAD);   // sub_102ad's arming, as V2_START_LEVEL
             v2_ui_toast("LEVEL JUMP");
         }
     }

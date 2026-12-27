@@ -83,7 +83,7 @@ class Names:
         self.d = {'states': {}, 'classes': {}, 'anims': {}, 'sfx': {}, 'mem': {}, 'pals': {}, 'fields': {}}
         if os.path.exists(dict_path):
             self.d.update(json.load(open(dict_path, encoding='utf-8')))
-        alias = self.d.get('fields', {})               # dictionary names of object fields over the OBJ_* names ("state_18a5": "event")
+        alias = self.d.get('fields', {})               # dictionary names of object fields over the OBJ_* names
         self.fld_orig = dict(self.fld_of)
         for idx, n in list(self.fld_of.items()):
             if n in alias: self.fld_of[idx] = alias[n]
@@ -257,6 +257,38 @@ class Names:
         return names
 
 
+# ------------------------------------------------------------ old words --
+# The words the language had before a field, a global or a statement got the name of what it is. A text written with
+# them compiles as it stands; the decompiler prints the words of today.
+OLD_FIELDS = {'anim_idx': 'type', 'anim_sub': 'spawn_idx', 'res_handle': 'health', 'res_cost': 'damage', 'anim_table': 'moved_by',
+              'state_idx': 'kind', 'type_id': 'tile_class', 'spawn_pool': 'spawn_arg', 'state_18a5': 'event', 'state_18cd': 'event_arg'}
+OLD_GLOBALS = {'portrait_prev': 'health_shown', 'portrait_snd_2': 'health_shown_baleog', 'portrait_snd_3': 'health_shown_olaf',
+               'portrait_snd': 'shield', 'hud_scratch_42b': 'shield_baleog', 'hud_scratch_42d': 'shield_olaf',
+               'portrait_snd_prev': 'shield_shown', 'vk_state_1': 'shield_shown_baleog', 'vk_state_2': 'shield_shown_olaf',
+               'hud_health': 'hud_status', 'vk_state_3': 'hud_status_baleog', 'vk_state_4': 'hud_status_olaf',
+               'hud_health_prev': 'hud_status_prev', 'hud_track_1': 'hud_status_prev_baleog', 'hud_track_2': 'hud_status_prev_olaf',
+               'hud_sel_2': 'hud_sel_baleog', 'hud_sel_3': 'hud_sel_olaf', 'hud_sel_prev_2': 'hud_sel_prev_baleog', 'hud_sel_prev_3': 'hud_sel_prev_olaf',
+               'vk_portrait_snd_2': '15AF', 'vk_portrait_snd_3': '15B1', 'vk_health_2': '16EF', 'vk_health_3': '16F1',
+               'scratch_3ce': 'demo_count', 'scratch_3d0': 'demo_keys'}
+OLD_FORMS = [(re.compile(rx), new) for rx, new in (
+    (r'\[(%s)\]' % '|'.join(OLD_GLOBALS), lambda m: '[%s]' % OLD_GLOBALS[m.group(1)]),
+    (r'\b(self|partner)\.(%s)\b' % '|'.join(OLD_FIELDS), lambda m: '%s.%s' % (m.group(1), OLD_FIELDS[m.group(2)])),
+    (r'^(\s*)mark_anim_sub\s*$', r'\1spawn_off'),
+    (r'^(\s*)res_deduct\(partner\)\s*$', r'\1take_damage(partner)'), (r'^(\s*)res_deduct\(partner\) #12\s*$', r'\1deal_damage(partner)'),
+    (r'^(\s*)res_deduct\(partner\) #3A\s*$', r'\1deal_damage(partner) #3A'), (r'\banim_tbl=', 'moved_by='),
+    (r'^(\s*spawn\(t=.*, )pool=', r'\1arg='))]
+
+
+def todays_words(text):
+    """the text with the old words of its statements replaced; the comments and the lines' number stay"""
+    out = []
+    for line in text.split('\n'):
+        code, semi, comment = line.partition(';')
+        for rx, new in OLD_FORMS: code = rx.sub(new, code)
+        out.append(code + semi + comment)
+    return '\n'.join(out)
+
+
 # ------------------------------------------------------- statement table --
 # op -> (slots, template, flags). slots = operand kinds in BYTE order:
 #   w  imm16 (unsigned)   ws imm16 signed    b  imm8
@@ -271,9 +303,9 @@ OPS = {
     0x07: ('', 'hflip if !(self.flags&0x40)'), 0x08: ('', 'hflip if self.flags&0x40'),
     0x09: ('', 'vflip if !(self.flags&0x80)'), 0x0A: ('', 'vflip if self.flags&0x80'),
     0x0B: ('', 'hflip'), 0x0C: ('', 'vflip'),
-    0x0E: ('', 'mark_anim_sub'), 0x11: ('', 'res_deduct(partner)'), 0x12: ('', 'res_deduct(partner) #12'),
-    0x17: ('vv', 'vel {0},{1} anim_tbl=0'), 0x18: ('vv', 'vel {0},{1} anim_tbl=partner'),
-    0x1B: ('vv', 'obj0.vel {0},{1} obj0.anim_tbl=self'),
+    0x0D: ('', 'spawn_on'), 0x0E: ('', 'spawn_off'), 0x11: ('', 'take_damage(partner)'), 0x12: ('', 'deal_damage(partner)'),
+    0x17: ('vv', 'vel {0},{1} moved_by=0'), 0x18: ('vv', 'vel {0},{1} moved_by=partner'),
+    0x1B: ('vv', 'obj0.vel {0},{1} obj0.moved_by=self'),
     0x1A: ('b', 'if coll_155d6_vik(f={0})', 'C'), 0x1D: ('w', 'if coll_156c0_vik(class={0})', 'C'),
     0x1C: ('', 'if anim_timer_zero', 'T'),      # its own op (the generic `if self.anim_timer == 0` is 52+72)
     0x1E: ('b', 'if probe_up0({0})', 'T'), 0x1F: ('b', 'if probe_down({0})', 'T'),
@@ -286,7 +318,7 @@ OPS = {
     0x32: ('b', 'if coll_15788(f={0})', 'C'), 0x33: ('b', 'if coll_up_157eb(f={0})', 'C'),
     0x35: ('b', 'search_all_up(f={0})', 'T'), 0x36: ('', 'search_next_all'),
     0x37: ('b', 'if coll_155d6(f={0})', 'C'), 0x38: ('w', 'if coll_156c0(class={0})', 'C'),
-    0x39: ('rrr', 'discard3 {0},{1},{2}'), 0x3A: ('', 'res_deduct(partner) #3A'),
+    0x39: ('rrr', 'discard3 {0},{1},{2}'), 0x3A: ('', 'deal_damage(partner) #3A'),
     0x3B: ('w', 'shake_y({0})'), 0x3C: ('b', 'if coll_down_1584e(f={0})', 'C'),
     0x3D: ('rrr', 'pal_shade({0},{1},{2})'), 0x3E: ('', 'pal_shade_off'),
     0x3F: ('', 'sprites_hide'), 0x40: ('', 'sprites_show'),   # 3F ORs 0x4000 into every sub-sprite's flags — every draw pass skips flags & 0x6000 (v2_draw_sprites, 1DD9C); 40 clears bits 13-14
@@ -366,8 +398,8 @@ OP_IDENT = {
     0x00: 'yield', 0x01: 'nop', 0x02: 'sfx', 0x03: 'goto',
     0x04: 'sfx_stop', 0x05: 'call', 0x06: 'return', 0x07: 'hflip_if_clear',
     0x08: 'hflip_if_set', 0x09: 'vflip_if_clear', 0x0A: 'vflip_if_set', 0x0B: 'hflip',
-    0x0C: 'vflip', 0x0D: 'unmark_anim_sub', 0x0E: 'mark_anim_sub', 0x0F: 'exit',
-    0x10: 'despawn', 0x11: 'res_deduct', 0x12: 'res_deduct', 0x13: 'palette_hud_quit',
+    0x0C: 'vflip', 0x0D: 'spawn_on', 0x0E: 'spawn_off', 0x0F: 'exit',
+    0x10: 'despawn', 0x11: 'take_damage', 0x12: 'deal_damage', 0x13: 'palette_hud_quit',
     0x14: 'spawn', 0x15: 'delta_active_vik', 0x16: 'delta_partner', 0x17: 'vel',
     0x18: 'vel_tbl_partner', 0x19: 'anim', 0x1A: 'call_155d6_coll_vik', 0x1B: 'vel_obj0',
     0x1C: 'j_anim_timer_zero', 0x1D: 'call_156c0_coll_vik', 0x1E: 'j_probe_up0', 0x1F: 'j_probe_down',
@@ -377,7 +409,7 @@ OP_IDENT = {
     0x2C: 'search_vik_up', 0x2D: 'search_next_vik', 0x2E: 'shake_x', 0x2F: 'anim_step',
     0x30: 'j_probe_front', 0x31: 'j_probe_front2', 0x32: 'call_15788_coll', 0x33: 'call_157eb_coll_up',
     0x34: 'delta_nearest_vik', 0x35: 'search_all_up', 0x36: 'search_next_all', 0x37: 'call_155d6_coll',
-    0x38: 'call_156c0_coll', 0x39: 'discard3', 0x3A: 'res_deduct', 0x3B: 'shake_y',
+    0x38: 'call_156c0_coll', 0x39: 'discard3', 0x3A: 'deal_damage', 0x3B: 'shake_y',
     0x3C: 'call_1584e_coll_down', 0x3D: 'pal_shade', 0x3E: 'pal_shade_off', 0x3F: 'sprites_hide',
     0x40: 'sprites_show', 0x41: 'text', 0x42: 'cmdq_push2', 0x43: 'cmdq_push4',
     0x44: 'text_menu', 0x45: 'cmdq_push_a', 0x46: 'cmdq_push6', 0x47: 'nop',
@@ -727,9 +759,9 @@ class Channels:
             l1, u1 = self.set_render(m2 & 7, body, o); self._end(o + u1, body)
             return f'{l1} = tile_type({a}, {b})'
         if op == 0x14:
-            x, y, o = self.pair_render(body, 0); pool, fl, o = self.pair_render(body, o)
+            x, y, o = self.pair_render(body, 0); arg, fl, o = self.pair_render(body, o)
             self._end(o + 1, body)
-            return f'spawn(t={body[o]:02X}, x={x}, y={y}, pool={pool}, fl={fl})'
+            return f'spawn(t={body[o]:02X}, x={x}, y={y}, arg={arg}, fl={fl})'
         if op in (0x49, 0x4A):
             x, y, o = self.pair_render(body, 0); self._end(o + 1, body)
             return f'if probe_at{"" if op == 0x49 else "2"}({body[o]:02X}, x={x}, y={y})'
@@ -749,7 +781,7 @@ class Channels:
         'vel_to': re.compile(rf'^vel_to\(x={CHV_RX}, y={CHV_RX}\)$'),
         'quad': re.compile(rf'^{SETV_RX}, {SETV_RX} = (quad|cell8)\({CHV_RX}, {CHV_RX}\)$'),
         'ttype': re.compile(rf'^{SETV_RX} = tile_type\({CHV_RX}, {CHV_RX}\)$'),
-        'spawn': re.compile(rf'^spawn\(t=([0-9A-Fa-f]{{2}}), x={CHV_RX}, y={CHV_RX}, pool={CHV_RX}, fl={CHV_RX}\)$'),
+        'spawn': re.compile(rf'^spawn\(t=([0-9A-Fa-f]{{2}}), x={CHV_RX}, y={CHV_RX}, arg={CHV_RX}, fl={CHV_RX}\)$'),
         'probe_at': re.compile(rf'^if probe_at(2?)\(([0-9A-Fa-f]{{2}}), x={CHV_RX}, y={CHV_RX}\) goto {TARGET_RX}$'),
     }
 
@@ -1159,7 +1191,7 @@ def live(names):
     return {'ta': '[' + names.mem(0x206) + ']', 'tb': '[' + names.mem(0x208) + ']',
             'flags': 'self.' + names.fld(0x08), 'pflags': 'partner.' + names.fld(0x08),
             'facing': names.mask(0x0C), 'bit1': names.mask(0x00), 'hi': names.mask(0x1E),
-            'event': names.fld_token('state_18a5'), 'arg': names.fld_token('state_18cd'), 'vik': names.fld_token('anim_idx')}
+            'event': names.fld_token('event'), 'arg': names.fld_token('event_arg'), 'vik': names.fld_token('type')}
 
 
 def say_rx(names):
@@ -1286,7 +1318,7 @@ def expand_facing(raw, names):
     return [f'acc = bit({L["flags"]} & {L["facing"]})', f'if acc {"!=" if neg else "=="} bit({L["pflags"]} & {L["facing"]}) {kind} {tgt}']
 
 # mask gate: `[0206] = A` / `[0206] &= B` / `if A ==/!= [0206] goto L`  ->  if A & B == A goto L
-# (== : every bit of A is set in B — the switch words [switches] / [switches_b] / [hints_done] against the object's pool)
+# (== : every bit of A is set in B — the switch words [switches] / [switches_b] / [hints_done] against the object's spawn_arg)
 def fold_gates(lines, names):
     ta = re.escape(live(names)['ta'])
     A = re.compile(rf'^    {ta} = {OPD_RX}$'); B = re.compile(rf'^    {ta} &= {OPD_RX}$')
@@ -1330,7 +1362,7 @@ def expand_hurt(raw, names):
     return [f'partner.{L["event"]} = {k}', f'partner.{L["arg"]} = {a}', f'partner.{L["arg"]} = setbit(partner.{L["arg"]}, {L["hi"]}, bit({L["flags"]} & {L["facing"]}))']
 
 # anim by viking: a state that ends with
-#   select self.anim_idx:  0 -> B   2 -> C  /  anim A  /  goto L
+#   select self.type:  0 -> B   2 -> C  /  anim A  /  goto L
 # followed directly by the states B: `anim ...; goto L` and C: `anim ...; goto L` (or `anim ...` falling
 # through), both entered from that select only  ->  anim_by_viking erik=A, baleog=B, olaf=C goto L [fallthrough]
 def fold_abv(lines, names):
@@ -1719,14 +1751,14 @@ class Lowerer:
             if ex is not None: return ex
         m = ABV_LINE_RX.match(raw)
         if m:
-            a, b, c, tgt, fall = m.groups(); vik = self.N.fld_token('anim_idx')
+            a, b, c, tgt, fall = m.groups(); vik = self.N.fld_token('type')
             self._abv += 1; lb, lc = f'_abv{self._abv}_baleog', f'_abv{self._abv}_olaf'
             return [f'if 0 == self.{vik} goto {lb}', f'if 2 == self.{vik} goto {lc}', f'anim {a}', f'goto {tgt}',
                     f'{lb}:', f'anim {b}', f'goto {tgt}', f'{lc}:', f'anim {c}'] + ([] if fall else [f'goto {tgt}'])
         return None
 
     def lower(self, text):
-        text = expand_templates(text)      # tier 2: author templates, before anything reads the text
+        text = expand_templates(todays_words(text))      # tier 2: author templates, before anything reads the text
         self.check_funcs(text)
         out = []; self._abv = 0
         block = None            # ('switch'|'select', value) while inside a case block
@@ -1894,7 +1926,7 @@ def check(cids):
 
 
 CHANNEL_FORMS = [    # (op, form, meaning) — the channel ops (typed operands; Channels.render); meanings from the v2_vm_op_XX headers
-    (0x14, 'spawn(t=TT, x=V, y=V, pool=V, fl=V)', 'create an object of class TT at x,y (sub_14f59 -> sub_13809)'),
+    (0x14, 'spawn(t=TT, x=V, y=V, arg=V, fl=V)', 'create an object of class TT at x,y with that spawn_arg (sub_14f59 -> sub_13809)'),
     (0x15, 'a, b = delta(active_vik)', 'a,b = the position relative to the active viking (sub_150fc)'),
     (0x16, 'a, b = delta(partner)', 'a,b = the position delta to the partner, x then y (sub_15106)'),
     (0x34, 'a, b = delta(nearest_vik)', 'the nearest of the three vikings by Manhattan distance, then as 0x16 (sub_150b5)'),
@@ -1972,7 +2004,7 @@ def reference_md():
           '* `if same_facing(partner) goto L` / `if !same_facing(partner) goto L` — `acc = bit(self.flags & 0x40)` + `if acc == / != bit(partner.flags & 0x40)`.',
           '* `if A & B == A goto L` / `!= A` — `[0206] = A`, `[0206] &= B`, `if A == / != [0206] goto L`: every bit of A is (not) set in B (the switch words against the pool).',
           '* `hurt partner event=K amount=A facing` — `partner.event = K`, `partner.event_arg = A`, `partner.event_arg = setbit(partner.event_arg, 0x8000, bit(self.flags & 0x40))`.',
-          '* `anim_by_viking erik=A, baleog=B, olaf=C goto L [fallthrough]` — `select self.anim_idx: 0 -> b, 2 -> c`, `anim A`, `goto L`, then the states `b: anim B; goto L` and `c: anim C; goto L` (or `anim C` falling through); the two side states are written by the compiler.',
+          '* `anim_by_viking erik=A, baleog=B, olaf=C goto L [fallthrough]` — `select self.type: 0 -> b, 2 -> c`, `anim A`, `goto L`, then the states `b: anim B; goto L` and `c: anim C; goto L` (or `anim C` falling through); the two side states are written by the compiler.',
           '* `loop X:` — a state whose last statement is `goto X`; the header implies it.',
           '* `sfx NAME vol V` (op 02: the word V<<8 | sequence — the PC plays the low byte, V is the console\'s volume byte) and `sfx_stop NAME` (op 04); '
           'NAME is the `sfx` dictionary name of the sequence or its number; the anim command `sfx NAME vol V` uses the same names.',

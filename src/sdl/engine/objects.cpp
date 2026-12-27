@@ -30,7 +30,7 @@
 static bool v2_spawn_permanent_entry_13bbd(GameState& g, uint16_t si, uint16_t di) {
     uint16_t spawn_x = g.word((uint16_t)(di + DS_SPAWN_TABLE));            // 0x3bbd ax=[di+25F6]
     if (spawn_x == 0xFFFF) return true;                                    // 0x3bc4 -> loc_13c0a STC
-    if (!(g.word((uint16_t)(di + (DS_SPAWN_TABLE + 10))) & 0x800)) // 0x3bc6 TEST [di+2600],800h
+    if (!(g.word((uint16_t)(di + (DS_SPAWN_TABLE + 10))) & OBJF_ALWAYS)) // 0x3bc6 TEST [di+2600],800h
         return false;                                                      // loc_13c08 CLC
     g.mode_word(si);                                                       // 0x3bd0 ds:32 = si
     g.text_col(g.word((uint16_t)(di + DS_SPAWN_TABLE)));                   // 0x3bd4
@@ -38,10 +38,10 @@ static bool v2_spawn_permanent_entry_13bbd(GameState& g, uint16_t si, uint16_t d
     g.spawn_tbl_lo(g.word((uint16_t)(di + (DS_SPAWN_TABLE + 4)))); // 0x3be2
     g.spawn_tbl_hi(g.word((uint16_t)(di + (DS_SPAWN_TABLE + 6)))); // 0x3be9
     g.spawn_pool_sel(g.word((uint16_t)(di + (DS_SPAWN_TABLE + 12))));      // 0x3bf0
-    uint16_t code_seg_idx = g.word((uint16_t)(di + (DS_SPAWN_TABLE + 8)));     // 0x3bf7 ax=[di+25FE]
-    uint16_t anim_idx = g.word((uint16_t)(di + (DS_SPAWN_TABLE + 10)));    // 0x3bfb si=[di+2600]
+    uint16_t type = g.word((uint16_t)(di + (DS_SPAWN_TABLE + 8)));         // 0x3bf7 ax=[di+25FE]
+    uint16_t flags = g.word((uint16_t)(di + (DS_SPAWN_TABLE + 10)));       // 0x3bfb si=[di+2600]
     // 0x3bff: di = ds:32 (the saved spawn index) -> call sub_13809
-    v2_spawn_object_13809(g, code_seg_idx, g.mode_word(), anim_idx);
+    v2_spawn_object_13809(g, type, g.mode_word(), flags);
     return false;                                                          // loc_13c08 CLC
 }
 
@@ -88,7 +88,7 @@ void v2_despawn_bounds_13c0c(GameState& g) {
     uint16_t te = g.obj_count();
     for (uint16_t si = 6; (int16_t)si < (int16_t)te; si += 2) {
         if (g.obj_at(si).code_seg() == 0) continue;        // dead slot
-        if (g.obj_at(si).flags() & 0x800) continue;        // permanent object
+        if (g.obj_at(si).flags() & OBJF_ALWAYS) continue;        // permanent object
         uint16_t x  = g.obj_at(si).world_x();
         uint16_t hw = g.obj_at(si).half_w();
         uint16_t y  = g.obj_at(si).world_y();
@@ -100,7 +100,7 @@ void v2_despawn_bounds_13c0c(GameState& g) {
         else if ((int16_t)(uint16_t)(y - hh) >= (int16_t)g.scratch_3a()) outside = true;
         // UX stage 8 step 2 (co-op): the object stays while any other player's camera window holds it
         if (outside && g_v2_coop_players > 1 && !v2_coop_outside_all(g, si)) outside = false;
-        if (outside) g.obj_at((uint16_t)(si)).flags((uint16_t)(g.obj_at((uint16_t)(si)).flags() | (0x200)));        // mark for despawn
+        if (outside) g.obj_at((uint16_t)(si)).flags((uint16_t)(g.obj_at((uint16_t)(si)).flags() | OBJF_OUTSIDE));        // mark for despawn
     }
 }
 
@@ -130,7 +130,7 @@ bool v2_spawn_visible_entry_13ae0(GameState& g, uint16_t si_idx, uint16_t di_off
     do {
         ObjMem o{g, si2};                            // scanned object slot (cursor)
         if (o.code_seg() != 0 &&
-            o.anim_sub() == g.mode_word())
+            o.spawn_idx() == g.mode_word())
             return false;                            // 0x3b41 -> loc_13ba0 CLC (already spawned)
         si2 += 2;                                    // loc_13b43
     } while ((int16_t)si2 < (int16_t)g.obj_count());
@@ -144,10 +144,10 @@ bool v2_spawn_visible_entry_13ae0(GameState& g, uint16_t si_idx, uint16_t di_off
     g.spawn_tbl_lo(g.word((uint16_t)(di_off + (DS_SPAWN_TABLE + 4)))); // 0x3b6b
     g.spawn_tbl_hi(g.word((uint16_t)(di_off + (DS_SPAWN_TABLE + 6)))); // 0x3b72
     g.spawn_pool_sel(g.word((uint16_t)(di_off + (DS_SPAWN_TABLE + 12))));          // 0x3b79
-    uint16_t code_seg_idx = g.word((uint16_t)(di_off + (DS_SPAWN_TABLE + 8)));     // 0x3b80
-    uint16_t anim_idx = g.word((uint16_t)(di_off + (DS_SPAWN_TABLE + 10)));        // 0x3b84
+    uint16_t type = g.word((uint16_t)(di_off + (DS_SPAWN_TABLE + 8)));             // 0x3b80
+    uint16_t flags = g.word((uint16_t)(di_off + (DS_SPAWN_TABLE + 10)));           // 0x3b84
     // 0x3b88: di = ds:32 -> call sub_13809
-    v2_spawn_object_13809(g, code_seg_idx, g.mode_word(), anim_idx);
+    v2_spawn_object_13809(g, type, g.mode_word(), flags);
     g.scratch_3a(save_3A);       // 0x3b8f POP-restore
     g.scratch_38(save_38);
     g.scratch_36(save_36);
@@ -180,28 +180,28 @@ void v2_spawn_visible_13a0e(GameState& g) {
 // byte_2AA9A (ds:0x25BA) = mode. Mode 0 = normal gameplay.
 // Does NOT consume di — reads from fixed DS addresses.
 // sub_11569: creates 3 viking objects from position table at ds:[di_table].
-// Table: 3 entries × (X word, Y word, anim_flags word) = 18 bytes.
-// Code_seg indices: 1 (first), 0 (second), 2 (third).
+// Table: 3 entries × (X word, Y word, flags word) = 18 bytes.
+// The slots 0, 2 and 4 are Erik's, Baleog's and Olaf's: their types are made in the order 1, 0, 2.
 void v2_spawn_vikings_11569(GameState& g, uint16_t di_table) {
     v2_cc_v2_hit(CC_11569);   // M1 wave-2
-    // First viking (code_seg = 1)
+    // First viking (type 1)
     g.text_col(g.word(di_table));
     g.text_row(g.word((uint16_t)(di_table + 2)));
-    uint16_t si_anim = g.word((uint16_t)(di_table + 4)) | g.spawn_anim();
+    uint16_t flags = g.word((uint16_t)(di_table + 4)) | g.spawn_anim();
     g.cur_obj(0xFFFF);
-    v2_spawn_object_13809(g, 1, 0xFFFF, si_anim);
-    // Second viking (code_seg = 0)
+    v2_spawn_object_13809(g, 1, 0xFFFF, flags);
+    // Second viking (type 0)
     g.text_col(g.word((uint16_t)(di_table + 6)));
     g.text_row(g.word((uint16_t)(di_table + 8)));
-    si_anim = g.word((uint16_t)(di_table + 0xA)) | g.spawn_anim();
+    flags = g.word((uint16_t)(di_table + 0xA)) | g.spawn_anim();
     g.cur_obj(0xFFFF);
-    v2_spawn_object_13809(g, 0, 0xFFFF, si_anim);
-    // Third viking (code_seg = 2) — tail call (jmp sub_13809)
+    v2_spawn_object_13809(g, 0, 0xFFFF, flags);
+    // Third viking (type 2) — tail call (jmp sub_13809)
     g.text_col(g.word((uint16_t)(di_table + 0xC)));
     g.text_row(g.word((uint16_t)(di_table + 0xE)));
-    si_anim = g.word((uint16_t)(di_table + 0x10)) | g.spawn_anim();
+    flags = g.word((uint16_t)(di_table + 0x10)) | g.spawn_anim();
     g.cur_obj(0xFFFF);
-    v2_spawn_object_13809(g, 2, 0xFFFF, si_anim);
+    v2_spawn_object_13809(g, 2, 0xFFFF, flags);
 }
 
 // sub_11383: find end of spawn table. Returns di = end index + 2.
@@ -265,7 +265,7 @@ static bool v2_slot_alloc_13d68(GameState& g, uint16_t si) {
 // out-of-pool di values, so hoisting would diverge.
 static void v2_slot_init_13dd6(GameState& g, uint16_t si) {
     ObjMem self{g, si};
-    uint16_t ax = (uint16_t)(((self.flags() & 0xCE) << 3) | SPRF_ACTIVE);   // OBJF_HFLIP / OBJF_VFLIP and the colours, three places up
+    uint16_t ax = (uint16_t)(((self.flags() & (OBJF_COLOURS | OBJF_HFLIP | OBJF_VFLIP)) << 3) | SPRF_ACTIVE);   // three places up
     uint16_t cx = self.sub_end();
     uint16_t di = self.sub_slot();
     do {
@@ -284,12 +284,12 @@ static void v2_slot_init_13dd6(GameState& g, uint16_t si) {
 // written, signed JL bottom test).
 static void v2_slot_size_init_13e15(GameState& g, uint16_t si) {
     ObjMem self{g, si};
-    uint16_t bp = (uint16_t)((self.flags() & 1) << 1);
+    uint16_t bp = (uint16_t)((self.flags() & OBJF_LARGE) << 1);
     uint16_t cx = self.sub_end();
     uint16_t di = self.sub_slot();
     do {
         ObjMem sub{g, di};       // sub-sprite slot (cursor)
-        if (bp != 0) {           // loc_13e26 taken path: 16x16
+        if (bp != 0) {           // loc_13e26: 32x32
             sub.spr_strips(0x20);
             sub.spr_flags(sub.spr_flags() | 2);
         } else {                 // loc_13e3f: 8x8
@@ -300,16 +300,14 @@ static void v2_slot_size_init_13e15(GameState& g, uint16_t si) {
     } while ((int16_t)di < (int16_t)cx);
 }
 
-// sub_13809: shared object creation function.
-// ax = code_seg_idx, di_spawn = spawn index (0xFFFF for non-spawn), si_anim = animation flags.
 // sub_13d30 (seg000 eips 0x3D30..0x3D51): spawn-permission gate. STC when
 // ds:0x32F (transition) is set, or when di != 0xFFFF and the kill-bit table
 // byte ds:[di>>3 + 0x356] has bit LUT_BYTE_OR[di&7] set. CLC = allowed.
-bool v2_spawn_gate_13d30(GameState& g, uint16_t di_spawn) {
+bool v2_spawn_gate_13d30(GameState& g, uint16_t spawn_idx) {
     if (g.transition() != 0) return true;      // 0x3D30 JNZ → STC
-    if (di_spawn == 0xFFFF) return false;                       // 0x3D37 JZ → CLC
-    uint16_t bit = di_spawn & 7;
-    uint16_t boff = di_spawn >> 3;
+    if (spawn_idx == 0xFFFF) return false;                       // 0x3D37 JZ → CLC
+    uint16_t bit = spawn_idx & 7;
+    uint16_t boff = spawn_idx >> 3;
     if (g.byte((uint16_t)(boff + 0x356)) & g.byte((uint16_t)(bit - LUT_BYTE_OR))) return true;
     return false;
 }
@@ -349,10 +347,10 @@ static bool v2_sprite_res_lookup_12f82(GameState& g, uint16_t chunk_id, uint16_t
 static bool v2_obj_template_init_13e52(GameState& g, uint16_t si, uint16_t bx) {
     const V2Seg es(g, g.seg_anim());                    // 0x3e52 mov es, ds:2E67h
     ObjMem obj{g, si};   // spawned object slot view
-    obj.anim_idx(g.scratch_34());            // 0x3e56 [si+16ED] = ds:34
-    obj.anim_sub(g.scratch_36());            // 0x3e5d [si+16C5] = ds:36
+    obj.type(g.scratch_34());            // 0x3e56 [si+16ED] = ds:34
+    obj.spawn_idx(g.scratch_36());            // 0x3e5d [si+16C5] = ds:36
     obj.flags(g.scratch_38());            // 0x3e64 [si+1585] = ds:38
-    obj.spawn_pool(g.spawn_pool_sel());      // 0x3e6b [si+169D] = ds:374
+    obj.spawn_arg(g.spawn_pool_sel());      // 0x3e6b [si+169D] = ds:374
     g.spawn_pool_sel(0);                              // 0x3e72 ds:374 = 0
     uint16_t sprite_base = 0;
     if (v2_sprite_res_lookup_12f82(g, es.word(bx), &sprite_base)) {
@@ -370,11 +368,11 @@ static bool v2_obj_template_init_13e52(GameState& g, uint16_t si, uint16_t bx) {
     obj.sub_count((uint16_t)(ss_byte & 0x7F));                // loc_13e93 [si+1AD5]
     obj.pc((uint16_t)(es.word((uint16_t)(bx + 3)) + 3)); // 0x3e9a [si+132D]
     obj.code_seg(g.seg_anim());                        // 0x3ea5 [si+1355] = ds:2E67
-    obj.res_handle(es.word((uint16_t)(bx + 7)));   // 0x3eac [si+15AD]
+    obj.health(es.word((uint16_t)(bx + 7)));   // 0x3eac [si+15AD]
     obj.width((uint16_t)es.byte((uint16_t)(bx + 9)));            // 0x3eb4 ah=0; al=es:[bx+9]
     obj.height((uint16_t)es.byte((uint16_t)(bx + 0xA)));          // 0x3ebe (ah still 0)
-    obj.res_cost(es.word((uint16_t)(bx + 0xB))); // 0x3ec6 [si+15D5]
-    obj.state_idx(es.word((uint16_t)(bx + 0xD))); // 0x3ece [si+15FD]
+    obj.damage(es.word((uint16_t)(bx + 0xB))); // 0x3ec6 [si+15D5]
+    obj.kind(es.word((uint16_t)(bx + 0xD))); // 0x3ece [si+15FD]
     obj.class_bits(es.word((uint16_t)(bx + 0xF))); // 0x3ed6 [si+1625]
     obj.vel_x_max(es.word((uint16_t)(bx + 0x11)));// 0x3ede [si+178D]
     obj.vel_y_max(es.word((uint16_t)(bx + 0x13)));// 0x3ee6 [si+17B5]
@@ -392,15 +390,15 @@ static bool v2_obj_template_init_13e52(GameState& g, uint16_t si, uint16_t bx) {
     obj.anim_dy(0);                                           // 0x3f23 [si+1675]
     obj.vel_x(0);                                             // 0x3f29 [si+1945]
     obj.vel_y(0);                                             // 0x3f2f [si+196D]
-    obj.type_id(0);                                           // 0x3f35 [si+17DD]
-    obj.state_18a5(0);                                        // 0x3f3b [si+18A5]
-    obj.state_18cd(0);                                        // 0x3f41 [si+18CD]
+    obj.tile_class(0);                                           // 0x3f35 [si+17DD]
+    obj.event(0);                                        // 0x3f3b [si+18A5]
+    obj.event_arg(0);                                        // 0x3f41 [si+18CD]
     obj.cur_sprite(0xFFFF);                               // 0x3f47 [si+191D]
     obj.state_187d(0);                                        // 0x3f4d [si+187D]
     obj.state_18f5(0);                                        // 0x3f53 [si+18F5]
     obj.child(0xFFFF);                                        // 0x3f59 [si+182D]
     obj.anim_pc(0xFFFF);                                      // 0x3f5f [si+1A0D]
-    obj.anim_table(0xFFFF);                                   // 0x3f65 [si+141D]
+    obj.moved_by(0xFFFF);                                   // 0x3f65 [si+141D]
     // 0x3f6b..0x3f99: bbox from the world pos and w/h fields just stored.
     {
         uint16_t ax = (uint16_t)(obj.width() >> 1);             // 0x3f6b/0x3f6f
@@ -426,33 +424,32 @@ static bool v2_obj_template_init_13e52(GameState& g, uint16_t si, uint16_t bx) {
 }
 
 // sub_13809 (seg000 eips 0x3809..0x386a): spawn object.
-// Inputs (orig regs): ax = code_seg_idx, di = spawn table index (0xFFFF = none),
-// si = anim flags; position pre-staged in ds:6C/6E by the caller.
+// Inputs (orig regs): ax = the type (OBJ_TYPE), di = the number of its entry in the spawn table (0xFFFF = none),
+// si = its flags (OBJF_*); the position stands in ds:6C/6E, the argument (OBJ_SPAWN_ARG) in ds:374.
 // Returns the new slot (orig: DI, CLC) or -1 (orig: DI=0, STC).
-int32_t v2_spawn_object_13809(GameState& g, uint16_t code_seg_idx, uint16_t di_spawn,
-                          uint16_t si_anim) {
+int32_t v2_spawn_object_13809(GameState& g, uint16_t type, uint16_t spawn_idx, uint16_t flags) {
     v2_cc_v2_hit(CC_13809);   // M1 wave-2
     // V2_VIK_DBG=1 logs every spawn call with its args and outcome: the v2_probe_vik_spawn_* calls below
     // (debug/probes_vik.cpp).
-    g.scratch_34(code_seg_idx);                    // 0x3809
-    g.scratch_36(di_spawn);                        // 0x380c
-    g.scratch_38(si_anim);                         // 0x3810
+    g.scratch_34(type);                                // 0x3809
+    g.scratch_36(spawn_idx);                           // 0x380c
+    g.scratch_38(flags);                               // 0x3810
     // sub_13d30 gate + sub_13d52 slot probe (extracted, units 121-122).
-    if (v2_spawn_gate_13d30(g, di_spawn)) {
-        v2_probe_vik_spawn_denied(g, code_seg_idx, di_spawn, si_anim, "GATE-DENY");
+    if (v2_spawn_gate_13d30(g, spawn_idx)) {
+        v2_probe_vik_spawn_denied(g, type, spawn_idx, flags, "GATE-DENY");
         return -1;   // 0x3817 JC loc_13866 (denied)
     }
     int32_t slot = v2_spawn_slot_13d52(g);             // 0x3819
     if (slot < 0) {
-        v2_probe_vik_spawn_denied(g, code_seg_idx, di_spawn, si_anim, "TABLE-FULL");
+        v2_probe_vik_spawn_denied(g, type, spawn_idx, flags, "TABLE-FULL");
         return -1;                           // 0x381c JC loc_13866 (table full)
     }
-    v2_probe_vik_spawn_slot(g, code_seg_idx, di_spawn, si_anim, (uint16_t)slot);
+    v2_probe_vik_spawn_slot(g, type, spawn_idx, flags, (uint16_t)slot);
     uint16_t new_si = (uint16_t)slot;
-    uint16_t bx = (uint16_t)(code_seg_idx * 0x15);     // 0x381e..0x3826 ax*15h -> bx
+    uint16_t bx = (uint16_t)(type * 0x15);     // 0x381e..0x3826 ax*15h -> bx
     if (v2_obj_template_init_13e52(g, new_si, bx)) {   // 0x3828 call sub_13E52
         // 0x382b JC loc_13860: free the slot, creation fails.
-        v2_probe_vik_spawn_failed(code_seg_idx, "TEMPLATE-FAIL");
+        v2_probe_vik_spawn_failed(type, "TEMPLATE-FAIL");
         g.obj_at((uint16_t)(new_si)).code_seg(0);       // [si+1355] = 0
         return -1;                                     // loc_13866: DI=0, STC
     }
@@ -464,7 +461,7 @@ int32_t v2_spawn_object_13809(GameState& g, uint16_t code_seg_idx, uint16_t di_s
     if (obj.sub_count() != 0) {                 // 0x382d CMP [si+1AD5],0
         if (v2_slot_alloc_13d68(g, new_si)) {          // 0x3834 call sub_13D68
             // 0x3837 JC loc_13860: no space — clear slot, creation fails.
-            v2_probe_vik_spawn_failed(code_seg_idx, "SUBALLOC-FAIL");
+            v2_probe_vik_spawn_failed(type, "SUBALLOC-FAIL");
             obj.code_seg(0);
             return -1;
         }
@@ -614,8 +611,8 @@ void v2_apply_velocity_1386b(GameState& g) {
             // Backup current X/Y
             g.obj_at((uint16_t)(di)).x_prev(g.obj_at((uint16_t)di).world_x());
             g.obj_at((uint16_t)(di)).y_prev(g.obj_at((uint16_t)di).world_y());
-            // If collision state == 0xFFFF → apply velocity
-            if (g.obj_at((uint16_t)di).anim_table() != 0xFFFF) continue;
+            // Its own velocity moves it, unless a script or the object that carries it does
+            if (g.obj_at((uint16_t)di).moved_by() != 0xFFFF) continue;
 
             // X velocity: clamp to max, apply fractional accumulator, add to position
             {
@@ -684,14 +681,14 @@ static uint16_t v2_tile_type_at_14199(GameState& g, uint16_t x, uint16_t y) {
     return MapCell{V2Seg(g, g.seg_tilemap()).word(s2)}.cls();
 }
 
-// ground detection + Y position snapping for flag-0x2000 objects (orig sub_1625d)
+// ground detection + Y position snapping for the objects that ask for it, OBJF_TO_GROUND (orig sub_1625d)
 void v2_ground_snap_1625d(GameState& g) {
         uint16_t table_end = g.obj_count();
         for (uint16_t di = 0; di == 0 || (int16_t)di < (int16_t)table_end; di += 2) {   // orig do-while (ADD di,2; CMP di,[372]; JL)
             g.cur_obj(di);
             if (g.obj_at((uint16_t)di).code_seg() == 0) continue;       // loc_16260
-            if (!(g.obj_at((uint16_t)di).flags() & 0x2000)) continue; // loc_1626e
-            g.obj_at((uint16_t)(di)).flags((uint16_t)(g.obj_at((uint16_t)(di)).flags() & (0xDFFF)));                // loc_16279: clear 0x2000
+            if (!(g.obj_at((uint16_t)di).flags() & OBJF_TO_GROUND)) continue; // loc_1626e
+            g.obj_at((uint16_t)(di)).flags((uint16_t)(g.obj_at((uint16_t)(di)).flags() & (uint16_t)~OBJF_TO_GROUND));                // loc_16279: clear 0x2000
             if ((int16_t)g.obj_at((uint16_t)di).anim_dy() < 0) continue; // JNS check
 
             // loc_16289: tile type at (obj_X, obj_Y_end)
@@ -766,15 +763,15 @@ void v2_ground_snap_1625d(GameState& g) {
         }
 }
 
-// collision resolution: velocity apply + hflip/vflip push-apart (orig sub_13916)
+// the objects whose place another object or a script's step gives (OBJ_MOVED_BY; orig sub_13916)
 void v2_collision_resolve_13916(GameState& g) {
         uint16_t table_end = g.obj_count();
         for (uint16_t si = 0; si == 0 || (int16_t)si < (int16_t)table_end; si += 2) {   // orig do-while: first slot unconditional (ADD si,2; CMP si,[372]; JL)
             if (g.obj_at(si).code_seg() == 0) continue;
-            uint16_t coll_state = g.obj_at(si).anim_table();
-            if (coll_state == 0xFFFF) continue; // no collision
-            if ((int16_t)coll_state >= 0x100) {
-                // Simple case: apply stored velocity to position
+            uint16_t mover = g.obj_at(si).moved_by();
+            if (mover == 0xFFFF) continue;      // its own velocity: sub_1386b has moved it
+            if ((int16_t)mover >= 0x100) {
+                // A script's step: the velocity as it stands, not clamped
                 int16_t vx = (int16_t)g.obj_at(si).vel_x();
                 g.obj_at((uint16_t)(si)).world_x((uint16_t)(g.obj_at((uint16_t)(si)).world_x() + ((uint16_t)vx)));
                 g.obj_at((uint16_t)(si)).bbox_x0((uint16_t)(g.obj_at((uint16_t)(si)).bbox_x0() + ((uint16_t)vx)));
@@ -783,11 +780,11 @@ void v2_collision_resolve_13916(GameState& g) {
                 g.obj_at((uint16_t)(si)).world_y((uint16_t)(g.obj_at((uint16_t)(si)).world_y() + ((uint16_t)vy)));
                 g.obj_at((uint16_t)(si)).bbox_y0((uint16_t)(g.obj_at((uint16_t)(si)).bbox_y0() + ((uint16_t)vy)));
                 g.obj_at((uint16_t)(si)).bbox_y1((uint16_t)(g.obj_at((uint16_t)(si)).bbox_y1() + ((uint16_t)vy)));
-                g.obj_at((uint16_t)(si)).anim_table(0xFFFF); // clear collision
+                g.obj_at((uint16_t)(si)).moved_by(0xFFFF);  // its own again
             }
             else {
-                // Complex case (< 0x100): collision push with flip detection
-                uint16_t di_coll = coll_state; // collision partner object
+                // Carried: the carrier's mirror bits, and its place with the velocity as the offset
+                uint16_t di_coll = mover;      // the carrier's slot
                 g.text_row(di_coll);
                 g.text_col(si);
                 // Check flip flags XOR between objects
@@ -827,7 +824,7 @@ void v2_collision_resolve_13916(GameState& g) {
                 g.obj_at((uint16_t)(si)).bbox_y0((uint16_t)(g.obj_at((uint16_t)(si)).bbox_y0() + ((uint16_t)cx_delta)));
                 g.obj_at((uint16_t)(si)).bbox_y1((uint16_t)(g.obj_at((uint16_t)(si)).bbox_y1() + ((uint16_t)cx_delta)));
 
-                g.obj_at((uint16_t)(si)).anim_table(0xFFFF); // clear collision
+                g.obj_at((uint16_t)(si)).moved_by(0xFFFF);  // its own again
             }
         }
 }

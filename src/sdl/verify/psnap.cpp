@@ -170,46 +170,47 @@ static const uint16_t v2_psnap_watch[] = {
     OBJ_SPRITE_BASE,  // sprite base
     OBJ_VEL_X,  // X velocity
     OBJ_VEL_Y,  // Y velocity
-    OBJ_ANIM_TABLE,  // collision flag
+    OBJ_MOVED_BY,  // who moves it
     OBJ_COLL_BITS,  // collision flag bits
     OBJ_DIRTY_MODE,  // mode
-    OBJ_FLAGS,  // type flags
+    OBJ_FLAGS,
     OBJ_SUB_SLOT, OBJ_SUB_END, OBJ_SUB_COUNT,  // sub-sprite range start/end/count
     // === Tier 1: missing obj 0 fields (physics/anim) ===
     OBJ_HALF_W,  // half_width
     OBJ_HALF_H,  // half_height
-    OBJ_ANIM_SUB,  // Y_top
-    OBJ_ANIM_IDX,  // anim record idx (bit15 set = dead/none; HUD reads the sign only)
-    OBJ_SPAWN_POOL,  // anim flags (sub_13e52 init source)
-    0x18AD,  // animation pc (current bytecode position)
-    0x18D5,  // animation seg
+    OBJ_SPAWN_IDX,
+    OBJ_TYPE,  // the type's record (bit15 set = a viking that died; HUD reads the sign only)
+    OBJ_SPAWN_ARG,  // the word its maker gave it
+    0x18AD,  // OBJ_EVENT of the object at 8
+    0x18D5,  // OBJ_EVENT_ARG of the object at 8
+    OBJ_ANIM_PC,  // animation pc (current bytecode position)
     OBJ_PC,  // collision-VM PC
     OBJ_CODE_SEG,  // collision-VM seg / active flag
-    DS_SPRITE_RES_ID,  // code segment
+    DS_SPRITE_RES_ID,  // the first sprite bank's chunk
     OBJ_FRAC_X,  // X velocity accumulator
     OBJ_FRAC_Y,  // Y velocity accumulator
-    OBJ_TIMER,  // sub-sprite frame counter
-    0x179D,  // anim chunk index
-    OBJ_VEL_X_MAX,  // anim variation
-    OBJ_VEL_Y_MAX,  // anim variation 2
-    OBJ_PARTNER,  // sub-object pointer
+    OBJ_TIMER,
+    0x179D,  // OBJ_VEL_X_MAX of the object at 10h
+    OBJ_VEL_X_MAX,
+    OBJ_VEL_Y_MAX,
+    OBJ_PARTNER,
     OBJ_SUB_ANIM_PTR,  // sub-sprite anim ptr
-    DS_SPRITE_RES_BASE,  // template pointer
-    0x1235,  // anim seg ref
-    0x125D,  // anim chunk ref
-    0x1285,  // alt anim ptr
-    OBJ_WIDTH,  // collision misc 1
-    OBJ_HEIGHT,  // collision misc 2
-    OBJ_RES_HANDLE,  // portrait
-    OBJ_RES_COST,  // portrait alt
-    OBJ_STATE_IDX,  // portrait state
-    OBJ_CLASS_BITS,  // sound id
-    0x142D,  // damage tracker
-    0x143D,  // i-frame counter
-    OBJ_PARENT,  // owner pointer
-    OBJ_CHILD,  // owner alt
+    DS_SPRITE_RES_BASE,  // the first sprite bank's place
+    0x1235,  // redraw words of the sprite slots at E8h,
+    0x125D,  // 110h and
+    0x1285,  // 138h: past the table
+    OBJ_WIDTH,
+    OBJ_HEIGHT,
+    OBJ_HEALTH,
+    OBJ_DAMAGE,
+    OBJ_KIND,
+    OBJ_CLASS_BITS,
+    0x142D,  // OBJ_MOVED_BY of the object at 10h
+    0x143D,  // ... and at 20h
+    OBJ_PARENT,
+    OBJ_CHILD,
     OBJ_X_PREV,  // X_prev (paired with 0x13CD Y_prev)
-    OBJ_ANIM_TABLE,  // collision flag (already have for obj 0, also need for sub-sprites)
+    OBJ_MOVED_BY,
     // === Tier 1: vikings 2 + 4 (di=2, di=4) — all key Y/X/anim fields ===
     // viking 2 (di=2)
     0x1767, 0x14E7, 0x150F, 0x1537, 0x155F, 0x173F, 0x1857, 0x1947, 0x196F,

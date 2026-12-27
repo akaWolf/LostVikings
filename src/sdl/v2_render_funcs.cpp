@@ -998,9 +998,9 @@ void v2_draw_tiles(uint16_t ds_val) {
       if (tr && !v2_tls_presenter && (int)g.level() != last_level) {
           last_level = (int)g.level();
           v2_log(Log::Render, "V2-DRAWTILES: level %d flags %02X path %s chunk_bg_valid %d fbw %d at game frame %d\n", last_level, lvl_flags,
-                  (lvl_flags & 0x42) ? "chunk" : "tiles", (int)frame.chunk_bg_valid, v2_fbw, g.eng.game_frame);
+                  (lvl_flags & LEVELF_NO_MAP) ? "chunk" : "tiles", (int)frame.chunk_bg_valid, v2_fbw, g.eng.game_frame);
       } }
-    if (lvl_flags & 0x42) {
+    if (lvl_flags & LEVELF_NO_MAP) {
         if (v2_tls_presenter) return;      // UX stage 9: the presenter never composes chunk screens
         frame.last_frame_tiles = false;
         v2_fbw = 320;                 // UX stage 9 step 4: chunk screens are the 320-px raster
@@ -2275,7 +2275,7 @@ void v2_compose_page(uint16_t ds_val, uint16_t page) {
     // yet, the 320-px chunk raster on a chunk screen (byte_2AAAF & 0x42), else the view width.
     {
         if (g.seg_fs() && g.seg_tilegfx()) {
-            if (g.level_flags_b() & 0x42) { frame.last_frame_tiles = false; v2_fbw = 320; }
+            if (g.level_flags_b() & LEVELF_NO_MAP) { frame.last_frame_tiles = false; v2_fbw = 320; }
             else { frame.chunk_bg_valid = false; frame.last_frame_tiles = true; v2_fbw = g.eng.view_w; }
         }
     }

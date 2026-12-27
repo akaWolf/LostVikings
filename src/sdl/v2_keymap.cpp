@@ -1,5 +1,6 @@
 #include "v2_keymap.h"
 #include "app/log.h"
+#include "v2_ds_layout.h"   // INPUT_*, the bits of the input word; DS_KEY_*, DS_SPEC_KEY_*: the state bytes of the keys
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -26,43 +27,43 @@ const char* intern(const std::string& s) {
 // Built-in defaults: identical to entries in vikings_keymap.cfg. Used when
 // the file is missing so the binary always runs out-of-the-box.
 const KeyMapEntry kBuiltinDefaults[] = {
-    {"LEFT",   SDLK_LEFT,   0x200,  0},
-    {"RIGHT",  SDLK_RIGHT,  0x100,  0},
-    {"UP",     SDLK_UP,     0x800,  0},
-    {"DOWN",   SDLK_DOWN,   0x400,  0},
-    {"TAB",    SDLK_TAB,    0x2000, 0},
-    {"SPACE",  SDLK_SPACE,  0x8000, 0},
-    {"RETURN", SDLK_RETURN, 0x8000, 0},
-    {"E",      SDLK_e,      0x40,   0},
-    {"S",      SDLK_s,      0x80,   0x918B},
-    {"D",      SDLK_d,      0x4000, 0},
-    {"F",      SDLK_f,      0x8000, 0},
-    {"LCTRL",  SDLK_LCTRL,  0x20,   0x9189},
-    {"RCTRL",  SDLK_RCTRL,  0x20,   0x9189},
-    {"LALT",   SDLK_LALT,   0,      0x91A4},
-    {"RALT",   SDLK_RALT,   0,      0x91A4},
-    {"ESC",    SDLK_ESCAPE, 0x1000, 0},
-    {"M",      SDLK_m,      0,      0x919E},
-    {"X",      SDLK_x,      0,      0x9199},
-    {"F10",    SDLK_F10,    0,      0x91B0},
-    {"DEL",    SDLK_DELETE, 0,      0x91BF},
-    {"Q",      SDLK_q,      0,      0x917C},
-    {"R",      SDLK_r,      0,      0x917F},
-    {"Y",      SDLK_y,      0,      0x9181},
-    {"A",      SDLK_a,      0,      0x918A},
-    {"N",      SDLK_n,      0,      0x919D},
-    {"F4",     SDLK_F4,     0,      0x91AA},
-    {"F5",     SDLK_F5,     0,      0x91AB},
-    {"F6",     SDLK_F6,     0,      0x91AC},
+    {"LEFT",     SDLK_LEFT,      INPUT_LEFT,        0},
+    {"RIGHT",    SDLK_RIGHT,     INPUT_RIGHT,       0},
+    {"UP",       SDLK_UP,        INPUT_UP,          0},
+    {"DOWN",     SDLK_DOWN,      INPUT_DOWN,        0},
+    {"TAB",      SDLK_TAB,       INPUT_INVENTORY,   0},
+    {"SPACE",    SDLK_SPACE,     INPUT_ACTION,      0},
+    {"RETURN",   SDLK_RETURN,    INPUT_ACTION,      0},
+    {"E",        SDLK_e,         INPUT_ITEM,        0},
+    {"S",        SDLK_s,         INPUT_USE,         DS_SPEC_KEY_S},
+    {"D",        SDLK_d,         INPUT_ACTION_2,    0},
+    {"F",        SDLK_f,         INPUT_ACTION,      0},
+    {"LCTRL",    SDLK_LCTRL,     INPUT_PREV_VIKING, 0x9189},
+    {"RCTRL",    SDLK_RCTRL,     INPUT_PREV_VIKING, 0x9189},
+    {"LALT",     SDLK_LALT,      0,                 DS_KEY_ALT},
+    {"RALT",     SDLK_RALT,      0,                 DS_KEY_ALT},
+    {"ESC",      SDLK_ESCAPE,    INPUT_ESC,         0},
+    {"M",        SDLK_m,         0,                 DS_SPEC_KEY_M},
+    {"X",        SDLK_x,         0,                 DS_KEY_X},
+    {"F10",      SDLK_F10,       0,                 DS_KEY_F10},
+    {"DEL",      SDLK_DELETE,    0,                 0x91BF},
+    {"Q",        SDLK_q,         0,                 DS_KEY_Q},
+    {"R",        SDLK_r,         0,                 0x917F},
+    {"Y",        SDLK_y,         0,                 DS_SPEC_KEY_Y},
+    {"A",        SDLK_a,         0,                 0x918A},
+    {"N",        SDLK_n,         0,                 DS_SPEC_KEY_N},
+    {"F4",       SDLK_F4,        0,                 DS_SPEC_KEY_F4},
+    {"F5",       SDLK_F5,        0,                 DS_SPEC_KEY_F5},
+    {"F6",       SDLK_F6,        0,                 DS_SPEC_KEY_F6},
     // 1 / 2 / 3: the DOS game gives them no input bit (they only type password
     // letters); the port's KEYS 1/2/3 option (v2_ui.h viking_keys) selects
     // Erik / Baleog / Olaf by the free bits 0x1 / 0x2 / 0x4 of the input word —
     // masked off while the option is off (v2_input_bits_mask), so the words
     // stay the original's. The spec offsets are the INT9 state bytes, as before.
-    {"1",      SDLK_1,      0x1,    0x916E},
-    {"2",      SDLK_2,      0x2,    0x916F},
-    {"3",      SDLK_3,      0x4,    0x9170},
-    {"F12",    SDLK_F12,    0,      0},
+    {"1",        SDLK_1,         0x1,               0x916E},
+    {"2",        SDLK_2,         0x2,               0x916F},
+    {"3",        SDLK_3,         0x4,               0x9170},
+    {"F12",      SDLK_F12,       0,                 0},
     // The rest of the DOS original's keyboard table (the start-up routine at
     // seg000 eip 0x2C2A..0x2C9C fills word [0x91EC + 2*scancode] with the key's
     // input bit; the INT9 ISR ORs it into word_30BBE). The keypad drives the
@@ -72,20 +73,20 @@ const KeyMapEntry kBuiltinDefaults[] = {
     // prefix is a no-op in the ISR, so the grey Insert/Home/PgUp act as their
     // keypad twins. Every physical key keeps its own action name (the replay
     // event names a physical key: the INT9 letter channel sees its scancode).
-    {"KP8",    SDLK_KP_8,   0x800,  0},
-    {"KP2",    SDLK_KP_2,   0x400,  0},
-    {"KP5",    SDLK_KP_5,   0x400,  0},
-    {"KP4",    SDLK_KP_4,   0x200,  0},
-    {"KP6",    SDLK_KP_6,   0x100,  0},
-    {"KPPLUS", SDLK_KP_PLUS,0x8000, 0},
-    {"KP7",    SDLK_KP_7,   0x20,   0},
-    {"HOME",   SDLK_HOME,   0x20,   0},
-    {"KP0",    SDLK_KP_0,   0x10,   0},
-    {"KP9",    SDLK_KP_9,   0x10,   0},
-    {"INS",    SDLK_INSERT, 0x10,   0},
-    {"PGUP",   SDLK_PAGEUP, 0x10,   0},
-    {"P",      SDLK_p,      0x1000, 0},
-    {"CAPSLOCK", SDLK_CAPSLOCK, 0x2000, 0},
+    {"KP8",      SDLK_KP_8,      INPUT_UP,          0},
+    {"KP2",      SDLK_KP_2,      INPUT_DOWN,        0},
+    {"KP5",      SDLK_KP_5,      INPUT_DOWN,        0},
+    {"KP4",      SDLK_KP_4,      INPUT_LEFT,        0},
+    {"KP6",      SDLK_KP_6,      INPUT_RIGHT,       0},
+    {"KPPLUS",   SDLK_KP_PLUS,   INPUT_ACTION,      0},
+    {"KP7",      SDLK_KP_7,      INPUT_PREV_VIKING, 0},
+    {"HOME",     SDLK_HOME,      INPUT_PREV_VIKING, 0},
+    {"KP0",      SDLK_KP_0,      INPUT_NEXT_VIKING, 0},
+    {"KP9",      SDLK_KP_9,      INPUT_NEXT_VIKING, 0},
+    {"INS",      SDLK_INSERT,    INPUT_NEXT_VIKING, 0},
+    {"PGUP",     SDLK_PAGEUP,    INPUT_NEXT_VIKING, 0},
+    {"P",        SDLK_p,         INPUT_ESC,         0},
+    {"CAPSLOCK", SDLK_CAPSLOCK,  INPUT_INVENTORY,   0},
 };
 
 void load_defaults() {

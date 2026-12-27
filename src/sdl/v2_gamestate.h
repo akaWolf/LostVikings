@@ -18,9 +18,9 @@
 //     still uncertain the tail bytes simply stay raw — identity is unaffected,
 //     so typing can proceed field by field without ever going red.
 //
-// Alias rule: overlapping names from v2_ds_layout.h (VIK_* rows over OBJ_*
-// columns, DS_PAL_SRC_C192/C224 inside DS_PAL_SRC, DS_HUD_SEL_2/3 inside the
-// DS_HUD_SEL triple, ...) are represented by exactly ONE covering field.
+// Alias rule: overlapping names from v2_ds_layout.h (DS_PAL_SRC_C192/C224 inside
+// DS_PAL_SRC, DS_HUD_SEL_BALEOG/_OLAF inside the DS_HUD_SEL triple, ...) are
+// represented by exactly ONE covering field.
 
 #pragma once
 #include <cstdint>
@@ -181,8 +181,8 @@
   F1(prev_viking,        DS_PREV_VIKING) \
   F1(blink_counter,      DS_BLINK_COUNTER) \
   F1(game_mode_ac,       DS_GAME_MODE_AC) \
-  F1(scratch_3ce,        DS_SCRATCH_3CE) \
-  F1(scratch_3d0,        DS_SCRATCH_3D0) \
+  F1(demo_count,         DS_DEMO_COUNT) \
+  F1(demo_keys,          DS_DEMO_KEYS) \
   F1(hud_sel_si,         DS_HUD_SEL_SI) \
   F1(scratch_3d6,        DS_SCRATCH_3D6) \
   F1(scroll_amt_left,    DS_SCROLL_AMT_LEFT) \
@@ -195,11 +195,11 @@
   FN(hud_sel,            DS_HUD_SEL, 3) \
   FN(hud_sel_prev,       DS_HUD_SEL_PREV, 3) \
   F1(hud_draw_di,        DS_HUD_DRAW_DI) \
-  FN(portrait_prev,      DS_PORTRAIT_PREV, 3) \
-  FN(portrait_snd,       DS_PORTRAIT_SND, 3) \
-  FN(portrait_snd_prev,  DS_PORTRAIT_SND_PREV, 3) \
-  FN(hud_health,         DS_HUD_HEALTH, 3) \
-  FN(hud_health_prev,    DS_HUD_HEALTH_PREV, 3) \
+  FN(health_shown,       DS_HEALTH_SHOWN, 3) \
+  FN(shield,             DS_SHIELD, 3) \
+  FN(shield_shown,       DS_SHIELD_SHOWN, 3) \
+  FN(hud_status,         DS_HUD_STATUS, 3) \
+  FN(hud_status_prev,    DS_HUD_STATUS_PREV, 3) \
   F1(hud_blink_field,    DS_HUD_BLINK_FIELD) \
   F1(quit_active,        DS_QUIT_ACTIVE) \
   F1(quit_blink,         DS_QUIT_BLINK) \
@@ -263,16 +263,16 @@
   F1(ui_throttle,        DS_UI_THROTTLE) \
   F1(clip_limit_x,       DS_CLIP_LIMIT_X) \
   F1(clip_limit_y,       DS_CLIP_LIMIT_Y) \
-  F1(spec_mask_1ee, DS_SPEC_MASK_1EE) F1(spec_mask_20a, DS_SPEC_MASK_20A) \
-  F1(spec_mask_210, DS_SPEC_MASK_210) F1(spec_mask_21e, DS_SPEC_MASK_21E) \
-  F1(spec_mask_224, DS_SPEC_MASK_224) F1(spec_mask_226, DS_SPEC_MASK_226) \
-  F1(spec_mask_22a, DS_SPEC_MASK_22A) F1(spec_mask_22c, DS_SPEC_MASK_22C) \
-  F1(spec_mask_22e, DS_SPEC_MASK_22E) F1(spec_mask_25e, DS_SPEC_MASK_25E) \
-  F1(spec_mask_260, DS_SPEC_MASK_260) F1(spec_mask_27a, DS_SPEC_MASK_27A) \
-  F1(spec_mask_27c, DS_SPEC_MASK_27C) F1(spec_mask_27e, DS_SPEC_MASK_27E) \
-  F1(spec_mask_282, DS_SPEC_MASK_282) F1(spec_mask_284, DS_SPEC_MASK_284) \
-  F1(spec_mask_286, DS_SPEC_MASK_286) F1(spec_mask_288, DS_SPEC_MASK_288) \
-  F1(spec_mask_28c, DS_SPEC_MASK_28C) F1(spec_mask_290, DS_SPEC_MASK_290) \
+  F1(keybits_esc,     DS_KEYBITS_ESC)      F1(keybits_tab,     DS_KEYBITS_TAB)      \
+  F1(keybits_e,       DS_KEYBITS_E)        F1(keybits_p,       DS_KEYBITS_P)        \
+  F1(keybits_enter,   DS_KEYBITS_ENTER)    F1(keybits_ctrl,    DS_KEYBITS_CTRL)     \
+  F1(keybits_s,       DS_KEYBITS_S)        F1(keybits_d,       DS_KEYBITS_D)        \
+  F1(keybits_f,       DS_KEYBITS_F)        F1(keybits_space,   DS_KEYBITS_SPACE)    \
+  F1(keybits_caps,    DS_KEYBITS_CAPS)     F1(keybits_home,    DS_KEYBITS_HOME)     \
+  F1(keybits_up,      DS_KEYBITS_UP)       F1(keybits_pgup,    DS_KEYBITS_PGUP)     \
+  F1(keybits_left,    DS_KEYBITS_LEFT)     F1(keybits_kp5,     DS_KEYBITS_KP5)      \
+  F1(keybits_right,   DS_KEYBITS_RIGHT)    F1(keybits_kpplus,  DS_KEYBITS_KPPLUS)   \
+  F1(keybits_down,    DS_KEYBITS_DOWN)     F1(keybits_ins,     DS_KEYBITS_INS)      \
   F1(anim_scroll_dx,     DS_ANIM_SCROLL_DX) \
   F1(anim_scroll_dy,     DS_ANIM_SCROLL_DY) \
   F1(spawn_x,            DS_SPAWN_X) \
@@ -305,7 +305,7 @@
   FR(obj_x_prev,      OBJ_X_PREV,      20, obj_rec, x_prev) \
   FR(obj_y_prev,      OBJ_Y_PREV,      20, obj_rec, y_prev) \
   FR(obj_coll_bits,   OBJ_COLL_BITS,   20, obj_rec, coll_bits) \
-  FR(obj_anim_table,  OBJ_ANIM_TABLE,  20, obj_rec, anim_table) \
+  FR(obj_moved_by,    OBJ_MOVED_BY,    20, obj_rec, moved_by) \
   FR(obj_width,       OBJ_WIDTH,       20, obj_rec, width) \
   FR(obj_height,      OBJ_HEIGHT,      20, obj_rec, height) \
   FR(obj_half_h,      OBJ_HALF_H,      20, obj_rec, half_h) \
@@ -315,27 +315,27 @@
   FR(obj_bbox_x0,     OBJ_BBOX_X0,     20, obj_rec, bbox_x0) \
   FR(obj_bbox_x1,     OBJ_BBOX_X1,     20, obj_rec, bbox_x1) \
   FR(obj_flags,       OBJ_FLAGS,       20, obj_rec, flags) \
-  FR(obj_res_handle,  OBJ_RES_HANDLE,  20, obj_rec, res_handle) \
-  FR(obj_res_cost,    OBJ_RES_COST,    20, obj_rec, res_cost) \
-  FR(obj_state_idx,   OBJ_STATE_IDX,   20, obj_rec, state_idx) \
+  FR(obj_health,      OBJ_HEALTH,      20, obj_rec, health) \
+  FR(obj_damage,      OBJ_DAMAGE,      20, obj_rec, damage) \
+  FR(obj_kind,        OBJ_KIND,        20, obj_rec, kind) \
   FR(obj_class_bits,  OBJ_CLASS_BITS,  20, obj_rec, class_bits) \
   FR(obj_anim_dx,     OBJ_ANIM_DX,     20, obj_rec, anim_dx) \
   FR(obj_anim_dy,     OBJ_ANIM_DY,     20, obj_rec, anim_dy) \
-  FR(obj_spawn_pool,  OBJ_SPAWN_POOL,  20, obj_rec, spawn_pool) \
-  FR(obj_anim_sub,    OBJ_ANIM_SUB,    20, obj_rec, anim_sub) \
-  FR(obj_anim_idx,    OBJ_ANIM_IDX,    20, obj_rec, anim_idx) \
+  FR(obj_spawn_arg,   OBJ_SPAWN_ARG,   20, obj_rec, spawn_arg) \
+  FR(obj_spawn_idx,   OBJ_SPAWN_IDX,   20, obj_rec, spawn_idx) \
+  FR(obj_type,        OBJ_TYPE,        20, obj_rec, type) \
   FR(obj_timer,       OBJ_TIMER,       20, obj_rec, timer) \
   FR(obj_world_x,     OBJ_WORLD_X,     20, obj_rec, world_x) \
   FR(obj_world_y,     OBJ_WORLD_Y,     20, obj_rec, world_y) \
   FR(obj_vel_x_max,   OBJ_VEL_X_MAX,   20, obj_rec, vel_x_max) \
   FR(obj_vel_y_max,   OBJ_VEL_Y_MAX,   20, obj_rec, vel_y_max) \
-  FR(obj_type_id,     OBJ_TYPE_ID,     20, obj_rec, type_id) \
+  FR(obj_tile_class,  OBJ_TILE_CLASS,  20, obj_rec, tile_class) \
   FR(obj_parent,      OBJ_PARENT,      20, obj_rec, parent) \
   FR(obj_child,       OBJ_CHILD,       20, obj_rec, child) \
   FR(obj_sprite_base, OBJ_SPRITE_BASE, 20, obj_rec, sprite_base) \
   FR(obj_state_187d,  OBJ_STATE_187D,  20, obj_rec, state_187d) \
-  FR(obj_state_18a5,  OBJ_STATE_18A5,  20, obj_rec, state_18a5) \
-  FR(obj_state_18cd,  OBJ_STATE_18CD,  20, obj_rec, state_18cd) \
+  FR(obj_event,       OBJ_EVENT,       20, obj_rec, event) \
+  FR(obj_event_arg,   OBJ_EVENT_ARG,   20, obj_rec, event_arg) \
   FR(obj_state_18f5,  OBJ_STATE_18F5,  20, obj_rec, state_18f5) \
   FR(obj_cur_sprite,  OBJ_CUR_SPRITE_IDX, 20, obj_rec, cur_sprite) \
   FR(obj_vel_x,       OBJ_VEL_X,       20, obj_rec, vel_x) \
@@ -678,7 +678,7 @@
 //                     dispatchers). Leftover EXE data - stays raw BN.
 //   spawn_area:       25F6..2B64 (bounds = neighboring proven fields).
 //                     Content is LEVEL-VARIABLE, two overlapping views:
-//                     (a) 14-byte entries indexed OBJ_ANIM_SUB*14 — word
+//                     (a) 14-byte entries indexed OBJ_SPAWN_IDX*14 — word
 //                     x @+0 (FFFF = terminator), flags @+10 (bit 0x800 =
 //                     permanent spawn, 13bbd); (b) the 1133a HUD/pal-anim
 //                     prefix: en-byte, then 3-byte (reload,start,end)
@@ -819,22 +819,6 @@ int  v2_gs_roundtrip_check(const uint8_t* ds, const char* tag);
   A1(scroll_disp_y,      DS_SCROLL_DISP_Y)      \
   A1(scroll_disp_x2,     DS_SCROLL_DISP_X2)     \
   A1(scroll_disp_y2,     DS_SCROLL_DISP_Y2)     \
-  A1(portrait_snd_2,     DS_PORTRAIT_SND_2)     \
-  A1(portrait_snd_3,     DS_PORTRAIT_SND_3)     \
-  A1(vk_state_1,         DS_VK_STATE_1)         \
-  A1(vk_state_2,         DS_VK_STATE_2)         \
-  A1(vk_state_3,         DS_VK_STATE_3)         \
-  A1(vk_state_4,         DS_VK_STATE_4)         \
-  A1(vk_portrait_snd_2,  DS_VK_PORTRAIT_SND_2)  \
-  A1(vk_portrait_snd_3,  DS_VK_PORTRAIT_SND_3)  \
-  A1(hud_scratch_42b,    DS_HUD_SCRATCH_42B)    \
-  A1(hud_scratch_42d,    DS_HUD_SCRATCH_42D)    \
-  A1(hud_sel_2,          DS_HUD_SEL_2)          \
-  A1(hud_sel_3,          DS_HUD_SEL_3)          \
-  A1(hud_track_1,        DS_HUD_TRACK_1)        \
-  A1(hud_track_2,        DS_HUD_TRACK_2)        \
-  A1(vk_health_2,        DS_VK_HEALTH_2)        \
-  A1(vk_health_3,        DS_VK_HEALTH_3)        \
   A1(render_117d,        DS_RENDER_117D)        \
   A1(render_117f,        DS_RENDER_117F)        \
   A1(snd_track_w,        DS_SND_TRACK)          \
@@ -882,7 +866,7 @@ struct V2ObjRec {
     uint16_t x_prev;
     uint16_t y_prev;
     uint16_t coll_bits;
-    uint16_t anim_table;
+    uint16_t moved_by;
     uint16_t width;
     uint16_t height;
     uint16_t half_h;
@@ -892,27 +876,27 @@ struct V2ObjRec {
     uint16_t bbox_x0;
     uint16_t bbox_x1;
     uint16_t flags;
-    uint16_t res_handle;
-    uint16_t res_cost;
-    uint16_t state_idx;
+    uint16_t health;
+    uint16_t damage;
+    uint16_t kind;
     uint16_t class_bits;
     uint16_t anim_dx;
     uint16_t anim_dy;
-    uint16_t spawn_pool;
-    uint16_t anim_sub;
-    uint16_t anim_idx;
+    uint16_t spawn_arg;
+    uint16_t spawn_idx;
+    uint16_t type;
     uint16_t timer;
     uint16_t world_x;
     uint16_t world_y;
     uint16_t vel_x_max;
     uint16_t vel_y_max;
-    uint16_t type_id;
+    uint16_t tile_class;
     uint16_t parent;
     uint16_t child;
     uint16_t sprite_base;
     uint16_t state_187d;
-    uint16_t state_18a5;
-    uint16_t state_18cd;
+    uint16_t event;
+    uint16_t event_arg;
     uint16_t state_18f5;
     uint16_t cur_sprite;
     uint16_t vel_x;

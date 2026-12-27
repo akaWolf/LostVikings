@@ -66,7 +66,7 @@ OPERAND_SCHEMES = {
     0x93: (2, 'fall', None),  # self.field -/+ acc by hflip (1B in helper)
     0x92: (2, 'fall', None),  # partner.field +/- acc by hflip (op_5B/5E: 1B)
     0x95: (2, 'fall', None),  # partner.field -/+... (flip? op_5B : op_5E, 1B)
-    0x17: (3, 'fall', None),  # anim_tbl=0 + two signed vel bytes (es[pc]++ x2)
+    0x17: (3, 'fall', None),  # moved_by=0 + two signed vel bytes (es[pc]++ x2)
 }
 
 CH_LEN = {0:2, 1:1, 2:2, 3:1, 4:0, 5:0, 6:1, 7:2}
@@ -87,11 +87,11 @@ def decode_op14(d, pc):
     return q - pc, [tmpl]
 
 def decode_op49(d, pc):
-    # [op][mode][ch(m&7)][ch(m>>3&7)][anim_idx][word target] -> br
+    # [op][mode][ch(m&7)][ch(m>>3&7)][filter][word target] -> br
     q = pc + 1
     m = d[q]; q += 1
     q += CH_LEN[m & 7]; q += CH_LEN[(m >> 3) & 7]
-    q += 1              # anim_idx
+    q += 1              # filter
     return q + 2 - pc, []
 
 def _chpair(d, q):

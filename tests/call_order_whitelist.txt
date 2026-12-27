@@ -23,7 +23,7 @@ sub_11446 v2_game_mode_init_11446 COND-MERGE 3×11569-ветки → один в
 sub_116ae v2_load_anims_116ae PORT 10e85-para-advance не нужен (линейная адресация, класс D)
 sub_116e3 v2_level_desc_init_116e3 COND-MERGE 12ce4: orig общий JMP-сайт, v2 по-веточно (динамика та же)
 sub_11b0b v2_portrait_sync_11b0b LOOP-ROLLED 3×11aa4 развёрнуто → петля
-sub_120ff v2_hud_health_120ff LOOP-ROLLED 3×117d0 → петля
+sub_120ff v2_hud_status_120ff LOOP-ROLLED 3×117d0 → петля
 sub_1250b v2_vm_ch_dispatch_1250b RESTRUCTURED 15473-getter → V2VM-канал-модель (vmops 21975)
 sub_125a3 v2_vm_ch_escape_125a3 RESTRUCTURED тот же канал-класс
 sub_125fa v2_vm_text_xy_125fa RESTRUCTURED тот же канал-класс
