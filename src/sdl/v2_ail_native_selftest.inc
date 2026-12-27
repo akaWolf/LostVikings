@@ -21,8 +21,12 @@ static uint8_t cap_in(uint16_t) { return 0; }
 // fixtures live in a separate 64K "game memory" segment range (para
 // SEQFIX_PARA..+0xFFF, resolved linearly like the interp's mapped ranges) —
 // one copy per executor so the judged runs can't contaminate each other.
+// The range has to be nobody else's in the interpreter's map: it was the
+// timbre bank's once (v2_ail_interp.cpp BANK_PARA), the port read nothing at
+// all there, and for four months the sequencer's sweeps held two drivers
+// against each other that found no sequence to play (`served` below).
 static uint16_t g_fix_seg = 0;
-static const uint16_t SEQFIX_PARA = 0xE000;
+static const uint16_t SEQFIX_PARA = 0xB000;
 static uint8_t g_seqfix_i[0x10000];   // mapped into the interpreter
 static uint8_t g_seqfix_n[0x10000];   // the native far view
 static uint8_t nat_far_fixture_rd(uint16_t seg, uint16_t off) {
@@ -346,6 +350,8 @@ int v2_ailnat_selftest(void) {
             mapped = 1;
         }
     }
+    int served = 0, registered = 0;       // the ticks that found a sequence to play, the registrations that found one in the file
+    v2_ailnat_set_far_read(nat_far_fixture_rd);
     v2_ailnat_set_far_write(nat_far_fixture_wr);
     for (int t = 0; t < 384; t++) {
         memcpy(idata, isave, isave_n);   // hermetic case
@@ -465,18 +471,19 @@ int v2_ailnat_selftest(void) {
             }
             for (int o = 0xB8; o < 0x148; o++)                // controller rows
                 q[so + o] = (xrnd() & 1) ? 0xFF : (uint8_t)(xrnd() & 0x7F);
-            // preloaded deferred notes
-            int pend = (int)(xrnd() & 3);
+            // preloaded deferred notes: a few, or the queue full to its last entry
+            const bool crowd = (xrnd() & 7) == 0;
+            int pend = crowd ? 0x20 + (int)(xrnd() & 0x3F) : (int)(xrnd() & 3);
             for (int o = 0; o < 0x20; o++) q[so + 0x148 + o] = 0xFF;
             for (int pn = 0; pn < pend; pn++) {
                 int slot = (int)(xrnd() % 0x20);
                 if (q[so + 0x148 + slot] != 0xFF) continue;
                 q[so + 0x148 + slot] = (uint8_t)(xrnd() & 0xF);
                 q[so + 0x168 + slot] = (uint8_t)(xrnd() & 0x7F);
-                uint16_t dr = (uint16_t)(xrnd() & 0x3);
+                uint16_t dr = (uint16_t)(xrnd() & (crowd ? 0x7 : 0x3));
                 q[so + 0x188 + slot * 2] = (uint8_t)dr;
                 q[so + 0x189 + slot * 2] = 0;
-                q[so + 0x1C8 + slot * 2] = 0; q[so + 0x1C9 + slot * 2] = 0;
+                q[so + 0x1C8 + slot * 2] = crowd && (xrnd() & 7) == 0; q[so + 0x1C9 + slot * 2] = 0;   // 65536 ticks and more
                 q[so + 0x20] = (uint8_t)(q[so + 0x20] + 1);
             }
             // indirection table for controller 0x73
@@ -541,6 +548,7 @@ int v2_ailnat_selftest(void) {
         v2_ail_interp_set_io_hooks(cap_out, cap_in);
         for (int tk = 0; tk < ticks; tk++)
             v2_ail_interp_call(0x331E, (const uint16_t*)0, 0);
+        served += memcmp(g_seqfix_n, g_seqfix_i, sizeof(g_seqfix_i)) != 0;
         v2_ail_interp_set_io_hooks(old_o, old_i);
         g_capw = 1;
         nat_out_fn so_ = g_natw->out; nat_in_fn si_ = g_natw->in;
@@ -568,6 +576,53 @@ int v2_ailnat_selftest(void) {
             }
         }
     }
+
+    // --- the tick's beat clock, 3393..33AE ---------------------------------
+    // The sum of the beat's fraction and a tick's share against the beat's length, word by word: the high words
+    // equal, one below, one above, the low words at the ends of the signed and of the unsigned range. One sequence
+    // at tempo 100 (a step a tick) with no note and no event due: the clock alone. The two are compared behind
+    // each of two ticks: a beat ended a tick early or late has the same count and fraction behind the second.
+    {
+        static const uint16_t EDGE[8] = {0x0000, 0x0001, 0x0620, 0x7FFF, 0x8000, 0x8001, 0x87D4, 0xFFFF};
+        for (int t = 0; t < 96; t++) {
+            memcpy(idata, isave, isave_n);
+            memset(g_seqfix_i, 0, sizeof(g_seqfix_i));
+            const uint16_t so = 0x100, per_h = 0x007B;
+            const uint16_t sum_h = (uint16_t)(per_h + (t < 64 ? 0 : t < 80 ? -1 : 1));
+            const uint16_t sum_l = EDGE[t < 64 ? t >> 3 : t & 7];
+            const uint16_t per_l = EDGE[t < 64 ? t & 7 : (t >> 3) & 1 ? 7 - (t & 7) : t & 7];
+            const uint32_t inc = 0x411AAu, was = (((uint32_t)sum_h << 16) | sum_l) - inc;
+            idata[0x294F] = 1; idata[0x2950] = 0;                                   // one sequence
+            idata[0x2953] = idata[0x2954] = 0;                                      // not inside a tick
+            idata[0x2955] = idata[0x2956] = idata[0x2957] = idata[0x2958] = idata[0x2959] = idata[0x295A] = 0;
+            idata[0x292F] = (uint8_t)so; idata[0x2930] = (uint8_t)(so >> 8);
+            idata[0x2931] = (uint8_t)SEQFIX_PARA; idata[0x2932] = (uint8_t)(SEQFIX_PARA >> 8);
+            uint8_t* const q = g_seqfix_i + so;
+            q[0x1A] = 1;                                                            // playing
+            q[0x1E] = 0x40;                                                         // no event due
+            q[0x32] = q[0x34] = 100;                                                // the tempo and its target
+            q[0x3E] = (uint8_t)(t & 3); q[0x40] = 7; q[0x42] = 4;                   // the beat, the measure, four beats to it
+            st32(q + 0x44, inc); st32(q + 0x48, was);
+            st16(q + 0x4C, per_l); st16(q + 0x4E, per_h);
+            memcpy(g_natw->mem, idata, isave_n);
+            memcpy(g_seqfix_n, g_seqfix_i, sizeof(g_seqfix_i));
+            bool same = true;
+            for (int tk = 0; tk < 2 && same; tk++) {
+                v2_ail_interp_call(0x331E, (const uint16_t*)0, 0);
+                v2_ailnat_fn67_serve_driver_331e();
+                same = memcmp(g_natw->mem, idata, isave_n) == 0 && memcmp(g_seqfix_n, g_seqfix_i, sizeof(g_seqfix_i)) == 0;
+            }
+            cases++;
+            if (!same) {
+                fails++;
+                const uint8_t* const n = g_seqfix_n + so;
+                if (fails <= 4)
+                    fprintf(stderr, "AILNAT-DIFF beat t=%d: %04X:%04X against %04X:%04X — the driver's beat %u, measure %u, fraction %08X, the port's %u, %u, %08X\n",
+                            t, sum_h, sum_l, per_h, per_l, q[0x3E], q[0x40], ld32u(q + 0x48), n[0x3E], n[0x40], ld32u(n + 0x48));
+            }
+        }
+    }
+    v2_ailnat_set_far_read(nullptr);
     v2_ailnat_set_far_write(nullptr);
 
     // --- fn surface: boot -> register -> load timbres -> play -> fade ------
@@ -576,6 +631,7 @@ int v2_ailnat_selftest(void) {
     // (fn97), the fn9B/fn9C timbre load loop from bank-format records,
     // start (fnAA), ticks, a volume fade (fnB1), more ticks, stop (fnAB),
     // status reads — everything judged as one OUT stream + both images.
+    v2_ailnat_set_far_read(nat_far_fixture_rd);
     v2_ailnat_set_far_write(nat_far_fixture_wr);
     v2_ailnat_set_self_seg(g_fix_seg);
     for (int t = 0; t < 128; t++) {
@@ -735,6 +791,7 @@ int v2_ailnat_selftest(void) {
         }
         g_natw->out = so_; g_natw->in = si_;
         cases++;
+        registered += ih != 0xFFFF;
         int bad = (ih != nh || memcmp(iax, nax, sizeof(iax)) != 0);
         if (!bad) bad = (g_capn[0] != g_capn[1] ||
                    memcmp(g_cap[0], g_cap[1], sizeof(g_cap[0][0]) * g_capn[0]) != 0);
@@ -755,12 +812,14 @@ int v2_ailnat_selftest(void) {
             }
         }
     }
+    v2_ailnat_set_far_read(nullptr);
     v2_ailnat_set_far_write(nullptr);
 
     // --- the non-game surface over a full lifecycle ---------
     // Same lifecycle as the fn-surface sweep, with an RBRN chunk in the XMID
     // and a deterministic batch of the remaining fns judged by return value,
     // OUT stream and both images.
+    v2_ailnat_set_far_read(nat_far_fixture_rd);
     v2_ailnat_set_far_write(nat_far_fixture_wr);
     v2_ailnat_set_self_seg(g_fix_seg);
     for (int t = 0; t < 96; t++) {
@@ -965,6 +1024,7 @@ int v2_ailnat_selftest(void) {
         }
         g_natw->out = so_; g_natw->in = si_;
         cases++;
+        registered += ih != 0xFFFF;
         int bad = (ih != nh || memcmp(iax, nax, sizeof(iax)) != 0);
         if (!bad) bad = (g_capn[0] != g_capn[1] ||
                    memcmp(g_cap[0], g_cap[1], sizeof(g_cap[0][0]) * g_capn[0]) != 0);
@@ -987,10 +1047,16 @@ int v2_ailnat_selftest(void) {
             }
         }
     }
+    v2_ailnat_set_far_read(nullptr);
     v2_ailnat_set_far_write(nullptr);
 
     memcpy(idata, isave, isave_n);   // restore the live driver image
     v2_ailnat_attach(live, live_size);
+    // (Of the 384 ticks one in eight has a sequence that is over: with one alone nothing is served.)
+    if (served < 320 || registered != 128 + 96) {
+        fails++;
+        fprintf(stderr, "AILNAT-DIFF the sequencer's sweeps compare nothing: %d of 384 ticks found a sequence to play, %d of 224 registrations one in the file\n", served, registered);
+    }
     fprintf(stderr, "AILNAT-SELFTEST: cases=%d fails=%d\n", cases, fails);
     return fails == 0;
 }

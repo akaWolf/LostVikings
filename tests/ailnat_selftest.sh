@@ -14,7 +14,7 @@ set -u
 export V2_CONTENT=0   # the canon content: never the content/ pack of the repo root (v2_main.cpp)
 cd "$(dirname "$0")/.."
 BIN=${BIN:-vikings_headless}
-CASES=3168            # AILNAT-SELFTEST: cases=... as of 2026-12
+CASES=3264            # AILNAT-SELFTEST: cases=... as of 2026-12
 if [ ! -x "./$BIN" ]; then echo "FAIL: $BIN not built (TEST=1 HEADLESS=1 RELEASE=1 make)"; exit 2; fi
 if [ ! -f DATA.DAT ]; then echo "SKIP: no DATA.DAT (the driver is a chunk of it)"; exit 0; fi
 D=$(mktemp -d /tmp/lv_ailnat_XXXXXX)

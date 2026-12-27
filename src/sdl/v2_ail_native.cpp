@@ -1115,6 +1115,49 @@ uint16_t v2_ailnat_xmidi_sysex_3286(uint16_t sg, uint16_t so) {
 }
 
 // ---------------------------------------------------------------------------
+// 33EE..344D: the tick's walk over the queue of notes a sequence has sounding, 32 entries with the channel (FFh — free),
+// the note and the ticks left; an entry whose time is up gets its note off. The next entry in use is found by a REPZ
+// SCASB, and that goes on behind the entry with the count CX has left. Behind the last entry CX is 0: the scan looks at
+// nothing, and the JE behind it (33FF) sees the zero flag of the instruction in front, not of a comparison. So
+//   - with time left in the last entry it is the flag of the SBB of the time's high word (340Dh): 0 — the walk is over;
+//     not 0, a note of 65536 ticks and more — the same entry again, a tick taken off it each time, until it is;
+//   - with the last entry's note just ended it is the flag of the DEC of the count of notes (3448h), and with other notes
+//     still sounding the ended entry is taken again and ends again, once for every one of them: its channel is FFh now,
+//     the channel map's byte for that is the entry's own channel, FFh, and the active notes' byte the one at 2B1Ah —
+//     code: the first of `mov bx, ds` in the walk through a file of sequences (nat_find_seq_2a3d). The count is 0
+//     behind that, and the notes it stood for sound until something else ends them.
+// ---------------------------------------------------------------------------
+static void nat_expire_notes_33ee(uint16_t sg, uint16_t so) {
+    uint16_t di = 0, cx = ail::MAX_NOTES;                      // 33EE lea di,[si+148h] / 33F4 mov cx, 20h
+    bool zf = false;
+    for (;;) {
+        while (cx) {                                          // 33FD repz scasb, al = FFh
+            cx--;
+            zf = fr8(sg, (uint16_t)(so + ST::note_chan + di++)) == 0xFF;
+            if (!zf) break;
+        }
+        if (zf) return;                                       // 33FF je 33B7
+        const uint16_t i = (uint16_t)(di - 1);
+        const uint16_t lo = (uint16_t)(so + ST::note_time_l + i * 2), hi = (uint16_t)(so + ST::note_time_h + i * 2);
+        const uint16_t tl = fr16(sg, lo), th = fr16(sg, hi), borrow = tl == 0;
+        fw16(sg, lo, (uint16_t)(tl - 1));                     // 3408 sub / sbb
+        fw16(sg, hi, (uint16_t)(th - borrow));
+        zf = (uint16_t)(th - borrow) == 0;
+        if ((int32_t)(int16_t)th - borrow >= 0) continue;     // 3412 jge 33FD
+        const uint8_t chb = fr8(sg, (uint16_t)(so + ST::note_chan + i));      // 3414: its time is up
+        fw8(sg, (uint16_t)(so + ST::note_chan + i), 0xFF);
+        const uint8_t note = fr8(sg, (uint16_t)(so + ST::note_num + i));
+        const uint16_t mch = fr8(sg, (uint16_t)(so + ST::chan_map + chb));
+        wr8n((uint16_t)(mch + ail::active_notes), (uint8_t)(rd8n((uint16_t)(mch + ail::active_notes)) - 1));
+        v2_ailnat_send_midi_message_2629((uint16_t)(mch | 0x80), note, 0);
+        const uint16_t left = (uint16_t)(fr16(sg, (uint16_t)(so + ST::note_count)) - 1);
+        fw16(sg, (uint16_t)(so + ST::note_count), left);      // 3448 dec
+        if (left == 0) return;                                // 344D jmp 33B7
+        zf = false;                                           // 344B jne 33F7
+    }
+}
+
+// ---------------------------------------------------------------------------
 // 331E: the timer tick — walk the sequence handles; per playing sequence
 // run the tempo accumulator, the beat clock, the deferred note-offs, the
 // event reader and the tempo/volume ramps. Every branch mirrors the listing.
@@ -1148,7 +1191,11 @@ void v2_ailnat_fn67_serve_driver_331e(void) {
                            | ((uint32_t)fr16(sg, (uint16_t)(so + ST::time_fraction_h)) << 16));
                     uint32_t per = (uint32_t)(fr16(sg, (uint16_t)(so + ST::time_per_beat_l))
                                    | ((uint32_t)fr16(sg, (uint16_t)(so + ST::time_per_beat_h)) << 16));
-                    if ((int32_t)clk >= (int32_t)per) {       // 339F..33A9
+                    // 339F cmp dx,[4E] / jg / jl / 33A6 cmp ax,[4C] / jge: the high words as signed numbers, and behind
+                    // equal ones the low words as signed numbers too — a low half of 8000h and more lies below every
+                    // other, and such a beat ends with the next step
+                    const int16_t clk_h = (int16_t)(clk >> 16), per_h = (int16_t)(per >> 16);
+                    if (clk_h > per_h || (clk_h == per_h && (int16_t)clk >= (int16_t)per)) {
                         clk -= per;                           // 3333
                         uint16_t beat = (uint16_t)(fr16(sg, (uint16_t)(so + ST::beat_count)) + 1);
                         fw16(sg, (uint16_t)(so + ST::beat_count), beat);
@@ -1161,31 +1208,7 @@ void v2_ailnat_fn67_serve_driver_331e(void) {
                     fw16(sg, (uint16_t)(so + ST::beat_fraction_l), (uint16_t)clk);   // 33AB
                     fw16(sg, (uint16_t)(so + ST::beat_fraction_h), (uint16_t)(clk >> 16));
                     // 33B1: deferred note-offs
-                    if (fr16(sg, (uint16_t)(so + ST::note_count)) != 0) {
-                        for (uint16_t i = 0; i < ail::MAX_NOTES; ) {    // 33EE scan
-                            if (fr8(sg, (uint16_t)(so + ST::note_chan + i)) == 0xFF) {
-                                i++; continue;
-                            }
-                            uint32_t d = (uint32_t)(fr16(sg, (uint16_t)(so + ST::note_time_l + i * 2))
-                                       | ((uint32_t)fr16(sg, (uint16_t)(so + ST::note_time_h + i * 2)) << 16));
-                            d -= 1;                           // 3408 sub/sbb
-                            fw16(sg, (uint16_t)(so + ST::note_time_l + i * 2), (uint16_t)d);
-                            fw16(sg, (uint16_t)(so + ST::note_time_h + i * 2), (uint16_t)(d >> 16));
-                            if ((int32_t)d >= 0) { i++; continue; }   // 3412 jge
-                            // 3414: expired — fire the note off
-                            uint8_t chb = fr8(sg, (uint16_t)(so + ST::note_chan + i));
-                            fw8(sg, (uint16_t)(so + ST::note_chan + i), 0xFF);
-                            uint8_t note = fr8(sg, (uint16_t)(so + ST::note_num + i));
-                            uint16_t mch = fr8(sg, (uint16_t)(so + ST::chan_map + chb));
-                            wr8n((uint16_t)(mch + ail::active_notes),
-                                 (uint8_t)(rd8n((uint16_t)(mch + ail::active_notes)) - 1));
-                            v2_ailnat_send_midi_message_2629((uint16_t)(mch | 0x80), note, 0);
-                            uint16_t pc = (uint16_t)(fr16(sg, (uint16_t)(so + ST::note_count)) - 1);
-                            fw16(sg, (uint16_t)(so + ST::note_count), pc);      // 3448
-                            if (pc == 0) break;               // je -> 33B7
-                            i++;
-                        }
-                    }
+                    if (fr16(sg, (uint16_t)(so + ST::note_count)) != 0) nat_expire_notes_33ee(sg, so);
                     // 33B7: event countdown
                     int16_t t1E = (int16_t)(fr16(sg, (uint16_t)(so + ST::interval_cnt)) - 1);
                     fw16(sg, (uint16_t)(so + ST::interval_cnt), (uint16_t)t1E);
@@ -1729,7 +1752,8 @@ void v2_ailnat_fn9C_install_timbre_18db(uint16_t bank, uint16_t patch,
 
 // 2A3D(far, count): find the count-th 'FORM XMID' inside a CAT/FORM file.
 // Returns the far pointer through *oseg:*ooff (0:0 = not found).
-static void nat_find_seq_2a3d(uint16_t sg, uint16_t so, uint16_t count,
+// bx: the caller's register, the handle that is free — for the instruction at 2B1Ah, below.
+static void nat_find_seq_2a3d(uint16_t sg, uint16_t so, uint16_t count, uint16_t bx,
                                uint16_t* oseg, uint16_t* ooff) {
     uint16_t cx = (uint16_t)(count + 1);          // 2A46
     for (;;) {                                    // 2A4D top-level scan
@@ -1760,9 +1784,14 @@ static void nat_find_seq_2a3d(uint16_t sg, uint16_t so, uint16_t count,
                                  | ((uint32_t)fr8(sg, (uint16_t)(so + 6)) << 8)
                                  |  fr8(sg, (uint16_t)(so + 7));
                     csz += 8;                     // 2B0A
-                    if ((int32_t)(rest - csz) < 0) { *oseg = 0; *ooff = 0; return; }
-                    rest -= csz;                  // 2B10
-                    uint32_t lin = ((uint32_t)sg << 4) + so + csz;    // 2B18
+                    if ((int32_t)rest < (int32_t)csz) { *oseg = 0; *ooff = 0; return; }   // 2B10 sub / sbb / jl
+                    rest -= csz;
+                    // 2B1A mov bx, ds (8C DB) — as long as it stands there. A note that ends in the last entry of a
+                    // sequence's queue with others sounding takes one off its first byte for each of those (nat_expire_notes_33ee);
+                    // what that makes of it, 8Bh down to 84h, leaves bx as it is, and the walk goes on from the handle's
+                    // paragraph. (With 83h the instructions behind it fall apart as well, and the original is lost.)
+                    const uint16_t from = rd8n(0x2B1A) == 0x8C ? sg : bx;
+                    uint32_t lin = ((uint32_t)from << 4) + so + csz;  // 2B1C
                     so = (uint16_t)(lin & 0xF);
                     sg = (uint16_t)(lin >> 4);
                 }
@@ -1828,7 +1857,7 @@ uint16_t v2_ailnat_fn97_register_seq_37f6(uint16_t seq_off, uint16_t seq_seg,
         if (rd16n((uint16_t)(bx + (ail::sequence_state + 2))) == 0) { handle = bx; break; }
     if (handle == 0xFFFF) return 0xFFFF;          // 3814
     uint16_t xg = 0, xo = 0;
-    nat_find_seq_2a3d(seq_seg, seq_off, index, &xg, &xo);    // 3827
+    nat_find_seq_2a3d(seq_seg, seq_off, index, handle, &xg, &xo);    // 3827
     if (xg == 0) return 0xFFFF;                   // 382D
     uint16_t si = st_off, sgm = st_seg;           // 3843 lds [bp+0xE]
     wr16n((uint16_t)(handle + ail::sequence_state), si);
