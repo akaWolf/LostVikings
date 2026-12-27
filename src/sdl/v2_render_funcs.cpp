@@ -364,9 +364,7 @@ void v2_swap_render_buf(GameState& g) {
     if (!g.eng.front) return;                // the window shows the front engine's game: another engine publishes nothing
     V2Frame& frame = g.eng.frame;
     V2Video& video = g.eng.video;
-#ifdef V2_RENDER_FROM_SHADOW
     if (!frame.vm_in_frame) return;
-#endif
     // debug: V2_DSHASH=1 — one line per publish in EITHER build: the game frame, a running
     // publish counter and the FNV-1a hash of the whole shadow DS. The two builds' sequences
     // of one replay must be identical line for line (the DS timelines agree).
@@ -848,9 +846,7 @@ void v2_draw_tiles(uint16_t ds_val) {
     V2Frame& frame = v2_render_eng().frame;
     V2Pages& pages = v2_render_eng().pages;
     V2Video& video = v2_render_eng().video;
-#ifdef V2_RENDER_FROM_SHADOW
     if (!v2_tls_presenter && !frame.vm_in_frame && !frame.compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
-#endif
     if (!myDrawInfo_v2 || !v2_m2c_base) return;
 
     const GameState& g = v2_render_state();
@@ -942,7 +938,6 @@ void v2_draw_tiles(uint16_t ds_val) {
     const bool par_on = (v2_tls_par ? v2_tls_par : &g.eng.parallax)->on;   // (a presenter's pass: the flip's layer)
     const int lead8 = v2_tls_kx_lead / 8;   // the buffer's tile columns / rows left of / above the frame
 
-#ifdef V2_RENDER_FROM_SHADOW
     // A presenter's pass paints from the flip's own copies — its FS snapshot (UX stage 9) and its tile graphics:
     // the flip's, not the level the game has reached — and resolves no segment of the game's: the resolution
     // reads the game's DS and the flags of its segments, which a level's load rewrites.
@@ -950,10 +945,6 @@ void v2_draw_tiles(uint16_t ds_val) {
     // FS stands (engine/memory.h reg_fs), the graphics where ds:2E5Fh says.
     const uint8_t* fs_base = v2_tls_presenter ? v2_tls_fs : v2_far_read(g.eng.mem.reg_fs, 0, sizeof frame.fs_window, frame.fs_window, g);
     const uint8_t* tgfx_base = v2_tls_presenter ? v2_tls_tgfx : v2_far_read(tgfx_seg, 0, sizeof frame.tgfx_window, frame.tgfx_window, g);
-#else
-    uint8_t* fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
-    uint8_t* tgfx_base = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
-#endif
 
     uint16_t scroll_x = g.scroll_row();   // tile-row scroll (vp_y>>3)
     uint16_t scroll_y = g.scroll_col();   // tile-column scroll (vp_x>>3)
@@ -1240,7 +1231,6 @@ static void v2_raster_sprite(uint8_t* buf, const SpriteDraw& draw) {
 
     // Sprite data: resolve segment to shadow buffer, add offset.
     // sprite_off = 1-based offset to first data byte; mask at offset-1.
-#ifdef V2_RENDER_FROM_SHADOW
     uint8_t* seg_base = rec_data ? nullptr : v2_resolve_segment(sprite_seg, v2_render_state());
     if (!seg_base && !rec_data) return;
     // The stream from the live bank: 4 sections of num_strips strips, 9 bytes each, from offset-1 as the original's
@@ -1250,10 +1240,6 @@ static void v2_raster_sprite(uint8_t* buf, const SpriteDraw& draw) {
     const uint32_t stream_len = 36u * (uint32_t)num_strips;
     if (seg_base && gathered.size() < stream_len) gathered.resize(stream_len);
     const uint8_t* sprite = seg_base ? v2_far_read(sprite_seg, (uint16_t)(sprite_off - 1), stream_len, gathered.data(), v2_render_state()) : nullptr;
-#else
-    uint32_t sprite_linear = ((uint32_t)sprite_seg << 4) + sprite_off - 1;
-    uint8_t* sprite = v2_m2c_base + sprite_linear;
-#endif
 
     // sx(col) computes the screen x for a given data column.
     auto sx = [&](int col) -> int {
@@ -1422,14 +1408,9 @@ void v2_tile_bases(const GameState& g, const uint8_t** tgfx, const uint8_t** gs)
     *tgfx = nullptr; *gs = nullptr;
     const uint16_t tgfx_seg = g.seg_tilegfx(), gs_seg = g.seg_gs();
     if (!(tgfx_seg && gs_seg && v2_m2c_base)) return;
-#ifdef V2_RENDER_FROM_SHADOW
     V2Frame& frame = g.eng.frame;
     *tgfx = v2_far_read(tgfx_seg, 0, sizeof frame.tgfx_window, frame.tgfx_window, g);
     *gs = v2_far_read(gs_seg, 0, sizeof frame.gsm_window, frame.gsm_window, g);
-#else
-    *tgfx = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
-    *gs = v2_m2c_base + ((uint32_t)gs_seg << 4);
-#endif
 }
 // the same for a pass: a presenter's pass takes the copies of the flip it composes — or none, when the flip
 // carries none — and resolves nothing of the game's
@@ -1502,7 +1483,6 @@ static const uint8_t* v2_cmd_live_data(const V2DrawCmd& c) {
         return v2_glyph_bytes(v2_render_state(), c.off, cell);
     }
     if (!c.seg) return nullptr;
-#ifdef V2_RENDER_FROM_SHADOW
     uint8_t* seg_base = v2_resolve_segment(c.seg, v2_render_state());
     if (!seg_base) return nullptr;
     // the rasteriser's stream: v2_cmd_data_len bytes from offset-1, each where the original's memory has it
@@ -1511,9 +1491,6 @@ static const uint8_t* v2_cmd_live_data(const V2DrawCmd& c) {
     const uint32_t len = v2_cmd_data_len(c);
     if (gathered.size() < len) gathered.resize(len);
     return v2_far_read(c.seg, (uint16_t)(c.off - 1), len, gathered.data(), v2_render_state());
-#else
-    return v2_m2c_base + ((uint32_t)c.seg << 4) + c.off - 1;
-#endif
 }
 // A page's list before it takes more: baked when it has grown past the tidy sizes and doubled since its last
 // bake (v2_render_funcs.h) — the bake drops the records with no live cell left and lays the arena out anew. What
@@ -2264,9 +2241,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
       if (tr && !v2_tls_presenter && g_engine.game_frame >= f0 && g_engine.game_frame <= f1)
           v2_log(Log::Render, "V2-SPRPASS f%d %s in_frame=%d base=%d late_list=%d/%d\n", g_engine.game_frame, late_gate ? "late " : "early",
                   (int)frame.vm_in_frame, (int)(v2_m2c_base != nullptr && myDrawInfo_v2 != nullptr), (int)pages.late_valid, pages.late_n); }
-#ifdef V2_RENDER_FROM_SHADOW
     if (!v2_tls_presenter && !frame.vm_in_frame && !frame.compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
-#endif
     if (!v2_m2c_base || !myDrawInfo_v2) return;
 
     const GameState& g = v2_render_state();
@@ -2385,9 +2360,7 @@ static void v2_render_tile_masked(uint8_t* buf, const uint8_t* tgfx_base,
 void v2_draw_flagged_tiles(uint16_t ds_val) {
     V2Frame& frame = v2_render_eng().frame;
     V2Pages& pages = v2_render_eng().pages;
-#ifdef V2_RENDER_FROM_SHADOW
     if (!v2_tls_presenter && !frame.vm_in_frame && !frame.compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
-#endif
     if (!myDrawInfo_v2 || !v2_m2c_base) return;
 
     const GameState& g = v2_render_state();
@@ -2403,16 +2376,10 @@ void v2_draw_flagged_tiles(uint16_t ds_val) {
     if ((v2_tls_presenter || frame.last_frame_tiles) && !v2_tls_par_separate) v2_draw_parallax_pass(g, buf, 0x2000);   // (the presenter's own layer under the presentation camera when separate)
     if (v2_tls_fg_from_page) return;   // the flagged tiles are the page's V2_CMD_FGTILE commands (v2_render_funcs.h)
 
-#ifdef V2_RENDER_FROM_SHADOW
     // (a presenter's pass: the flip's own copies and nothing of the game's — the tile pass's note)
     const uint8_t* fs_base = v2_tls_presenter ? v2_tls_fs : v2_far_read(g.eng.mem.reg_fs, 0, sizeof frame.fs_window, frame.fs_window, g);
     const uint8_t *tgfx_base = nullptr, *gs_base = nullptr;
     v2_fg_bases(g, &tgfx_base, &gs_base);
-#else
-    uint8_t* fs_base = v2_m2c_base + ((uint32_t)fs_seg << 4);
-    uint8_t* tgfx_base = v2_m2c_base + ((uint32_t)tgfx_seg << 4);
-    uint8_t* gs_base = v2_m2c_base + ((uint32_t)gs_seg << 4);
-#endif
     if (!fs_base || !tgfx_base || !gs_base) return;   // (a flip that carries no tile graphics: no tiles to repaint)
 
     uint16_t scroll_x = g.scroll_row();
@@ -2491,9 +2458,7 @@ void v2_draw_flagged_tiles(uint16_t ds_val) {
 void v2_draw_ui(uint16_t ds_val) {
     V2Frame& frame = v2_render_eng().frame;
     V2Video& video = v2_render_eng().video;
-#ifdef V2_RENDER_FROM_SHADOW
     if (!v2_tls_presenter && !frame.vm_in_frame && !frame.compose_at_flip) return;   // (a presenter's pass does not read the game thread's flags)
-#endif
     if (!myDrawInfo_v2 || !v2_m2c_base) return;
 
     const GameState& g = v2_render_state();
@@ -2674,9 +2639,7 @@ static inline void v2_hud_pixel(V2Frame& frame, int x, int y, uint8_t color) {
 // ============================================================================
 void v2_draw_hud_background(uint16_t ds_val, uint16_t chunk_seg, uint16_t plane_size) {
     V2Frame& frame = v2_render_eng().frame;
-#ifdef V2_RENDER_FROM_SHADOW
     if (!frame.vm_in_frame) return;
-#endif
     if (!v2_m2c_base) return;
 
     // V2 VM loads chunk into the chunk segment (v2_read_raw_chunk). A plane's bytes are read as the original's
@@ -2764,9 +2727,7 @@ void v2_draw_hud_portrait(uint16_t ds_val, uint16_t viking_di, uint16_t portrait
     // split-screen band. Dead branch on canonical data.
     { if (!(g_game.byte(0x25CF) & 1)) return; }
 
-#ifdef V2_RENDER_FROM_SHADOW
     if (!frame.vm_in_frame) return;
-#endif
     if (!v2_m2c_base) return;
 
     const GameState& g = v2_render_state();
@@ -2805,9 +2766,7 @@ void v2_draw_hud_item(uint16_t ds_val, uint16_t slot_di, uint16_t item_ax) {
     // split-screen band. Dead branch on canonical data.
     { if (!(g_game.byte(0x25CF) & 1)) return; }
 
-#ifdef V2_RENDER_FROM_SHADOW
     if (!frame.vm_in_frame) return;
-#endif
     if (!v2_m2c_base) return;
 
     const GameState& g = v2_render_state();
@@ -2865,9 +2824,7 @@ void v2_draw_hud_selector(uint16_t ds_val, uint16_t slot_di) {
     // painters (dead branch on canonical data — see the note there).
     { if (!(g_game.byte(0x25CF) & 1)) return; }
 
-#ifdef V2_RENDER_FROM_SHADOW
     if (!frame.vm_in_frame) return;
-#endif
     if (!v2_m2c_base) return;
 
     const GameState& g = v2_render_state();
@@ -2935,9 +2892,7 @@ void v2_draw_hud_healthbar(uint16_t ds_val, uint16_t health_ax, uint16_t viking_
     // split-screen band. Dead branch on canonical data.
     { if (!(g_game.byte(0x25CF) & 1)) return; }
 
-#ifdef V2_RENDER_FROM_SHADOW
     if (!frame.vm_in_frame) return;
-#endif
     if (!v2_m2c_base) return;
 
     const GameState& g = v2_render_state();

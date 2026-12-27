@@ -1684,7 +1684,6 @@ void v2_mark_dirty_bottom_166bc(GameState& g) {
 
 // v2 full frame render helper — callable from anywhere in game loop.
 // Reads from shadow DS/tilemap/sprites — no real DS dependency.
-// ds_val parameter passed through for API compatibility but ignored under V2_RENDER_FROM_SHADOW.
 // v2_current_ds_val: engine/memory.cpp
 
 void v2_do_render(GameState& g) {

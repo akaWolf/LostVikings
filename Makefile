@@ -103,7 +103,7 @@ ADL_DEFINES := -DADLMIDI_DISABLE_DOSBOX_EMULATOR \
 
 INCLUDES := -I ./src/runtime/ -I ./src/rendering/ -I ./src/sdl
 
-V2_DEFINES := -DV2_RENDER_FROM_SHADOW
+V2_DEFINES :=
 # The game — the standalone v2 build (-DV2_ONLY: the orig sub_* functions are
 # never called, the v2 phase functions run everything on the shadow DS, v2
 # sub_12352 reads SDL input directly) — is the DEFAULT. TEST=1 builds test

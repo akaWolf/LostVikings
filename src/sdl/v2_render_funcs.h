@@ -10,14 +10,6 @@
 #include <SDL2/SDL.h>
 #include "v2_gamestate.h"   // GameState
 
-// When defined, v2 renderer reads DS data (viewport, objects, flags, scroll)
-// from v2 VM's shadow DS instead of real DS. This makes rendering independent
-// from the original VM — v2 VM's writes to shadow are what gets rendered.
-// Tile map and tile/sprite graphics segments remain shared (read-only level data).
-#ifndef V2_RENDER_FROM_SHADOW
-#define V2_RENDER_FROM_SHADOW
-#endif
-
 // =====================================================================================================================
 // The emulated memory and the frame gate
 // =====================================================================================================================

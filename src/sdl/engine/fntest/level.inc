@@ -6,15 +6,11 @@
 // harness, v2_fn_test.cpp's ft_world_bind.)
 void v2_fntest_call_115d2(uint8_t* shadow) {
 GameState w{shadow};
-#ifdef V2_RENDER_FROM_SHADOW
     // unit world: the draw layer gates on the engine's frame.vm_in_frame (render thread
     // frame bracket) — arm it for the mirrored call (declared in v2_render_funcs.h).
     bool save = g_engine.frame.vm_in_frame; g_engine.frame.vm_in_frame = true;
     v2_level_init_render_115d2(w);
     g_engine.frame.vm_in_frame = save;
-#else
-    v2_level_init_render_115d2(w);
-#endif
 }
 
 uint16_t v2_fntest_call_sub_112ae(uint8_t* test_shadow, uint16_t di) {

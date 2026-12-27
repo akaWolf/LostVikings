@@ -21,7 +21,6 @@ uint8_t* v2_vm_get_real_ds();
 // ---------------------------------------------------------------------------------------------------------------------
 // Shadow tile map — copy of the tile map segment (ES = ds:0x2E63).
 // v2 writes go here, not to real memory.
-// v2_draw_tiles reads from here when V2_RENDER_FROM_SHADOW is enabled.
 static const uint32_t V2_TILEMAP_SHADOW_SIZE = 0x10000; // 64KB max segment
 // Shadow tile graphics — copy of the tile graphics segment (ds:0x2E5F).
 // Read-only level data, but shadowed for full v2 independence.

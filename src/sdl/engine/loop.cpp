@@ -322,9 +322,7 @@ void v2_game_loop_post_render(GameState& g, bool include_anim_queue) {
 // ============================================================================
 void v2_game_entry(GameState& g, uint16_t ds_val) {
     if (!v2_m2c_base || !myDrawInfo_v2) return;
-#ifdef V2_RENDER_FROM_SHADOW
     g.eng.frame.vm_in_frame = true;
-#endif
 
     v2_vm_init_table();
 
@@ -348,11 +346,9 @@ void v2_game_entry(GameState& g, uint16_t ds_val) {
         g.vsync_count(1);
         g.eng.current_level = cur_level;
     }
-#ifdef V2_RENDER_FROM_SHADOW
     // The level's load is not a frame: the frame window closes here and opens again at the first
     // v2_phase_frame_begin.
     g.eng.frame.vm_in_frame = false;
-#endif
 }
 
 // ============================================================================
@@ -375,9 +371,7 @@ void v2_phase_frame_begin(GameState& g, uint16_t ds_val) {
     v2_host_keys_latch(g);
     v2_watch_frame_begin(V2_FRAME_BEGIN_KEYS_TAKEN);
     v2_watch_clock_done();
-#ifdef V2_RENDER_FROM_SHADOW
     g.eng.frame.vm_in_frame = true;
-#endif
     v2_vm_init_table();
     v2_vm_check_state(g);
     v2_current_ds_val = ds_val;
@@ -658,9 +652,7 @@ void v2_phase_frame_end(GameState& g, uint16_t ds_val) {
     }
 
     v2_watch_frame_end(g);
-#ifdef V2_RENDER_FROM_SHADOW
     g.eng.frame.vm_in_frame = false;
-#endif
 }
 
 // ============================================================================
