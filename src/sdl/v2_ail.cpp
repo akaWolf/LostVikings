@@ -372,8 +372,8 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
     if (bank_off >= snd_size) { v2_log(Log::Ail, "V2-AIL: bank segment %04X outside the sound window\n", bank_seg); return 0; }
 
     if (!w.audible) {
-        // The world of another engine of the process: a native driver of its own on the silent chip — its own copy
-        // of the blob, its own far map (this engine's sound arena, this state's DS, this world's cache), the same
+        // The world of another engine of the process: a native driver of its own on the silent chip — the image in
+        // this engine's sound arena, its own far map (that arena, this state's DS, this world's cache), the same
         // self-segment as the game's driver, so that the DS cells of the two stay byte-equal.
         if (!v2_ailnat_mode()) {
             v2_log(Log::Ail, "V2-AIL: a second engine's driver is the native one: none while V2_AIL_NATIVE=0\n");
@@ -382,7 +382,7 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
         if (!w.nat) w.nat = v2_ailnat_world_new();
         v2_ail_interp_lock();
         V2NatWorld* const was = v2_ailnat_use(w.nat);
-        v2_ailnat_load(snd, blob_size);
+        v2_ailnat_attach(snd, blob_size);
         v2_ailnat_set_io(dry_out, dry_in);
         v2_ailnat_map_segment(snd_base, snd, snd_size);
         v2_ailnat_map_state(ds_val, g);
@@ -420,10 +420,12 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
     v2_mt32_publish(g, ds_val, snd, snd_base, snd_size, bank_seg, rdw(g, 0x2E6D), rdw(g, 0x2E6B));
 #endif
     if (v2_ailnat_mode()) {
-        // Native surface boots on the same world: same blob image, the same
+        // Native surface boots on the same world: the blob's image where the game
+        // has loaded it, at the head of the sound arena — its variables are
+        // stored there, as the original's driver stores them —, the same
         // audible io hooks, the identical segment map, and the blob's segment
         // as its own — the original's, so the DS cells are byte-equal.
-        v2_ailnat_load(snd, blob_size);
+        v2_ailnat_attach(snd, blob_size);
         v2_ailnat_set_io(v2_nopl_sbpro_out, v2_nopl_sbpro_in);
         v2_ailnat_map_segment(snd_base, snd, snd_size);
         v2_ailnat_map_state(ds_val, g);

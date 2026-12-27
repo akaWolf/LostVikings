@@ -51,7 +51,8 @@ struct NatSeg { uint16_t para; uint8_t* ptr; uint32_t size; bool is_state = fals
 // the instance in use — the game's own, unless another is selected around a call (v2_ailnat_use: the driver of
 // a second engine of the process, v2_ail.cpp).
 struct V2NatWorld {
-    uint8_t  mem[0x10000] = {};         // blob image copy (code+data; data is live)
+    uint8_t  own[0x10000] = {};         // a buffer of its own, for an image that is loaded into the port (v2_ailnat_load: the self-test's)
+    uint8_t* mem = own;                 // the blob's image (code+data; data is live): the game's own copy of it (v2_ailnat_attach)
     uint32_t size = 0;
     nat_out_fn out = nullptr;           // OUT capture for the unit judge, the real OPL feed, a silent chip
     nat_in_fn  in  = nullptr;
@@ -73,10 +74,14 @@ V2NatWorld* v2_ailnat_use(V2NatWorld* w) { V2NatWorld* was = g_natw; g_natw = w 
 
 void v2_ailnat_set_io(nat_out_fn o, nat_in_fn i) { g_natw->out = o; g_natw->in = i; }
 
-void v2_ailnat_load(const uint8_t* blob, uint32_t size) {
-    if (size > sizeof(g_natw->mem)) size = sizeof(g_natw->mem);
-    memcpy(g_natw->mem, blob, size);
+void v2_ailnat_attach(uint8_t* image, uint32_t size) {
+    g_natw->mem = image;
     g_natw->size = size;
+}
+void v2_ailnat_load(const uint8_t* blob, uint32_t size) {
+    if (size > sizeof(g_natw->own)) size = sizeof(g_natw->own);
+    memcpy(g_natw->own, blob, size);
+    v2_ailnat_attach(g_natw->own, size);
 }
 uint8_t* v2_ailnat_data() { return g_natw->mem; }
 uint32_t v2_ailnat_size() { return g_natw->size; }

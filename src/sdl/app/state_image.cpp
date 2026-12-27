@@ -36,7 +36,7 @@
 // (loading just the shadow under verify would split the twin worlds).
 // ============================================================================
 struct V2StateBlock { const char* tag; void* ptr; uint32_t len; bool optional; };   // optional: an older image may lack it
-enum { V2_STATE_BLOCKS_MAX = 28 };   // room for the list v2_state_blocks fills (27 blocks)
+enum { V2_STATE_BLOCKS_MAX = 28 };   // room for the list v2_state_blocks fills (26 blocks)
 namespace {
 // The engine's own words beside the DS — the port's state that is neither in the original's data segment nor a
 // function of it — as the image's "ENGS" block, 16 bytes with an explicit layout (little-endian, no struct dump):
@@ -137,12 +137,13 @@ bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
       b[k++] = { "VGAB", g_engine.video.bg, 65536u * 4, true };
       b[k++] = { "PGTW", tw,        tsz,        true };
       b[k++] = { "PGCE", ce,        esz,        true }; }   // the cells' erase epochs (the records of the PGLS block are judged against them)
-    // UX stage 8 tails: the sound driver's world — its resident memory and the
-    // timbre cache. A state without them (older files) loads with the sound
+    // UX stage 8 tails: the sound driver's world — its resident memory, which is
+    // the head of the sound arena (SND above), and the
+    // timbre cache. A state without it (older files) loads with the sound
     // running on; the lockstep needs them, or the driver's DS words (sequence
     // slots, timbre offsets, the requested patch) diverge on a joining client.
+    // (An image written while the driver ran on a copy of its own has that copy as a block AILN: v2_state_deserialize.)
     { uint32_t csz = 0, osz = 0; uint8_t* cache = v2_ail_cache_data(&csz); uint8_t* oplr = v2_nopl_regs_data(&osz);
-      b[k++] = { "AILN", v2_ailnat_data(), 0x10000, true };
       b[k++] = { "AILC", cache,            csz,     true };
       b[k++] = { "OPLR", oplr,             osz,     true }; }   // the chip's registers: replayed into the chip after a restore
     // The text items of a wide-glyph language (app/locale.h): the game thread's state beside the DS — the texts
@@ -182,7 +183,7 @@ void wr32(std::vector<uint8_t>& o, uint32_t v) { for (int i = 0; i < 4; i++) o.p
 void v2_state_serialize(std::vector<uint8_t>& out) {
     static V2GameState st_gs;
     static uint8_t ds_img[0x10000], held[0x10000];
-    v2_ail_interp_lock();                  // the driver's blocks (DS, AILN, AILC, OPLR) stand still while they are copied
+    v2_ail_interp_lock();                  // the driver's blocks (DS, SND, AILC, OPLR) stand still while they are copied
     v2_gs_deserialize(&st_gs, g_game.segment(held));
     v2_gs_serialize(&st_gs, ds_img);
     extra_gather();                        // the engine's own words into their block
@@ -222,6 +223,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
     const uint32_t nn = ld32u(img + 4);
     size_t off = 8;
     bool seen[V2_STATE_BLOCKS_MAX] = {}; bool coop_seen = false, pgls_seen = false;
+    const uint8_t* old_driver = nullptr;                 // the block AILN of an image written while the driver ran on a copy of its own
     // the first pass only checks the image (nothing is written on a bad one), the
     // second copies the blocks — under the driver lock: its audio-thread ticks do
     // not run between the halves of a torn driver state
@@ -248,6 +250,9 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
                 if (pass == 0 && !v2_page_lists_check(img + off, len)) { v2_log(Log::State, "V2-STATE: %s: bad PGLS block\n", what); return 1; }
                 if (pass == 1) v2_page_lists_deserialize(img + off, len);
                 pgls_seen = true;
+            } else if (memcmp(tag, "AILN", 4) == 0) {
+                if (len != 0x10000) { v2_log(Log::State, "V2-STATE: %s: block %.4s is %u bytes, %u expected\n", what, tag, len, 0x10000u); if (pass) v2_ail_interp_unlock(); return 1; }
+                old_driver = img + off;
             }
             off += len;
         }
@@ -255,6 +260,9 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
             for (int j = 0; j < n; j++)
                 if (!seen[j] && !b[j].optional) { v2_log(Log::State, "V2-STATE: %s: block %.4s missing\n", what, b[j].tag); return 1; }
     }
+    // such an image's arena holds the driver as it was loaded, the block the driver as it had run on: its variables
+    // belong where the driver has them now — the image's length of it, the arena's other chunks lie behind
+    if (old_driver && v2_ailnat_size()) memcpy(v2_ailnat_data(), old_driver, v2_ailnat_size());
     bool extra_seen = false, blocks_seen = false;
     for (int j = 0; j < n; j++) {
         if (!seen[j] && memcmp(b[j].tag, "SPRE", 4) == 0) g_engine.mem.sprite_loaded_end = 0x10000;   // an older image: no word of where its sprite banks end (see v2_state_blocks)

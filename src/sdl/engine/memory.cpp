@@ -155,8 +155,7 @@ uint8_t* v2_vm_real_ds_ptr = nullptr; // for verification — set by init_shadow
 // them back.
 //
 // What is not modelled reads as 0 and says so: the memory behind the last allocation (free DOS memory — whatever the
-// machine left there), and the driver's image at the head of the sound arena is the blob as loaded — the mirror's
-// driver works on a copy of it (v2_ail_interp.cpp), the original's in place.
+// machine left there). (The driver at the head of the sound arena runs in place, its variables with it: v2_ail_boot.)
 //
 // Four of the blocks v2 keeps longer than the original allocates them, where a load of the console pack needs it
 // (engine/memory.h: the tile graphics, the tile map, the sprites, the FS window of a packed stream): such a block's

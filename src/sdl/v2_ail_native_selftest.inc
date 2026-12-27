@@ -45,6 +45,7 @@ int v2_ailnat_selftest(void) {
     uint32_t isz = 0;
     uint8_t* idata = v2_ail_interp_data_raw(&isz);
     if (!idata || !isz) { fprintf(stderr, "AILNAT: no interp data\n"); return 0; }
+    uint8_t* const live = g_natw->mem; const uint32_t live_size = g_natw->size;   // the game's driver: given back at the end
     v2_ailnat_load(idata, isz);
     // the sweeps randomize live driver state — snapshot the whole image and
     // restore it at the end so the diagnostic run stays non-destructive
@@ -989,6 +990,7 @@ int v2_ailnat_selftest(void) {
     v2_ailnat_set_far_write(nullptr);
 
     memcpy(idata, isave, isave_n);   // restore the live driver image
+    v2_ailnat_attach(live, live_size);
     fprintf(stderr, "AILNAT-SELFTEST: cases=%d fails=%d\n", cases, fails);
     return fails == 0;
 }

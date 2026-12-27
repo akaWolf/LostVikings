@@ -18,7 +18,8 @@ struct V2NatWorld;
 V2NatWorld* v2_ailnat_world_new();              // a new instance: nothing loaded, no hooks, no map
 void v2_ailnat_world_delete(V2NatWorld* w);
 V2NatWorld* v2_ailnat_use(V2NatWorld* w);       // w is in use from here (null: the game's own); returns the one that was
-void v2_ailnat_load(const uint8_t* blob, uint32_t size);
+void v2_ailnat_attach(uint8_t* image, uint32_t size);     // the driver's image is this memory, 64K of it: its variables are stored there
+void v2_ailnat_load(const uint8_t* blob, uint32_t size);  // ... or a copy of it in the instance's own buffer
 void v2_ailnat_set_io(nat_out_fn o, nat_in_fn i);
 void v2_ailnat_map_segment(uint16_t para, uint8_t* ptr, uint32_t size);   // far memory: a paragraph range of host memory
 struct V2StateView;
@@ -26,7 +27,8 @@ void v2_ailnat_map_state(uint16_t para, const V2StateView& st);           // far
 void v2_ailnat_set_self_seg(uint16_t seg);   // the code segment the blob records as its own (fn64 stores cs)
 uint16_t v2_ailnat_self_seg(void);
 uint16_t v2_ailnat_last_dx(void);            // dx of the last call (far values return in dx:ax)
-uint8_t* v2_ailnat_data();                   // the driver's resident memory (code + live data): a block of the state image
+uint8_t* v2_ailnat_data();                   // the driver's resident memory (code + live data)
+uint32_t v2_ailnat_size();                   // the image's length in it
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The AIL functions, by code
