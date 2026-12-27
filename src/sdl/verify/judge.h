@@ -20,7 +20,7 @@ enum V2JudgeSensor {
     V2_JS_TILEMAP,           // the tile map (v2_vm_verify_tilemap)
     V2_JS_SEGMENTS,          // tile graphics, sprite bases, animation data, GS, the chunk buffer (v2_vm_verify_all_segments)
     V2_JS_OBJECTS,           // the mirror's own invariants: object bounds, references, page roles
-    V2_JS_FRAME_END,         // the stuck-state detector (v2_frame_end_verify)
+    V2_JS_FRAME_END,         // the objects' columns, the accumulator, the DS as a whole at the frame's end (v2_frame_end_verify)
     V2_JS_AUDIO_SLOTS,       // the sound slot tables of both sides (v2_verify_audio_slots_symmetry)
     V2_JS_INIT,              // an object's es / pc at its VM entry (v2_vm_verify_init)
     V2_JS_TRACE_MAIN,        // opcodes of the main VM compared trace against trace (v2_vm_trace_compare)
@@ -39,6 +39,7 @@ enum V2JudgeSensor {
     V2_JS_TRANSITION,        // the sub-sprite rows around a level change: before the old level's VM pass, after it, after the load
     V2_JS_SPRITE_STREAM,     // sprites of the late pass whose strip bytes were compared with the original's (v2_verify_sprite_stream)
     V2_JS_FAR_SEAMS,         // bytes around the ends of the original's allocations read through the far walk (v2_vm_verify_far_seams)
+    V2_JS_QUIT,              // the whole DS as the game leaves for DOS (v2_watch_quit)
     V2_JS_COUNT
 };
 

@@ -75,15 +75,6 @@ void v2_fntest_call_hudvga(int which, uint8_t* shadow, uint16_t ax,
     case 7: v2_clear_pages_16880(w); break;
     case 8: v2_hud_update_11792(w); break;
     case 9: v2_viking_proximity_11f47(w); break;
-    case 10:   // sub_103ca: quit-prompt path — force the F10 spec key
-        w.key_f10_b(1); w.key_alt_b(0);
-        v2_pw_pre_loop(w);
-        break;
-    case 11:   // sub_1047c: pause-prompt path — no quit keys
-        w.key_f10_b(0); w.key_alt_b(0);
-        w.key_x_b(0); w.key_q_b(0);
-        v2_pw_pre_loop(w);
-        break;
     }
 }
 

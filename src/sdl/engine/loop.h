@@ -42,15 +42,14 @@ enum V2Phase {
                                   // orig is in mode 1 → diverging item handler paths.
     V2_PHASE_PAUSE_LOOP,          // sub_11ba5 loc_11c1f — TAB pause
     V2_PHASE_TRANSITION_TEXT,     // sub_104A1 loc_104C3 — quit-prompt iter body
-    V2_PHASE_PASSWORD_PROMPT,     // sub_1041c — password input
     V2_PHASE_PRE_SUB_1086F,       // BEFORE orig sub_1086f at eip 0xE7 — v2 mirror
                                   // processes shadow cmd buffer first so orig's
                                   // m2c v2_draw_ui inside sub_1086f reads fresh
                                   // shadow glyph buffer (dialog text).
-    V2_PHASE_PW_ENTRY,            // orig signals at sub_104A1 entry (line 2706)
-                                  // BEFORE pre-loop setup (sub_1450b/sub_1047c
-                                  // prelude, palette OUTs). v2 runs equivalent
-                                  // shadow setup so loop iters start aligned.
+    V2_PHASE_PW_ENTRY,            // orig signals at sub_104A1 entry, behind sub_1047C —
+    V2_PHASE_PW_ENTRY_F10,        // or behind sub_103CA: the question whether to give up,
+                                  // of Esc and of F10. v2 runs what the callers and the
+                                  // head have done, so loop iters start aligned.
     V2_PHASE_PW_EXIT,             // orig signals at sub_104A1 loc_104FF (line 2748)
                                   // AFTER loop exit + post-loop sub_12352 + word_28814
                                   // toggle. v2 runs equivalent shadow cleanup
@@ -67,6 +66,9 @@ enum V2Phase {
                                   // times per frame (sub_1086f recursion etc.) but v2
                                   // only mirrors at PRE_VM → shadow_28896/2889A lag,
                                   // PSNAP-DIVERGE at 0x03B6/0x03B8/0x03BA.
+    V2_PHASE_QUIT,                // orig signals at loc_10E35, the way out to DOS: nothing is
+                                  // run, the two worlds are compared as they are left
+    V2_PHASE_COUNT
 };
 void v2_signal_phase(V2Phase phase, uint16_t ds_val);  // signal v2 thread + wait
 void v2_game_thread_start();   // launch v2 thread (called once at startup)
@@ -134,4 +136,3 @@ void v2_game_loop_post_render(GameState& g, bool include_anim_queue = true);
 bool v2_run_viking_switch_loop(GameState& g);
 void v2_transition_kick_102ad(GameState& g);
 void v2_pw_blink_10555(GameState& g);
-void v2_pw_pre_loop(GameState& g);

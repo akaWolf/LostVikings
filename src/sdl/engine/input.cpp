@@ -86,22 +86,16 @@ void v2_shadow_input_apply(GameState& g) {
         g.input_accum(op.set ? (uint16_t)(g.input_accum() | op.bit) : (uint16_t)(g.input_accum() & (uint16_t)~op.bit));
 }
 
-// Mirror orig sub_10350's spec_state OR-ins (seg000.cpp lines 2560-2563) to
-// shadow synchronously in game thread, BEFORE orig's F10 detection runs. Needed
-// so v2_pw_pre_loop (fired by sub_104a1's PW_ENTRY signal inside the same orig
-// frame) reads correct shadow[0x91B0/A4/99/7C] state to pick F10 vs ESC path.
-// v2_phase_post_flip3's PART A also does this OR but fires too LATE
-// (after sub_104a1 → PW_ENTRY signal already happened).
-void v2_spec_ors_mirror_10350() {
-    // Read frame-frozen snapshot (sdl_spec_snap) — same value orig saw in
-    // sub_10350. snap is now COPY semantics (sdl_spec_snapshot_take), so both
-    // orig and v2 see identical frame-stable values — no race with render
-    // thread KEYUP between reads. sdl_spec_state itself is SDL adapter state
-    // (not real DS), so reading it satisfies "v2 from own shadow state" rule.
-    g_game.key_f10_b(v2_host_key(g_game, DS_KEY_F10));
-    V2_WRITE_91A4_SHAD(g_game, v2_host_key(g_game, DS_KEY_ALT), "v2:mirror_sub_10350");
-    g_game.key_x_b(v2_host_key(g_game, DS_KEY_X));
-    g_game.key_q_b(v2_host_key(g_game, DS_KEY_Q));
+// The keys sub_10350 asks for — F10, Alt, X, Q — go from the port's keyboard into the bytes its INT 9 handler would keep.
+// The game takes them in v2_quit_keys_10350; in test mode the original's sub_10350 takes its own and has the mirror's taken
+// right there, before it goes on: the question comes, as V2_PHASE_PW_ENTRY_F10, from inside the same call. Both read the
+// frame-frozen snapshot (sdl_spec_snap, a copy: sdl_spec_snapshot_take) — the same value on both sides, no race with a
+// KEYUP between the reads.
+void v2_quit_keys_taken(GameState& g) {
+    g.key_f10_b(v2_host_key(g, DS_KEY_F10));
+    V2_WRITE_91A4_SHAD(g, v2_host_key(g, DS_KEY_ALT), "v2:sub_10350");
+    g.key_x_b(v2_host_key(g, DS_KEY_X));
+    g.key_q_b(v2_host_key(g, DS_KEY_Q));
 }
 
 // Unified input read for inline sub_12352 sites. In V2_ONLY: reads live input_keys
@@ -224,6 +218,12 @@ void v2_read_input_12352_iter(GameState& g) {
 #else
         // test mode: orig sub_12352 drained press_edges and stashed the
         // value — shadow must force the SAME bits on its own prev copy.
+        if (v2_fntest_keys.on) {      // ... but a unit's case, which gives every call its keys (v2_orig.h)
+            const uint16_t mode = g.game_mode_ac(), bits = v2_fntest_next_keys();
+            if (v2_fntest_keys.over) need_quit = true;
+            g_last_sub12352_new_keydowns = bits;
+            v2_input_snapshot = (uint16_t)(v2_input_intro_mask(g.eng.intro_keys, g.input_accum(), mode, 0) | (mode != GAME_MODE_DEMO ? bits : 0));
+        }
         new_kd = g_last_sub12352_new_keydowns;
 #endif
         if (new_kd) {

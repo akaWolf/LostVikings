@@ -81,6 +81,18 @@ extern "C" const char* v2_fntest_exit_text(uint8_t how);
 // stopped before the CALL at this offset of segment 01A2h, the so many-th time it comes to it. 0: nowhere.
 extern "C" uint16_t v2_fntest_stop_call;
 extern "C" int v2_fntest_stop_turn;
+// The keys a unit's case gives a procedure that reads the input in a loop: the bits newly pressed at every call of
+// sub_12352, on both sides, one word a call — nothing is held and nothing is pressed behind the last word; a loop that
+// goes on for two hundred calls more has run away (over: the mirror's loops are left by need_quit then, the original
+// by its watchdog).
+struct V2FnKeys { const uint16_t* bits = nullptr; int n = 0, at = 0; bool on = false, over = false; };
+extern "C" V2FnKeys v2_fntest_keys;
+inline uint16_t v2_fntest_next_keys() {
+    V2FnKeys& k = v2_fntest_keys;
+    if (k.at < k.n) return k.bits[k.at++];
+    if (++k.at > k.n + 200) k.over = true;
+    return 0;
+}
 // cs-global word_10980 (the decompressor's stored size) — save / compare hooks; the data-file switcher (a synthetic
 // LZSS fixture in place of DATA.DAT for the oracle).
 extern "C" uint16_t v2_fntest_get_word_10980(void);

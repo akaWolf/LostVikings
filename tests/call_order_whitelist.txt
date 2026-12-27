@@ -14,8 +14,6 @@ sub_17561 v2_ail_init_17561 PORT AIL-цепь целиком — в v2_ail_boot 
 sub_10d9f v2_alloc_recorded_10d9f PORT 10dba-паника за alloc-моделью
 sub_1d3b2 v2_draw_type4_1d3b2 BP-PARAM 1cd7b→1cd7d bp=si параметром (волна 1DD9C)
 sub_158aa v2_vm_probe_left_158aa WRAPPER 159c6(X0−1-обёртка)→ядро 159f6; юнит 85
-sub_10350 v2_spec_ors_mirror_10350 RESTRUCTURED spec-Y/N flow: 1450b/14590 через pw_did_save-флаг; M1-волна-2 добавит счётчики
-sub_1041c v2_pw_gate_1041c RESTRUCTURED тот же spec-flow класс
 sub_10555 v2_pw_blink_10555 RESTRUCTURED pw-экран текст-каналом 12515/124c5
 sub_1086f v2_cmd_loop_1086f RESTRUCTURED пер-cmd лок-степ по сигналам (архитектура порта, PSNAP-совместимая)
 sub_112ae v2_load_viking_cfg_112ae WRAPPER орig-рекурсия→итерация; 10982 = v2_read_chunk (замаплен)
@@ -53,3 +51,8 @@ sub_11c52 v2_selector_blink_11c52 COND-MERGE+ORDER mode0: две 1183d/120d1-в�
 sub_14199 v2_tile_type_at_14199 WRAPPER orig = 14199→141a7→141ba трёхслойная обёртка; v2 плоская (OOB 0x400/0 + row-LUT + (tv&0xFC00)>>10 сверены построчно)
 sub_10e35 v2_quit_to_dos_10e35 PORT the quit to DOS: 16546 (the INT 9 vector back — the port hooks no INT 9) and 1754c (the AIL exit — need_quit stops the port's sound) have no mirror call; the archive close, 1686f and 1292f are mirrored | orig=sub_16546,sub_1754c,sub_1686f,sub_1292f | v2=sub_1686f,sub_1292f
 sub_10dba v2_fatal_10dba PORT the fatal exit: 16546 (the INT 9 vector back — the port hooks no INT 9) and 1754c (the AIL exit — the port pauses the SDL device) have no mirror call; the archive close, 1686f and 1292f are mirrored | orig=sub_16546,sub_1754c,sub_1686f,sub_1292f | v2=sub_1686f,sub_1292f
+sub_10350 v2_quit_keys_10350 COND-MERGE the two jumps to the way out (037C, 0386) are one, and so are the two calls of sub_103CA (03B5 with a picture that is shaded already, 03C3) | orig=sub_10e35,sub_10e35,sub_103ca,sub_1450b,sub_103ca,sub_14590 | v2=sub_10e35,sub_1450b,sub_103ca,sub_14590
+sub_1041c v2_quit_prompt_1041c COND-MERGE the two calls of sub_1047C (0467 with a picture that is shaded already, 0475) are one | orig=sub_1047c,sub_1450b,sub_1047c,sub_14590 | v2=sub_1450b,sub_1047c,sub_14590
+sub_103ca v2_quit_prompt_103ca LOOP-ROLLED the password's four letters are a loop | orig=sub_177bb,sub_124a9,sub_1265b,sub_1241e,sub_1241e,sub_1241e,sub_1241e,sub_104a1,sub_10e35 | v2=sub_177bb,sub_124a9,sub_1265b,sub_1241e,sub_104a1,sub_10e35
+sub_1047c v2_quit_prompt_1047c OWN-TAIL the original runs on into sub_104A1 with no call; the head is the one of both questions (v2_prompt_head), whose letters (sub_1241E) are F10's alone | orig=sub_177bb,sub_124a9,sub_1265b | v2=sub_177bb,sub_124a9,sub_1265b,sub_1241e,sub_104a1
+sub_104a1 v2_quit_prompt_104a1 LOOP-ROLLED the two closing passes over the picture (050B, 052B) are a loop | orig=sub_1e0c7,sub_16775,sub_10130,sub_1de05,sub_10130,sub_10130,sub_12352,sub_10555,sub_105cb,sub_12352,sub_10130,sub_1de05,sub_165aa,sub_1dd9c,sub_1c8f1,sub_1e0c7,sub_16775,sub_10130,sub_1de05,sub_165aa,sub_1dd9c,sub_1c8f1,sub_1e0c7,sub_16775,sub_12816 | v2=sub_1e0c7,sub_16775,sub_10130,sub_1de05,sub_10130,sub_10130,sub_12352,sub_10555,sub_105cb,sub_12352,sub_10130,sub_1de05,sub_165aa,sub_1dd9c,sub_1c8f1,sub_1e0c7,sub_16775,sub_12816

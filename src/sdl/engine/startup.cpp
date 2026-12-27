@@ -198,6 +198,7 @@ void v2_quit_to_dos_10e35(GameState& g) {
     if (g.eng.archive) { fclose(g.eng.archive); g.eng.archive = nullptr; }   // 0E71 INT 21h/3E [2BB2]
     v2_vga_mode_restore_1686f(g);                                              // 0E7A sub_1686f
     v2_dos_int24_restore_1292f(g);                                             // 0E7D sub_1292f
+    if (v2_fntest_vm_soft) { v2_fntest_vm_soft = 3; return; }                  // a unit's case: the exit comes back to its runner
     v2_log(Log::Game, "V2-QUIT: loc_10e35 at frame %d — the archive closed, [92FF] %02X -> %02X ([9300] %02X)\n",
             g.eng.game_frame, page_flag_before, g.vga_page_flag_b(), g.vga_mode_byte_b());
     headless_golden_dump();                                                    // direction V: a quit is a clean exit (all builds)

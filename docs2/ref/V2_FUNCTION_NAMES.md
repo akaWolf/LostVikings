@@ -15,7 +15,11 @@ Generated from source on 2026-07-22 (waves 1, 2, 2b, fx, 2c).
 | sub_101be | `v2_pal_ui_cycle_101be` |
 | sub_1020f | `v2_pal_rotate_back_1020f` |
 | sub_10255 | `v2_pal_rotate_fwd_10255` |
-| sub_10350 | `v2_spec_ors_mirror_10350` |
+| sub_10350 | `v2_quit_keys_10350` |
+| sub_103ca | `v2_quit_prompt_103ca` |
+| sub_1041c | `v2_quit_prompt_1041c` |
+| sub_1047c | `v2_quit_prompt_1047c` |
+| sub_104a1 | `v2_quit_prompt_104a1` |
 | sub_10555 | `v2_quit_blink_10555` |
 | sub_1064b | `v2_camera_follow_1064b` |
 | sub_10704 | `v2_scroll_step1_10704` |
@@ -111,7 +115,6 @@ Generated from source on 2026-07-22 (waves 1, 2, 2b, fx, 2c).
 | sub_14203 | `v2_vm_skip10_14203` |
 | sub_14207 | `v2_vm_pass_14207` |
 | sub_14207 | `v2_vm_pass_14207_init` |
-| sub_1450b | `Engine::pw_did_save_1450b` (a flag of the engine, not a function) |
 | sub_1450b | `v2_shade_on_1450b` |
 | sub_146de | `v2_vm_field_add_146de` |
 | sub_1474b | `v2_vm_field_sub_1474b` |

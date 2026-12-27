@@ -2002,6 +2002,8 @@ cs=0x1a2;eip=0x0018ac; 	J(RETN(0));	// 3288 retn ;~ 01A2:18AC
 }
 
 static int orig_pageflip_count = 0;
+V2FnKeys v2_fntest_keys;   // v2_orig.h
+static bool v2_question_of_f10 = false;   // sub_104a1 is entered behind sub_103ca (F10, Alt+X, Alt+Q), not behind sub_1047c (Esc)
 bool set_display_memory_addr(m2c::_STATE *_state)
 {
   orig_pageflip_count++;
@@ -3563,10 +3565,10 @@ cs=0x1a2;eip=0x000356; 	J(JNZ(locret_103c9));	// 467 jnz     short locret_103C9 
 	}
 	byte_31679 = sdl_spec_get(0x9199);
 	byte_3165c = sdl_spec_get(0x917C);
-	// Mirror shadow synchronously so v2_pw_pre_loop (called via PW_ENTRY signal
-	// inside sub_104a1) reads correct shadow[0x91B0/A4/99/7C] to pick F10 vs ESC.
+	// The shadow's four bytes at the same moment: what follows may be the question (V2_PHASE_PW_ENTRY_F10,
+	// signaled from inside this call) or the way out to DOS (V2_PHASE_QUIT, the whole DS compared).
 	if (myDrawInfo_v2) {
-		v2_spec_ors_mirror_10350();
+		v2_quit_keys_taken(g_game);
 	}
 cs=0x1a2;eip=0x000358; 	T(CMP(byte_31690, 1));	// 468 cmp     byte_31690, 1 ;~ 01A2:0358
 cs=0x1a2;eip=0x00035d; 	J(JZ(loc_10374));	// 469 jz      short loc_10374 ;~ 01A2:035D
@@ -3618,6 +3620,7 @@ locret_103c9:
 	// 4421
 cs=0x1a2;eip=0x0003c9; 	J(RETN(0));	// 521 retn ;~ 01A2:03C9
 sub_103ca:
+	v2_question_of_f10 = true;	// the head of the question: V2_PHASE_PW_ENTRY_F10 at sub_104a1
 	// 528
 cs=0x1a2;eip=0x0003ca; 	T(MOV(ax, 0));	// 533 mov     ax, 0 ;~ 01A2:03CA
 ret_1a2_3cd:
@@ -3694,6 +3697,7 @@ locret_1047b:
 	// 4426
 cs=0x1a2;eip=0x00047b; 	J(RETN(0));	// 610 retn ;~ 01A2:047B
 sub_1047c:
+	v2_question_of_f10 = false;	// the head of the question: V2_PHASE_PW_ENTRY at sub_104a1
 	// 617
 cs=0x1a2;eip=0x00047c; 	T(MOV(ax, 0));	// 619 mov     ax, 0 ;~ 01A2:047C
 ret_1a2_47f:
@@ -3713,9 +3717,9 @@ cs=0x1a2;eip=0x00049b; 	T(MOV(di, 0x0F));	// 631 mov     di, 0Fh ;~ 01A2:049B
 cs=0x1a2;eip=0x00049e; 	J(CALL(sub_1265b,0));	// 632 call    sub_1265B ;~ 01A2:049E
 sub_104a1:
 	// 639
-	// V2 barrier: signal pw screen entry — shadow runs v2_pw_pre_loop
-	// (palette + sub_1450b/sub_1047c body + sub_104a1 prelude DS writes).
-	if (myDrawInfo_v2) v2_signal_phase(V2_PHASE_PW_ENTRY, ds);
+	// V2 barrier: the question whether to give up is up — shadow runs what the caller and the head did
+	// (v2_run_pw_entry: palette + sub_1450b, sub_1047c or sub_103ca, sub_104a1 prelude DS writes).
+	if (myDrawInfo_v2) v2_signal_phase(v2_question_of_f10 ? V2_PHASE_PW_ENTRY_F10 : V2_PHASE_PW_ENTRY, ds);
 cs=0x1a2;eip=0x0004a1; 	X(MOV(word_28925, 0x11));	// 640 mov     word_28925, 11h ;~ 01A2:04A1
 cs=0x1a2;eip=0x0004a7; 	X(MOV(word_28923, 1));	// 641 mov     word_28923, 1 ;~ 01A2:04A7
 cs=0x1a2;eip=0x0004ad; 	X(MOV(byte_31a4b, 1));	// 642 mov     byte_31A4B, 1 ;~ 01A2:04AD
@@ -3760,7 +3764,7 @@ cs=0x1a2;eip=0x0004f5; 	T(CMP(ax, 0));	// 672 cmp     ax, 0 ;~ 01A2:04F5
 cs=0x1a2;eip=0x0004f8; 	J(JNZ(loc_104ff));	// 673 jnz     short loc_104FF ;~ 01A2:04F8
 cs=0x1a2;eip=0x0004fa; 	X(OR(word_28814, 2));	// 674 or      word_28814, 2 ;~ 01A2:04FA
 loc_104ff:
-	// V2 barrier: signal pw screen exit — shadow runs v2_pw_post_loop
+	// V2 barrier: signal pw screen exit — shadow runs v2_run_pw_exit
 	// (post-loop sub_12352 + word_28814 toggle if Y + double render pair
 	// + sub_12816 glyph clear). Fires AFTER orig's loc_104f0 sub_12352
 	// at line 2749, so both threads end with consistent input/word_28814.
@@ -4399,6 +4403,8 @@ need_quit = true; SDL_Delay(50); _exit(0);
 seg000_e35_proc:
 	// 1898
 loc_10e35:
+	// V2 barrier: the way out to DOS — the two worlds are compared as they are left (V2_PHASE_QUIT)
+	if (myDrawInfo_v2) v2_signal_phase(V2_PHASE_QUIT, ds);
 	// 4535
 cs=0x1a2;eip=0x000e35; 	J(CALL(sub_16546,0));	// 1900 call    sub_16546 ;~ 01A2:0E35
 cs=0x1a2;eip=0x000e38; 	J(CALL(sub_1754c,0));	// 1901 call    sub_1754C ;~ 01A2:0E38
@@ -6823,6 +6829,7 @@ sub_12352:
 	{
 
 		uint16_t new_kd = sdl_input_press_edges.exchange(0, std::memory_order_relaxed);
+		if (v2_fntest_keys.on) new_kd = v2_fntest_next_keys();	// a unit's case gives every call its keys (v2_orig.h)
 		g_last_sub12352_new_keydowns = new_kd;
 		if (new_kd) {
 			word_2889a = (uint16_t)(word_2889a & ~new_kd);

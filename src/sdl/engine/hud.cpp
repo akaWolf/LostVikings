@@ -167,7 +167,6 @@ void v2_viking_cycle_12e79(GameState& g) {
 }
 
 static void v2_hud_status_120ff(GameState& g);
-static void v2_hud_item_sync_12199(GameState& g);
 static void v2_portrait_sync_11b0b(GameState& g);
 
 // sub_11f47: viking proximity — [449]=0xFFFF word, [44B]=0xFF byte; for each
@@ -262,7 +261,7 @@ static uint16_t v2_hud_selectors_120d1(GameState& g) {
 // tail — each sync clears its own slot's difference, so the walk ends; the
 // original has no count of its own, and neither has this. (A cap of 64
 // iterations stood here with an abort, and the test was unsigned.)
-static void v2_hud_item_sync_12199(GameState& g) {
+void v2_hud_item_sync_12199(GameState& g) {
     uint16_t di2 = 0;                                                       // 2199 mov di, 0
     do {
         uint16_t item = g.word((uint16_t)(di2 + (DS_HUD_ITEMS)));           // 219C mov ax, [di+3E4h]

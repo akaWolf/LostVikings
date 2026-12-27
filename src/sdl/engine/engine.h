@@ -25,6 +25,9 @@ struct V2Video;   // v2_render_funcs.h: the shadow VGA and its DAC
 struct V2SoundWorld;   // v2_ail.h: the sound driver and what the game's sound calls keep beside the DS
 struct V2HostTape;     // engine/host.h: what the host answered the front engine, for a twin that follows it
 
+// Whose question it is whether to give up: Esc's (sub_1047C), or F10's, Alt+X's and Alt+Q's (sub_103CA).
+enum class V2Prompt { Esc, F10 };
+
 struct Engine {
     V2FarMemory& mem;   // the level's segments (engine/memory.h)
     V2Frame& frame;     // what the passes paint for the game thread (v2_render_funcs.h)
@@ -104,15 +107,12 @@ struct Engine {
     // from sub_11080 transition path — a level's load, the game's entry included). Used to gate
     // check_hash so it doesn't compare against stale snapshot during level init.
     bool in_phase_post_vm = false;
-    // Tracks whether v2_pw_pre_loop entered orig's loc_103b7/loc_10469 path and
-    // called v2_shade_on_1450b (sets shadow[0x342/343/344]=8). When true, v2_pw_post_loop
-    // must mirror orig's JMP sub_14590 cleanup at end-of-flow (clears those bytes
-    // + re-runs palette transform).
-    bool pw_did_save_1450b = false;
-    // Per-iter exit reason captured by v2_pw_iter_body — read by v2_pw_post_loop
-    // to decide whether to set word_28814 |= 2 (Y / quit-to-DOS confirmation).
-    uint16_t pw_last_exit_ax = 0;
-    bool pw_last_exit_valid = false;
+    // The question whether to give up, while it stands on the screen (loop.cpp, v2_prompt_*): what its parts hand on.
+    struct Prompt {
+        V2Prompt which = V2Prompt::Esc;
+        bool shaded = false;              // the picture was shaded for it (sub_1450B): sub_14590 takes the shade back behind it
+        uint16_t answer = 1;              // sub_105CB's ax: 0 — yes
+    } prompt;
     // The game-frame counter: bumped at the FRAME_BEGIN barrier — the one sync point the original and the mirror
     // cross together — and once per iteration of a blocking loop (v2_blocking_loop_tick). The replays' frame
     // coordinate. (engine/loop.h: v2_frame_step, and the copy of it the other threads read.)

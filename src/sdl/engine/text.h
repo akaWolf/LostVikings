@@ -12,6 +12,7 @@ void v2_text_align_12549(GameState& g, uint16_t ax);   // sub_12549: set text al
 // sub_12388: draw text box frame to glyph buffer.
 void v2_text_frame_12388(GameState& g, uint16_t si, uint16_t di, uint8_t align);
 void v2_text_render_124c5(GameState& g, uint16_t si, uint16_t di, uint16_t bx);
+void v2_text_box_124a9(GameState& g, uint16_t ax, uint16_t si, uint16_t di);   // loc_124A9: a text in its box
 void v2_glyph_list_clear_12816(GameState& g);
 void v2_cmd_loop_1086f(GameState& g);
 void v2_cmd_text_12709(GameState& g, uint16_t bx_read);

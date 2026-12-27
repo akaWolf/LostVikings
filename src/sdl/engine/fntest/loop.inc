@@ -4,32 +4,27 @@
 
 // (A wrapper takes the case's image and hands the replica its state: the carrier is bound to that image by the
 // harness, v2_fn_test.cpp's ft_world_bind.)
-// (wave 5) pw-family pair: bare-entry + (input-iter + pw-iter)* + post.
-int v2_fntest_call_104a1(uint8_t* shadow, int max_iters) {
+// The procedures that block, whole, as the game runs them — their loops turned here, on the keys a case gives
+// (v2_orig.h v2_fntest_keys): 0 sub_1047C, 1 sub_103CA, 2 sub_1041C, 3 sub_10350, 4 sub_11BA5, 5 sub_104A1.
+// Returns 1 when the game has gone the way out to DOS (loc_10E35), its DS writes done.
+int v2_fntest_call_blocking(int which, uint8_t* shadow) {
     GameState w{shadow};
-    // BARE sub_104a1 entry (eip 0x4A1-0x4C0): blink=0x11, quit_active=1,
-    // glyph-dirty=1, DAC color 3 = white (0x3F triplet). The full prelude
-    // (1450b save + QUIT? prints) belongs to the 1047C/103CA callers —
-    // v2_pw_pre_loop mirrors THAT and is not part of this pair.
-    w.quit_blink(0x11);          // word_28925
-    w.quit_active(1);     // word_28923
-    w.glyph_dirty_b(1);          // byte_31A4B
-    // DAC color 3 = white: OUT-only in the orig entry (no DS bytes; the
-    // [7F0B]-mirror writes belong to the 1041C/10389 callers).
-    g_engine.video.dac[9] = 0x3F; g_engine.video.dac[10] = 0x3F; g_engine.video.dac[11] = 0x3F;
-    g_engine.pw_did_save_1450b = false;           // post-loop 14590 tail gated off
-    int it = 0;
-    while (it++ < max_iters) {
-        v2_read_input_12352_iter(w);
-        if (v2_pw_iter_body(w)) break;
+    FILE* const archive = g_engine.archive;       // the way out closes the engine's archive: not the units'
+    g_engine.archive = nullptr;
+    v2_fntest_vm_soft = 1;
+    g_engine.prompt = Engine::Prompt{};
+    switch (which) {
+    case 0: v2_quit_prompt_1047c(w); break;
+    case 1: v2_quit_prompt_103ca(w); break;
+    case 2: v2_quit_prompt_1041c(w); break;
+    case 3: v2_quit_keys_10350(w); break;
+    case 4: v2_inventory_11ba5(w); break;
+    case 5: v2_quit_prompt_104a1(w); break;
     }
-    // orig exit path (eip 0x4F1): one more sub_12352 — the edge killer.
-    // Post-exit the key is gone, so the latch feed for this call is 0.
-    v2_input_snapshot = 0;
-    g_last_sub12352_new_keydowns = 0;
-    v2_read_input_12352_iter(w);
-    v2_pw_post_loop(w);
-    return it;
+    g_engine.archive = archive;
+    const int left = v2_fntest_vm_soft == 3;
+    v2_fntest_vm_soft = 0;
+    return left;
 }
 
 int v2_fntest_call_105cb(uint8_t* shadow, uint16_t* out_ax) {
@@ -49,5 +44,5 @@ int v2_fntest_call_frame_flags(uint8_t* shadow) {     // 0 nothing, 1 the wait, 
 
 int v2_fntest_call_pw_gate(const uint8_t* shadow) {
     const GameState w{const_cast<uint8_t*>(shadow)};
-    return v2_pw_gate_1041c(w) ? 1 : 0;
+    return v2_quit_prompt_wanted(w) ? 1 : 0;
 }

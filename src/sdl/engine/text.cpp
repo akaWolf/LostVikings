@@ -206,12 +206,12 @@ void v2_text_render_124c5(GameState& g, uint16_t si, uint16_t di, uint16_t bx) {
     }
 }
 
-// loc_124A9: full text rendering with dimensions lookup.
+// loc_124A9: the text ax in its box at column si, row di.
 // Original flow: sub_12515 → sub_12529 → sub_12549 → sub_12388 → loc_124c5.
 // sub_12549 at eip=0x24B9 (recovered: E8 8D 00, decompiler omitted).
-// Input: si = start column, di = start row. Uses ds:0x2A (text index set by caller).
-[[maybe_unused]] static void v2_text_box_124a9(GameState& g, uint16_t si, uint16_t di) {
+void v2_text_box_124a9(GameState& g, uint16_t ax, uint16_t si, uint16_t di) {
     if (!v2_m2c_base) return;
+    v2_text_lookup_12515(g, ax);                                            // sub_12515: ds:2Ah = the text's place
     uint16_t bx = g.text_idx();                           // MOV bx, word_2850A
     v2_text_dims_12529(g, bx);                                              // sub_12529 (bx += 2)
     // sub_12549: ax = height from sub_12529 (word_28516)

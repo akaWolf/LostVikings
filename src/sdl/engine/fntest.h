@@ -39,7 +39,7 @@ void v2_fntest_set_current_ds(uint16_t v);
 void v2_fntest_call_12352_iter(uint8_t* shadow);
 void v2_fntest_call_music_dispatch(uint8_t* shadow, uint16_t off);
 void v2_fntest_call_115d2(uint8_t* shadow);
-int v2_fntest_call_104a1(uint8_t* shadow, int max_iters);
+int v2_fntest_call_blocking(int which, uint8_t* shadow);   // the procedures that block, whole: loop.inc has the list
 void v2_fntest_call_1086f(uint8_t* shadow, int max_iters);
 void v2_fntest_call_fade(uint8_t* shadow, int fade_in);
 void v2_fntest_call_sub_12d2c(uint8_t* test_shadow);

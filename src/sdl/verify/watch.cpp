@@ -16,6 +16,7 @@
 #include "engine/memory.h"
 #include "engine/vm_gen.h"   // v2_ds_hash (the generated declarations)
 #include "engine/words.h"
+#include "headless/headless_dump.h"
 #include "v2_ail.h"
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
@@ -388,6 +389,24 @@ void v2_watch_render3_end(void) {
 // The end of v2_phase_post_flip3: the mirror against the original's POST_FLIP3_END snapshot.
 void v2_watch_post_flip3_end(void) {
     v2_compare_phase_snap(V2_PSNAP_POST_FLIP3_END, "v2_phase_post_flip3 (end)");
+}
+
+// The way out to DOS: the state a quit leaves is compared like any frame's — nothing would look at it behind the exit.
+void v2_watch_quit(void) {
+    if (!v2_vm_real_ds_ptr) return;
+    v2_judge_add(V2_JS_QUIT);
+    int n = 0;
+    char first[96] = "";
+    for (uint32_t i = 0; i < 0x10000; i += 2) {
+        const uint16_t rv = ld16u(v2_vm_real_ds_ptr + i), sv = ld16u(v2_vm_shadow_ds + i);
+        if (rv == sv || v2_ds_hash_skip(i)) continue;
+        if (n == 0) snprintf(first, sizeof first, "addr=0x%04X real=%04X v2=%04X", i, rv, sv);
+        if (n++ < 20) fprintf(stderr, "V2-QUIT-DS: 0x%04X real=%04X shadow=%04X\n", i, rv, sv);
+    }
+    fprintf(stderr, "V2-QUIT-DS: the game leaves for DOS at frame %d, %d words differ\n", g_engine.game_frame, n);
+#ifdef HEADLESS
+    if (n) headless_dump_divergence("quit", g_engine.game_frame, first);
+#endif
 }
 
 // A frame phase is done (v2_run_phase; the blocking phases report nothing).

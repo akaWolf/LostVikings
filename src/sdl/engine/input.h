@@ -25,7 +25,7 @@ uint16_t v2_input_intro_mask(Engine::IntroKeys& ik, uint16_t prev_ax_or, uint16_
 extern Engine::IntroKeys v2_orig_intro_keys;   // test mode: the handler's state of the original's world (seg000's sub_12352 hands it in)
 // The mirror of the spec-key OR-ins of the original's sub_10350 on the shadow, synchronously on the game thread
 // BEFORE the original's F10 detection runs (the prompt's entry signal inside the same frame reads them).
-void v2_spec_ors_mirror_10350();
+void v2_quit_keys_taken(GameState& g);   // F10, Alt, X, Q: the bytes sub_10350 looks at
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files

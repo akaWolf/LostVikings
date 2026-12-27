@@ -12,7 +12,7 @@ static const char* const v2_judge_names[V2_JS_COUNT] = {
     "psnap_record", "psnap_compare", "call_parity", "postvm_hash", "phase_trap", "after_init", "gameloop", "subsprites",
     "fs", "collision", "tilemap", "segments", "objects", "frame_end", "audio_slots", "init", "trace_main", "trace_coll",
     "replay_op", "replay_anim", "render_a2", "palette", "audit_event", "audit_frame", "level_load", "pre_vm_ds",
-    "anim_count", "after_vm_ds", "post_flip1", "transition", "sprite_stream", "far_seams",
+    "anim_count", "after_vm_ds", "post_flip1", "transition", "sprite_stream", "far_seams", "quit",
 };
 // (atomic: the original's hooks and the mirror's phases run on two threads)
 static std::atomic<uint64_t> v2_judge_counts[V2_JS_COUNT];

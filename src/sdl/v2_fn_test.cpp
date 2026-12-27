@@ -10888,7 +10888,7 @@ int ft_selftest_hudvga(FtId id, uint32_t seed) {
     }
     // (VI.6) which=10/11 (FT_SUB_103CA/1047C) removed: those slots were a
     // planned B4a extension that never got a caller — the LIVE direct units
-    // for sub_103ca/sub_1047c are the pw-runner (ft_selftest_pw, wave 5)
+    // for sub_103ca/sub_1047c are the runner of the blocking procedures (ft_selftest_blocking)
     // registered under the same env names. Loud trap if an unknown id ever
     // lands here instead of silently taking a bogus lane.
     int which = (id == FT_SUB_117AD) ? 0 : (id == FT_SUB_117D0) ? 1 :
@@ -10990,7 +10990,7 @@ int ft_selftest_hudvga(FtId id, uint32_t seed) {
     // sub_10130 wait loop — nothing DECs it inside the isolator, the oracle
     // hangs (watchdog fault at eip 0x0130 on every case, presets can't help
     // because the flip re-arms the counter). Their bodies are mirrored by
-    // v2_pw_pre_loop, verified by the LIVE password-phase PSNAP/DS-verify.
+    // v2_prompt_head; their unit is ft_selftest_blocking.
     case 9: {   // 11f47: proximity — active viking × positions lattice
         for (uint16_t cur = 0; cur < 6; cur += 2) for (int m = 0; m < 8; m++) {
             FtWr w[12]; int n = 0;
@@ -11202,7 +11202,8 @@ int ft_selftest_10e85(uint32_t seed) {
 // closed gate returns with DS untouched; an open gate dives into the
 // blocking pw loop (class L tail — sub_1047c/177bb/12352): the harness stops
 // the original at the first call of sub_1047c (047F, the prompt's sound), and
-// the diff criterion is: v2_pw_gate_1041c(s) == the original came there.
+// the diff criterion is: v2_quit_prompt_wanted(s) == the original came there.
+// The procedure behind the open gate is ft_selftest_blocking's.
 // Any other way out of the call fails the case.
 
 int ft_selftest_1041c(void) {
@@ -15824,23 +15825,22 @@ static long ft_selftest_10130(uint32_t seed)
     return fails ? 1 : 0;
 }
 
-// pw family: instant-exit presets make the blocking loop deterministic
-// (exactly one iteration) on BOTH sides.
-struct PwCase {
+// The procedures that block — a loop that reads the input until a key ends it — whole: the original on one side, on the
+// other the mirror as the game runs it (engine/fntest/loop.inc v2_fntest_call_blocking; in the frames of test mode the
+// original turns these loops and the mirror follows by the parts). The same image, the same keys, the whole DS compared.
+// A case gives the bits newly pressed at every call of sub_12352, one word a call and nothing behind the last
+// (v2_orig.h v2_fntest_keys), and the letters and function keys that are held.
+struct FtBlockCase {
     const char* tag;
-    uint8_t  spec_y, spec_n;      // sdl_spec_state presets (inherited by child)
-    uint16_t edges;               // press_edges preset (ESC 0x1000 / SPACE 0x8000)
-    int ends;                     // Y-exit walks the 10E35 terminate chain
+    std::vector<FtWr> w;             // over the preset image
+    std::vector<uint16_t> keys;
+    std::vector<int> held;           // the low bytes of the keys' state words at 91xxh: 0x81 Y, 0x9D N, 0xB0 F10, 0xA4 Alt, 0x99 X, 0x7C Q
+    bool leaves;                     // it goes the way out to DOS
 };
-static const PwCase pw_cases[] = {
-    {"instant-n",    0, 1, 0,      0},
-    {"instant-esc",  0, 0, 0x1000, 0},
-    {"instant-space",0, 0, 0x8000, 0},
-    {"instant-y",    1, 0, 0,      1},   // quit chain → INT 21h/4Ch, where the isolator's guard stops the original
-};
-// The case that ends the program: the chain gives DOS its blocks back and closes the archive — so the boot's allocator runs
-// first, on the case's image, with the archive open (as in ft_dosio_prelude).
-static uint8_t* ft_pw_boot_image = nullptr;
+// The case that ends the program: the chain gives DOS its blocks back and closes the archive — so the boot's allocator has
+// run on the case's image, with the archive open; and it runs once more in the original's process (as in ft_dosio_prelude),
+// where the blocks have to be.
+static uint8_t* ft_block_boot_image = nullptr;
 
 static void pw_preset(uint8_t* img) {
     memcpy(img, g_synth_base, 0x10000);
@@ -15860,108 +15860,157 @@ static void pw_preset(uint8_t* img) {
     st16(img + 0x445, 0x11);   // word_28925 blink
     st16(img + 0x334, 0);      // word_28814 frame flags — a snapshot
         // bit 1/2 would send sub_10138 into the LEVEL-RELOAD chain (hang)
+    st16(img + 0x304, 1);      // no effects: the driver is not booted
 }
 
-static long ft_selftest_pw(FtId id, uint32_t seed)
+static std::vector<FtBlockCase> ft_block_cases(FtId id) {
+    enum : uint16_t { ACT = 0x8000, TAB = 0x2000, ESC = 0x1000, UP = 0x800, DOWN = 0x400, LEFT = 0x200, RIGHT = 0x100, PREV = 0x20, NEXT = 0x10 };
+    const int Y = 0x81, N = 0x9D, F10 = 0xB0, ALT = 0xA4, X = 0x99, Q = 0x7C;
+    std::vector<FtBlockCase> c;
+    if (id == FT_SUB_11BA5) {
+        // the band's flag, the edge that opens it, three vikings with items; the sequences end in the hand put down and
+        // the inventory left: Tab with a full hand puts the item down first, and the walk to the left always finds a place
+        const std::vector<FtWr> in = { {0x25CF,0x0001},{0x3B8,TAB},{0x3BA,TAB},{0x3C2,0},{0x15AD,6},{0x15AF,6},{0x15B1,6},{0x1A85,0x0008},{0x1A87,0x000A},{0x1A89,0x000C},
+                                       {0x3E4,1},{0x3E6,5},{0x3EC,3},{0x3F4,7},{0x414,1},{0x416,0},{0x418,2} };
+        const std::vector<uint16_t> OUT = { LEFT, TAB, LEFT, TAB, LEFT, TAB, LEFT, TAB, ESC, TAB, ESC };
+        const auto seq = [&](std::vector<uint16_t> k) { k.insert(k.end(), OUT.begin(), OUT.end()); return k; };
+        c.push_back({"shut-no-edge", {{0x25CF,1},{0x3B8,0}}, {}, {}, false});
+        c.push_back({"shut-no-band", {{0x25CF,0},{0x3B8,TAB}}, {}, {}, false});
+        c.push_back({"tab", in, {0, 0, TAB}, {}, false});
+        c.push_back({"esc", in, {0, ESC}, {}, false});
+        c.push_back({"blink", in, std::vector<uint16_t>(40, 0), {}, false}); c.back().keys.push_back(TAB);
+        c.push_back({"take-and-put", in, seq({ACT, 0, RIGHT, ACT}), {}, false});
+        c.push_back({"vikings", in, seq({NEXT, NEXT, PREV, DOWN, RIGHT, UP, LEFT}), {}, false});
+        c.push_back({"trash", in, seq({ACT, LEFT, LEFT, LEFT, LEFT, ACT}), {}, false});
+        FtRng rng(0xD0500012u);
+        static const uint16_t K[] = {0, 0, LEFT, RIGHT, UP, DOWN, ACT, ACT, PREV, NEXT};
+        for (int i = 0; i < 60; i++) {
+            FtBlockCase r{"fuzz", in, {}, {}, false};
+            for (int s = 0; s < 12; s++) r.w.push_back({(uint16_t)(0x3E4 + s * 2), (uint16_t)(rng.next() % 3 ? 0 : 1 + rng.next() % 12)});
+            for (int v = 0; v < 3; v++) r.w.push_back({(uint16_t)(0x414 + v * 2), (uint16_t)(rng.next() % 4)});
+            if (i & 1) r.w.push_back({(uint16_t)(0x15AD + 2 * (rng.next() % 3)), 0});              // one of them is dead
+            r.w.push_back({0x3C2, (uint16_t)(2 * (rng.next() % 3))});
+            for (int k = 0, n = 3 + rng.next() % 24; k < n; k++) r.keys.push_back(K[rng.next() % 10]);
+            r.keys = seq(r.keys);
+            c.push_back(r);
+        }
+        return c;
+    }
+    // The question. Its callers' gates first: sub_1041C wants Esc's edge in a level, sub_10350 its keys.
+    std::vector<FtWr> in;
+    std::vector<int> open;
+    if (id == FT_SUB_1041C) in = { {0x25BA,1},{0x3B8,ESC},{0x3BA,ESC},{0x218F,0} };
+    if (id == FT_SUB_10350) { in = { {0x218F,0} }; open = {F10}; }
+    const bool out = id == FT_SUB_103CA || id == FT_SUB_10350;                  // "yes" is the way out to DOS there
+    const auto held = [&](std::vector<int> k) { k.insert(k.end(), open.begin(), open.end()); return k; };
+    c.push_back({"n", in, {}, held({N}), false});
+    c.push_back({"y", in, {}, held({Y}), out});
+    c.push_back({"esc", in, {ESC}, held({}), false});
+    c.push_back({"action-is-no", in, {0, ACT}, held({}), false});
+    c.push_back({"left-action-is-yes", in, {LEFT, ACT}, held({}), out});
+    c.push_back({"left-right-action", in, {LEFT, 0, RIGHT, 0, ACT}, held({}), false});
+    c.push_back({"twice-left", in, {LEFT, 0, LEFT, 0, RIGHT, RIGHT, 0, ACT}, held({}), false});
+    c.push_back({"blink", in, std::vector<uint16_t>(40, 0), held({}), false}); c.back().keys.insert(c.back().keys.end(), {LEFT, 0, 0, RIGHT, ACT});
+    // the picture is shaded already — by the first shade, by the second — or not at all, with the flags of either
+    for (int m = 1; m < 8; m++) {
+        FtBlockCase s{"shaded", in, {0, ESC}, held({}), false};
+        if (m & 1) s.w.insert(s.w.end(), { {0x342,0x0A0A},{0x344,0x000A} });
+        if (m & 2) s.w.insert(s.w.end(), { {0x345,0x0606},{0x347,0x0006} });
+        s.w.push_back({0x7EFD, (uint16_t)(0x0400 | (m >> 1 & 3))});                        // the flags' byte, and the request's low byte behind it
+        c.push_back(s);
+        if (out) { s.tag = "shaded-yes"; s.keys = {LEFT, ACT}; s.leaves = true; c.push_back(s); }
+    }
+    if (id == FT_SUB_1041C) {
+        c.push_back({"shut-no-viking", {{0x25BA,0},{0x3B8,ESC},{0x218F,0}}, {}, {}, false});
+        for (uint16_t f : {1, 2, 3}) c.push_back({"shut-flags", {{0x25BA,1},{0x3B8,ESC},{0x218F,0},{0x334,f}}, {}, {}, false});
+        c.push_back({"open-with-4", {{0x25BA,1},{0x3B8,ESC},{0x218F,0},{0x334,4}}, {ESC}, {}, false});
+        c.push_back({"shut-no-esc", {{0x25BA,1},{0x3B8,0xEFFF},{0x218F,0}}, {}, {}, false});
+        c.push_back({"shut-command", {{0x25BA,1},{0x3B8,ESC},{0x218F,8}}, {}, {}, false});
+        c.push_back({"f10-held-too", in, {ESC}, {F10}, false});                           // Esc's question, whatever other key is down
+        c.push_back({"alt-x-held-too", in, {ESC}, {ALT, X}, false});
+    }
+    if (id == FT_SUB_10350) {
+        c.push_back({"alt-x", in, {ESC}, {ALT, X}, false}); c.push_back({"alt-q", in, {ESC}, {ALT, Q}, false});
+        c.push_back({"shut-alt", in, {}, {ALT}, false}); c.push_back({"shut-x-q", in, {}, {X, Q}, false});
+        c.push_back({"shut-nothing", in, {}, {}, false}); c.push_back({"shut-command", {{0x218F,8}}, {}, {F10}, false});
+        c.push_back({"demo-leaves", {{0x218F,0},{0x3CC,0x8000}}, {}, {F10}, true});
+        c.push_back({"flag-8-leaves", {{0x218F,0},{0x25CF,0x0008}}, {}, {ALT, X}, true});
+    }
+    return c;
+}
+
+static long ft_selftest_blocking(FtId id)
 {
-    (void)seed;
     void* fn = v2_fntest_orig_fnptr(id);
     const char* nm = g_name[id];
+    const int which = id == FT_SUB_1047C ? 0 : id == FT_SUB_103CA ? 1 : id == FT_SUB_1041C ? 2 : id == FT_SUB_10350 ? 3 : id == FT_SUB_11BA5 ? 4 : 5;
     v2_set_m2c_base(v2_fntest_m2c_base());
     v2_fntest_set_current_ds((uint16_t)(v2_fntest_game_ds_linear() >> 4));
-    static uint8_t orig_img[0x10010];
-    static uint8_t shad_img[0x10010];
+    static uint8_t orig_img[0x10010], shad_img[0x10010];
     uint16_t regs[8];
-    long cases = 0, fails = 0;
+    long cases = 0, fails = 0, budget = 60;
 
     v2_fntest_fork_export_clear();
-    v2_fntest_fork_export(&sdl_input_press_edges, sizeof(sdl_input_press_edges));
-    v2_fntest_fork_export(&g_last_sub12352_new_keydowns, 2);
-
-    // The 104C3 loop re-arms [3287C]=1 per iteration and spins sub_10130;
-    // the JGE exit needs a NEGATIVE counter (battle: the render thread's
-    // concurrent DEC). Same 0xFFFF helper as the 1086f unit.
+    // Both sides wait for the retrace by themselves: the port calls the interrupt from the wait (sub_10130), and with the
+    // game's video mode up ([92FF], pw_preset) it counts [A39C] down and hands the palette's request on, here as there.
     v2_fntest_child_pre_hook = []() {
-        if (ft_pw_boot_image) {
-            v2_fntest_meminit();
-            uint16_t r[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-            if (!v2_fntest_orig_in_case(v2_fntest_orig_fnptr(FT_SUB_12AB8), ft_pw_boot_image, r)) _exit(96);
-        }
-        uint8_t* live = (uint8_t*)v2_fntest_m2c_base()
-                      + v2_fntest_game_ds_linear() + 0xA39C;
-        std::thread([live]() {
-            for (;;) { *(volatile uint16_t*)live = 0xFFFF; usleep(300); }
-        }).detach();
+        v2_fntest_meminit();
+        if (!ft_block_boot_image) return;
+        uint16_t r[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+        if (!v2_fntest_orig_in_case(v2_fntest_orig_fnptr(FT_SUB_12AB8), ft_block_boot_image, r)) _exit(96);
     };
-
-    for (const PwCase& c : pw_cases) {
+    const long keep_ms = v2_fntest_watchdog_ms;
+    v2_fntest_watchdog_ms = 12000;                                          // a turn of a loop is six naps of the port's wait
+    const auto no_letters = [] { for (auto& b : sdl_spec_state) b = 0; for (auto& b : sdl_spec_press_latch) b = 0; };
+    const uint16_t keep_keys = input_keys;
+    input_keys = 0;
+    for (const FtBlockCase& c : ft_block_cases(id)) {
         cases++;
-        const bool ends = id == FT_SUB_103CA && c.ends;
-        // The 10E35 quit tail lives only in the 103CA prologue; the bare
-        // loop (104A1) and the pre-loop (1047C) RETN on every exit.
         pw_preset(orig_img);
-        memcpy(shad_img, orig_img, sizeof(orig_img));
-        sdl_spec_state[0x81] = c.spec_y;   // 0x9181 'Y'
-        sdl_spec_state[0x9D] = c.spec_n;   // 0x919D 'N'
-        sdl_input_press_edges.store(c.edges, std::memory_order_relaxed);
-        g_last_sub12352_new_keydowns = 0xDEAD;
-        memset(regs, 0, sizeof(regs));
-        ft_pw_boot_image = ends && v2_fntest_set_data_file("DATA.DAT") ? orig_img : nullptr;
-        if (ft_pw_boot_image) { st16(orig_img + 0x86B6, 5); st16(orig_img + 0x86B8, 2); }
-        long esc0 = v2_fntest_start_escapes;
+        for (const FtWr& x : c.w) st16(orig_img + x.addr, x.val);
+        no_letters();
+        for (int k : c.held) { sdl_spec_state[k] = 1; sdl_spec_press_latch[k] = 1; }
+        sdl_spec_snapshot_take();
+        v2_fntest_keys = V2FnKeys{c.keys.data(), (int)c.keys.size(), 0, true};
+        memset(regs, 0, sizeof regs);
+        ft_block_boot_image = nullptr;
+        if (c.leaves && v2_fntest_set_data_file("DATA.DAT")) {
+            st16(orig_img + 0x86B6, 5); st16(orig_img + 0x86B8, 2);
+            v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_12AB8), orig_img, regs);
+            memset(regs, 0, sizeof regs);
+            ft_block_boot_image = orig_img;
+        }
+        memcpy(shad_img, orig_img, sizeof orig_img);
         v2_fntest_orig_isolated(fn, orig_img, regs);
-        ft_pw_boot_image = nullptr;
-        bool escaped = v2_fntest_start_escapes != esc0;
         long f = 0;
-        if (ends) {
-            // the end of the chain, INT 21h/4Ch, and the bit that led to it
-            if (v2_fntest_exit_how != FT_EXIT_STOPPED || v2_fntest_exit_at != 0x01A20E83 || ld16u(orig_img + 0x334) != 2) {
-                f++;
-                fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: the original %s at %04X:%04X with [334]=%04X, not at the program's end\n", nm, c.tag,
-                        v2_fntest_exit_text(v2_fntest_exit_how), v2_fntest_exit_at >> 16, v2_fntest_exit_at & 0xFFFF, ld16u(orig_img + 0x334));
-            }
-        } else if (escaped) {
-            f++; fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: unexpected escape\n", nm, c.tag);
-        } else if (id == FT_SUB_104A1) {
-            // v2 pair for the loop proper
-            // Latch feed: the FIRST iteration's ax (battle latches per orig
-            // call; the post-exit 12352 already zeroed the final [3B6], so
-            // edge cases must be fed their own bit — presets keep H=K=0).
-            v2_input_snapshot = c.edges;
-            sdl_input_press_edges.store(c.edges, std::memory_order_relaxed);
-            {   // v2 mirror spins its own vsync ([A39C]=1 per iter) — parent
-                // clearer thread, fade-unit pattern.
-                std::atomic<int> stop{0};
-                ft_world_bind(shad_img);
-                std::thread vt([&]() {
-                    while (!stop.load(std::memory_order_relaxed)) {
-                        ft_world_vsync(shad_img, 0);
-                        usleep(100);
-                    }
-                });
-                v2_fntest_call_104a1(shad_img, 8);
-                stop.store(1, std::memory_order_relaxed);
-                vt.join();
-            }
-            st16(orig_img + 0xA39C, 0);   // helper-timing residue
-            ft_world_vsync(shad_img, 0);
+        const bool left = v2_fntest_exit_how == FT_EXIT_STOPPED && v2_fntest_exit_at == 0x01A20E83;   // INT 21h/4Ch, the end of the chain of loc_10E35
+        if (c.leaves ? !left : v2_fntest_exit_how != FT_EXIT_RETURNED) {
+            f++;
+            fprintf(stderr, "FNSELFTEST-DIFF[%s %s #%ld]: the original %s at %04X:%04X%s\n", nm, c.tag, cases, v2_fntest_exit_text(v2_fntest_exit_how),
+                    v2_fntest_exit_at >> 16, v2_fntest_exit_at & 0xFFFF, c.leaves ? ", not at the program's end" : "");
+        } else {
+            v2_fntest_keys.at = 0;
+            ft_world_bind(shad_img);
+            const int mirror_left = v2_fntest_call_blocking(which, shad_img);
+            need_quit = false;                                              // (a loop that ran out of keys was left by it)
             ft_carrier_settle();
-            long budget = 8;
+            if (mirror_left != (int)c.leaves) { f++; fprintf(stderr, "FNSELFTEST-DIFF[%s %s #%ld]: the mirror %s\n", nm, c.tag, cases, mirror_left ? "leaves for DOS" : "comes back"); }
+            if (v2_fntest_keys.over) { f++; fprintf(stderr, "FNSELFTEST-DIFF[%s %s #%ld]: the mirror's loop went on behind the case's keys\n", nm, c.tag, cases); }
             for (uint32_t a = 0; a < 0x10000; a++) {
-                if (orig_img[a] == shad_img[a]) continue;
-                if (v2_fntest_ds_skip(a)) continue;
+                if (orig_img[a] == shad_img[a] || (v2_fntest_ds_skip(a) && a != 0xA39C && a != 0xA39D)) continue;
                 f++;
-                if (budget-- > 0)
-                    fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: ds:%04X orig=%02X v2=%02X\n",
-                            nm, c.tag, a, orig_img[a], shad_img[a]);
+                if (budget-- > 0) fprintf(stderr, "FNSELFTEST-DIFF[%s %s #%ld]: ds:%04X orig=%02X v2=%02X\n", nm, c.tag, cases, a, orig_img[a], shad_img[a]);
             }
         }
-        sdl_spec_state[0x81] = 0;
-        sdl_spec_state[0x9D] = 0;
-        sdl_input_press_edges.store(0, std::memory_order_relaxed);
+        ft_block_boot_image = nullptr;
         if (f) fails++;
     }
+    v2_fntest_keys = V2FnKeys{};
+    no_letters();
+    sdl_spec_snapshot_take();
+    input_keys = keep_keys;
     v2_fntest_child_pre_hook = nullptr;
+    v2_fntest_watchdog_ms = keep_ms;
     v2_fntest_fork_export_clear();
     fprintf(stderr, "FNSELFTEST-SUMMARY[%s]: grid %ld/%ld — total cases=%ld fail=%ld%s\n",
             nm, cases - fails, cases, cases, fails, fails ? "  <<< DIVERGENCE" : "");
@@ -16529,7 +16578,7 @@ int v2_fntest_selftest_env(void) {
     if (all || strstr(env, "sub_10e85")) { matched = true; rc |= ft_selftest_10e85(ft_seed(0xB4B6001u)); }
     if (all || strstr(env, "sub_11204")) { matched = true; rc |= ft_selftest_11204(); }
     if (all || strstr(env, "sub_12d72")) { matched = true; rc |= ft_selftest_b3c1(FT_SUB_12D72, ft_seed(0xB4B7001u)); }
-    if (all || strstr(env, "sub_1041c")) { matched = true; rc |= ft_selftest_1041c(); }
+    if (all || strstr(env, "sub_1041c")) { matched = true; rc |= ft_selftest_1041c(); rc |= ft_selftest_blocking(FT_SUB_1041C); }
     if (all || strstr(env, "sub_105cb")) { matched = true; rc |= ft_selftest_105cb(); }
     if (all || strstr(env, "sub_111b1")) { matched = true; rc |= ft_selftest_111b1(); }
     if (all || strstr(env, "sub_11439")) { matched = true; rc |= ft_selftest_11439(ft_seed(0xB4B8001u)); }
@@ -16558,18 +16607,18 @@ int v2_fntest_selftest_env(void) {
     if (all || strstr(env, "sub_10fa0")) { matched = true; rc |= ft_selftest_fade(FT_SUB_10FA0, ft_seed(0xD0500038u)); }
     if (all || strstr(env, "sub_115d2")) { matched = true; rc |= ft_selftest_115d2(ft_seed(0xD0500039u)); }
     if (all || strstr(env, "sub_10130")) { matched = true; rc |= ft_selftest_10130(ft_seed(0xD050003Au)); }
-    if (all || strstr(env, "sub_104a1")) { matched = true; rc |= ft_selftest_pw(FT_SUB_104A1, ft_seed(0xD050003Bu)); }
+    if (all || strstr(env, "sub_104a1")) { matched = true; rc |= ft_selftest_blocking(FT_SUB_104A1); }
     // NB: the old B4a screen-build channel for 103CA/1047C (ft_selftest_hudvga
     // which=10/11) was never env-registered and its preconditions escape
     // (d_marks=2) — left dormant; the pw loop channel below is the live unit.
-    if (all || strstr(env, "sub_1047c")) { matched = true; rc |= ft_selftest_pw(FT_SUB_1047C, ft_seed(0xD050003Cu)); }
-    if (all || strstr(env, "sub_103ca")) { matched = true; rc |= ft_selftest_pw(FT_SUB_103CA, ft_seed(0xD050003Du)); }
+    if (all || strstr(env, "sub_1047c")) { matched = true; rc |= ft_selftest_blocking(FT_SUB_1047C); }
+    if (all || strstr(env, "sub_103ca")) { matched = true; rc |= ft_selftest_blocking(FT_SUB_103CA); }
     if (all || strstr(env, "sub_1086fx")) { matched = true; rc |= ft_selftest_1086f(ft_seed(0xD050003Eu)); }
     if (all || strstr(env, "sub_108c8")) { matched = true; rc |= ft_port_native_skip("sub_108c8"); }
     if (all || strstr(env, "sub_17337")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_17337, ft_seed(0xD0500010u)); }
     if (all || strstr(env, "sub_172d3")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_172D3, ft_seed(0xD0500011u)); }
-    if (all || strstr(env, "sub_11ba5")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_11BA5, ft_seed(0xD0500012u)); }
-    if (all || strstr(env, "sub_10350")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_10350, ft_seed(0xD0500013u)); }
+    if (all || strstr(env, "sub_11ba5")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_11BA5, ft_seed(0xD0500012u)); rc |= ft_selftest_blocking(FT_SUB_11BA5); }
+    if (all || strstr(env, "sub_10350")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_10350, ft_seed(0xD0500013u)); rc |= ft_selftest_blocking(FT_SUB_10350); }
     if (all || strstr(env, "sub_1754c")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_1754C, ft_seed(0xD0500014u)); }
     if (all || strstr(env, "sub_17561")) { matched = true; rc |= ft_port_native_skip("sub_17561"); }
     if (all || strstr(env, "sub_10138")) { matched = true; rc |= ft_selftest_10138_flags(); rc |= ft_selftest_dosio(FT_SUB_10138, ft_seed(0xD0500016u)); }

@@ -47,6 +47,9 @@ enum V2PhaseAt {
 V2_WATCH(void v2_watch_phase_entry(V2PhaseAt at))
 V2_WATCH(void v2_watch_phase_done(const char* phase_name, bool frame_end))
 
+// The way out to DOS (V2_PHASE_QUIT): the original stands at loc_10E35, the mirror has run what led there.
+V2_WATCH(void v2_watch_quit(void))
+
 // The end of v2_phase_pre_vm, when both sides have run their pre-VM functions.
 V2_WATCH(void v2_watch_pre_vm_end(void))
 

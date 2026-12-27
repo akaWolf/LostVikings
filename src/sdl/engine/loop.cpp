@@ -46,6 +46,7 @@
 #include "v2_callcount.h"   // M1 call-parity
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
 #include "v2_ds_layout.h"
+#include "v2_fn_test.h"
 #include "v2_gamestate.h"
 #include "v2_input_recorder.h"
 #include "v2_main.h"
@@ -66,11 +67,11 @@
 // Forward declarations: what this file uses above its definition. (Nothing outside this file uses these; what other
 // files use is in loop.h.)
 void v2_render_callback(GameState& g);
-void v2_run_pause_entry(GameState& g);
-bool v2_run_pause_loop_iter_exit(GameState& g);
+static void v2_quit_prompt_1041c(GameState& g);
+static void v2_quit_keys_10350(GameState& g);
+static void v2_inventory_11ba5(GameState& g);
 extern std::atomic<int64_t> v2_dbg_signal_phase_calls;
 extern std::atomic<int64_t> v2_dbg_phase_complete;
-static bool v2_pw_gate_1041c(const GameState& g); // fwd (V2_ONLY phase + fn-test)
 
 // ============================================================================
 // sub_10130: VGA vsync wait. Original (DOS, eip 0x0130-0x0137):
@@ -122,8 +123,6 @@ void v2_vsync_wait_10130(GameState& g) {
         v2_render_callback(g);        // mirrors orig sub_10130 → sub_1797b call
     }
 }
-static bool v2_pw_iter_body(GameState& g);
-static void v2_pw_post_loop(GameState& g);
 
 // sub_100bb (seg000): Render pass 3 + post-flip 3 + frame end. DEAD CODE (0 direct callers).
 // In original, this is the tail of the main game loop (loc_1001E). In v2, it's split into
@@ -220,50 +219,22 @@ void v2_viking_wait_10169(GameState& g) {
 #endif
 }
 
-// Mirror orig sub_10138 loc_10151 transition chain (bits 0/1 path):
-//   1. word_28814 = 0                (mov word_28814, 0)
-//   2. sub_1774f                      (level-exit music dispatch via off_3285A[ds:0x25B9 & 0xFF])
-//   3. INC word_2880F                (frame counter)
-//   4. sub_14207                      (FULL VM pass)
-//   5. JMP sub_11080                  (level loader, never returns to sub_10138)
-// Called from:
-//   - v2_game_loop_pre_vm buttons&3 path (when transition flag set at frame start)
-//   - v2 sub_10138 mirror inside v2_cmd_loop_1086f (when transition flag set during cmd loop)
+// loc_10151 of sub_10138: from one level to the next. 0151 mov word_28814, 0 is v2_frame_flags_10138's.
 void v2_run_transition_chain(GameState& g) {
-    // 1. word_28814 = 0  (orig line 2206): v2_frame_flags_10138 has done it
-    // 2. sub_1774f: level-exit music dispatch via off_3285A[ds:0x25B9 & 0xFF]
-    v2_music_dispatch(g, 0x25B9);
-            if (v2_snes_lane(g)) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
-    // 3. INC word_2880F (ds:0x032F)
-    g.transition((uint16_t)(g.transition() + 1));
-    // 4. sub_14207: full VM pass (with priority object loop)
-    v2_vm_pass_14207(g);   // extracted exact sweep (live [372]/[376] re-reads)
-    // 5. JMP sub_11080: level loader. Loads new level, clears state, runs sub_12345.
-    v2_load_level_11080(g);
-    // Update g.eng.current_level so FRAME_BEGIN doesn't re-run v2_load_level_11080.
-    g.eng.current_level = g.level();
+    v2_music_dispatch(g, 0x25B9);                             // 0157 call sub_1774F: the level's way out in the music, off_3285A[ds:25B9h & 0FFh] (sub_17749's dispatch, which reads ds:25B7h)
+    if (v2_snes_lane(g)) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
+    g.transition((uint16_t)(g.transition() + 1));             // 015A inc word_2880F
+    v2_watch_transition(g, V2_TRANSITION_BEFORE_VM);
+    v2_vm_pass_14207(g);                                      // 015E call sub_14207: the old level's scripts once more, each at its way out
+    v2_watch_transition(g, V2_TRANSITION_AFTER_VM);
+    v2_load_level_11080(g);                                   // 0161 jmp sub_11080
+    v2_watch_transition(g, V2_TRANSITION_AFTER_11080);
+    g.eng.current_level = g.level();                          // the frame's begin loads nothing on its own
 }
 
-static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
-    v2_host_service(g);                // UX stage 3: menu pause / options / debug tools (v2_ui_service)
-    // sub_12352: input processing. Exact replica.
-    // ax = 0
-    // sub_12352 mirror:
-    // - TEST MODE: orig sub_12352 ran in main thread BEFORE PRE_VM signal,
-    //   fired V2_PHASE_INPUT_UPDATE → v2_run_input_update already called
-    //   v2_read_input_12352_iter on shadow. shadow_28896/8/A is current. Skip here.
-    // - V2_ONLY: orig isn't running → no INPUT_UPDATE signal → drive ourselves.
-#ifdef V2_ONLY
-    g.eng.input_main_read = true;   // UX stage 8 tails: the lockstep's image points (snapshot / apply) sit on this read only
-    v2_read_input_12352_iter(g);
-    g.eng.input_main_read = false;
-#endif
-
-    // sub_12d72: demo input record/replay tick (extracted, see the helper zone).
-    v2_demo_input_12d72(g);
-    v2_parallax_tick(g);                    // UX stage 2: autoscroll axes, once per tick
-
-    v2_probe_vik_slots(g);                  // V2_VIK_DBG=1 / 2 / 3: the viking slots' line
+// The hooks of the playtest and of the stands (debug/vars.cpp), between the frame's read of the input and what the
+// original does with it.
+static void v2_frame_hooks(GameState& g) {
     // V2_START_LEVEL=<n> — jump straight to level n (playtest/
     // dev hook). One-shot, a few frames in: does exactly what the game's
     // own transition sites do (op_D3 password verify writes DS_LEVEL_LOAD;
@@ -304,151 +275,54 @@ static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
             v2_log(Log::Main, "V2: TEST_GAMEOVER hook -> [334] |= 2 (f%d)\n", g.eng.game_frame);
         }
     }
+}
 
-    // sub_102ad: level transition trigger (extracted, see the helper zone).
-    v2_transition_kick_102ad(g);
-
-
-    // sub_1041c: password / quit-prompt screen (Start button trigger).
-    //
-    // Test mode: orig signals V2_PHASE_PW_ENTRY → v2_run_pw_entry, each
-    // V2_PHASE_TRANSITION_TEXT iter → v2_run_transition_text_loop, finally
-    // V2_PHASE_PW_EXIT → v2_run_pw_exit. All three call v2_pw_pre_loop /
-    // v2_pw_iter_body / v2_pw_post_loop helpers — same code as V2_ONLY below.
-    //
-    // V2_ONLY: no orig running → no signals. v2 must drive the full pw screen
-    // itself (trigger check → pre-loop → spin iter body → post-loop). Same
-    // helpers, no logic duplication — just structural difference (signal
-    // dispatch vs inline spin).
+// The frame's head, 001Eh..0036h: the original's calls in its order. Where one of them blocks, the game turns its loop
+// itself; in test mode the original turns it and signals every turn as a phase of its own before this one comes
+// (V2_PHASE_INPUT_UPDATE, _PW_*, _VIKING_SWITCH_LOOP, _PAUSE_*).
+static void v2_game_loop_pre_vm(GameState& g, uint16_t ds_val) {
+    (void)ds_val;
+    v2_host_service(g);                     // UX stage 3: menu pause / options / debug tools (v2_ui_service)
 #ifdef V2_ONLY
-    if (v2_pw_gate_1041c(g))                     // sub_1041c gates (extracted)
-    {
-        bool need_save = !(g.pal_shade_r_b() | g.pal_shade_g_b() | g.pal_shade_b_b());
-        v2_pw_pre_loop(g);
-        // loc_104c3 .. 04EE jmp loc_104c3: the prompt turns until sub_105cb answers with the carry — a choice made.
-        // The original has no other way out and no count; neither has this loop. (It counted 10000 turns and then
-        // went on as if a choice had been made: a prompt left alone for 143 s answered itself.) A frame budget
-        // ends the run inside v2_pw_iter_body's tick; need_quit leaves the loop.
-        for (;;) {
-            if (need_quit) break;                 // Ctrl-C / SIGTERM exits dialog
-            if (v2_pw_iter_body(g)) break;
-            v2_do_render(g);
-            v2_host_loop_wait(g);  // stage 6.3: single pacing source
-        }
-        v2_pw_post_loop(g);
-        if (need_save) {
-            // sub_14590 (only from loc_10469 path)
-            v2_cc_v2_hit(CC_14590);   // M1 wave-2 — pw-path copy
-            g.pal_shade_r_b(0); g.pal_shade_g_b(0); g.pal_shade_b_b(0);
-            g.pal_flags_b(g.pal_flags_b() & (uint8_t)~PALF_SHADE);
-            if (g.pal_flags_b() == 0)
-                g.pal_src_ptr(DS_PAL_SRC);
-            v2_probe_ladder_req4(4);
-            g.pal_req(4);
-            v2_pal_correct_10e99(g);
-        }
-    }
+    g.eng.input_main_read = true;           // UX stage 8 tails: the lockstep's image points (snapshot / apply) sit on this read only
+    v2_read_input_12352_iter(g);            // 001E call sub_12352
+    g.eng.input_main_read = false;
 #endif
-
-    // sub_10138: what the frame's flags ask for. The wait: in test mode its turns came as phases of their own, before
-    // this one (v2_run_viking_switch_loop took the flag then) — the original has gone back from the procedure with
-    // that, and the other flags are the next frame's.
+    v2_demo_input_12d72(g);                 // 0021 call sub_12D72
+    v2_parallax_tick(g);                    // UX stage 2: autoscroll axes, once per tick
+    v2_probe_vik_slots(g);                  // V2_VIK_DBG=1 / 2 / 3: the viking slots' line
+    v2_frame_hooks(g);
+    v2_transition_kick_102ad(g);            // 0024 call sub_102AD
+#ifdef V2_ONLY
+    v2_quit_prompt_1041c(g);                // 0027 call sub_1041C
+#endif
+    // 002A call sub_10138: what the frame's flags ask for. (The wait: in test mode its turns came as phases, and
+    // v2_run_viking_switch_loop took the flag then — the original has gone back from the procedure with that, and the
+    // other flags are the next frame's.)
     {
-        const uint16_t buttons = g.frame_flags();
+        const uint16_t flags = g.frame_flags();
         const V2FrameAsks asks = g.eng.frame_waited ? V2FrameAsks::Nothing : v2_frame_flags_10138(g);
         g.eng.frame_waited = false;
         if (asks == V2FrameAsks::Wait) v2_viking_wait_10169(g);
         if (asks == V2FrameAsks::Load) {
-            v2_probe_transition_entry(g, buttons);   // the first ten transitions
-            // Original: clear buttons (v2_frame_flags_10138), sub_1774f, INC word_2880F, sub_14207, JMP sub_11080.
-            // sub_1774f: level-exit music dispatch via off_3285A[ds:0x25B9 & 0xFF].
-            // Same dispatch as sub_17749 but reads ds:0x25B9 (current level's exit_sound)
-            // instead of ds:0x25B7. Typically case 2 (fade) here; sub_11080 will reload
-            // the new level's track via sub_17749 with new ds:0x25B7.
-            v2_music_dispatch(g, 0x25B9);
-            if (v2_snes_lane(g)) v2_snes_snd_level_exit(g.level());   // UX stage 10: $87F9 by head+6
-            g.transition((uint16_t)(g.transition() + 1)); // INC word_2880F
-            // sub_14207: full VM pass (with priority object loop)
-            v2_watch_transition(g, V2_TRANSITION_BEFORE_VM);
-            v2_vm_pass_14207(g);   // extracted exact sweep (live [372]/[376] re-reads)
-            // Exact original flow: sub_10138 → VM(old level) → JMP sub_11080 → JMP sub_12345
-            // → RETN(0x002D) → sub_11ba5..sub_1673c → sub_14207(VM on new level).
-            // v2 replicates: v2_load_level_11080 loads new level, sub_12345 clears input.
-            // V2_PHASE_VM will run VM on new level (frame_active stays true).
-            // sub_11ba5..sub_1673c: mostly NOPs for v2 (pause, resource loading, sound).
-            v2_watch_transition(g, V2_TRANSITION_AFTER_VM);
-            v2_load_level_11080(g);
-            v2_watch_transition(g, V2_TRANSITION_AFTER_11080);
-            // sub_12345 equivalent already done inside v2_load_level_11080 (clears 0x03B6, 0x03B8).
-            // Update g.eng.current_level so FRAME_BEGIN doesn't re-run v2_load_level_11080.
-            g.eng.current_level = g.level();
-            // Original: JMP sub_11080 = tail call. Remaining pre_vm funcs (sub_11ba5,
-            // sub_12e79, sub_10813, sub_1673c) do NOT run on transition frame.
-            // BUT v2 needs sub_1673c for scroll tracking on new level.
-            // Solution: skip sub_10813 (blink, has sub_1086f with extra page flips)
-            // but continue to sub_1673c. Use flag to skip sub_10813 block.
-            // NOTE: Orig JMP sub_11080 is tail call — remaining pre_vm funcs don't run.
-            // But v2 continues to sub_1673c (scroll tracking needed for new level).
-            // sub_10813 (blink) may run with extra page flips — accepted for now.
-            // Original flow: sub_10138 bit 1 does JMP sub_11080 (tail call).
-            // sub_11080 → sub_115d2 → sub_10f5d → JMP sub_12345 → RETN.
-            // RETN goes back to CALLER of sub_10138 (game loop at eip 0x002D).
-            // This means sub_11ba5..sub_1673c and sub_10813 do NOT run on transition frame.
-            // v2 must return from pre_vm after sub_11080 to match.
-            // BUT: orig game loop restarts at loc_1001e on next frame, running sub_12352..sub_1673c
-            // on the new level. v2's next frame FRAME_BEGIN will do the same.
-            // Critical: sub_1673c must run on new level for scroll tracking.
-            // Do sub_1673c here, then return to skip remaining pre_vm (sub_10813 etc).
-            v2_scroll_spawn_tracker_1673c(g);        // CALL sub_1673C (extracted, unit 150)
-            v2_coop_spawn_trackers(g);               // UX stage 8 step 2: the extra cameras' scans (inert with one player)
+            v2_probe_transition_entry(g, flags);   // the first ten transitions
+            // the level's load ends in sub_12345 and its return, and that goes back here, to 002Dh: the rest of the
+            // head runs on the new level
+            v2_run_transition_chain(g);
         }
     }
-
-    // sub_11ba5: pause handler.
-    //   Test mode: handled by V2_PHASE_PAUSE_LOOP barrier (orig signals from
-    //                 seg000 sub_11ba5, v2_run_pause_loop runs same iter on shadow).
-    //                 pre_vm does NOTHING here.
-    //   V2_ONLY: orig not running → no signal. v2 drives full pause loop itself
-    //            via v2_run_pause_entry + spin v2_run_pause_loop until exit.
 #ifdef V2_ONLY
-    if ((g.level_flags_b() & LEVELF_HUD) && (g.input_edges() & INPUT_INVENTORY)) {
-        // Mirror orig sub_11ba5 entry: clear bit, plays pause SFX, init state, render block.
-        g.frame_flags(g.frame_flags() & (uint16_t)~FRAMEF_WAIT);       // clear word_28814 bit 4 (analog viking switch)
-        v2_run_pause_entry(g);
-        // Mirror orig sub_11ba5 loc_11c1f loop: continue while CF clear (no cbb_exit
-        // and no transition+ESC). v2_run_pause_loop_iter_exit returns true on exit
-        // matching orig's CF semantics.
-        // 1C4C jnb loc_11C1F: the original turns for as long as the carry stays clear, with no count — and so does
-        // this loop. (It counted 10000 turns: an inventory left open closed itself after 143 s and the game ran
-        // on.) A frame budget ends the run inside the iteration's tick; need_quit leaves the loop.
-        for (;;) {
-            if (need_quit) break;                       // Ctrl-C / SIGTERM exits pause
-            if (v2_run_pause_loop_iter_exit(g)) break;
-            v2_do_render(g);
-            v2_host_loop_wait(g);  // stage 6.3: single pacing source
-        }
-    }
+    v2_inventory_11ba5(g);                  // 002D call sub_11BA5
 #endif
-
-    // sub_12e79 → sub_12e84: viking cycling (extracted, wave B3c-II).
     if (g_v2_coop_players > 1) v2_coop_cycle(g);      // UX stage 8: cycling per player, held vikings skipped
-    else v2_viking_cycle_12e79(g);
+    else v2_viking_cycle_12e79(g);          // 0030 call sub_12E79
 #ifdef V2_ONLY
     if (v2_viking_keys_on()) v2_viking_select(g);     // 2026-10-06: KEYS 1/2/3 — direct selection (an option, off by default)
 #endif
-
-    // sub_10813 -> loc_107A2: viking blink (extracted: v2_viking_blink_10813, K4).
-    v2_viking_blink_10813(g);
-    v2_coop_blink(g);                   // UX stage 8 tails: the switch blink of players 2..3 (inert with one player)
-
-    // NOTE: sub_1086f (command buffer dispatch) runs ONLY at orig eip 0x00E7
-    // (POST_FLIP3 phase) — its mirror lives in v2_phase_post_flip3. A pre_vm
-    // copy once double-advanced the cmd read pointer (shadow [334]|=4 ahead of
-    // real, premature 0x96AE text writes) and was removed.
-
-    // sub_1673c: tile scroll management + object spawn/despawn (extracted).
-    v2_scroll_spawn_tracker_1673c(g);        // CALL sub_1673C (extracted, unit 150)
-    v2_coop_spawn_trackers(g);               // UX stage 8 step 2: the extra cameras' scans (inert with one player)
+    v2_viking_blink_10813(g);               // 0033 call sub_10813
+    v2_coop_blink(g);                       // UX stage 8 tails: the switch blink of players 2..3 (inert with one player)
+    v2_scroll_spawn_tracker_1673c(g);       // 0036 call sub_1673C
+    v2_coop_spawn_trackers(g);              // UX stage 8 step 2: the extra cameras' scans (inert with one player)
 }
 // (The counters incremented at v2 phase entries to disambiguate iter timing are the engine's game_frame and
 // post_vm_iter, engine/engine.h.)
@@ -873,95 +747,11 @@ void v2_phase_post_flip3(GameState& g, uint16_t ds_val) {
     // after the 1086f flip+vsync pair; caught by the M2 golden trace).
     // NO sub_10130 in this block — previously v2 had v2_vsync_wait_10130(s) here, removed
     // for orig parity (orig does NOT call sub_10130 in this phase).
-    // sub_10350: level transition check (eip 0x00E4) — F10/ALT+X/ALT+Q.
-    // Structure splits into two parts:
-    //   PART A: SDL spec_state OR's (mirrors orig seg000 lines 2560-2563 SDL
-    //   adapter that writes byte_31690/31684/31679/3165C from sdl_spec_get).
-    //   These must run in BOTH default and V2_ONLY modes — orig writes them
-    //   to real DS in test mode, shadow MUST mirror to avoid divergence
-    //   at ds:0x91B0/0x91A4/0x9199/0x917C. Gated by word_2A66F == 0 (matches
-    //   orig sub_10350 entry test at eip 0x350; if cmd queue non-empty, skip).
-    //
-    //   PART B: F10/ALT+X/ALT+Q detection + inline sub_103ca/sub_104a1 path.
-    //   ONLY run in V2_ONLY mode. In test mode orig drives this via main
-    //   loop sub_10350 → sub_103ca → sub_104a1 → PW_ENTRY signal mirrored
-    //   by v2_pw_pre_loop. Inline duplicate in default would write shadow
-    //   states that orig didn't (or differently) → DS-DIFF cascade.
-    if (g.cmd_write() == 0) {
+    // 00E4 call sub_10350: F10, Alt+X, Alt+Q. (In test mode the original's goes that way: it has the mirror's bytes of the
+    // keys taken with its own, v2_quit_keys_taken, and the question comes as the phases V2_PHASE_PW_*.)
 #ifdef V2_ONLY
-        // PART A (V2_ONLY only): direct snap mirror. In test mode the inline
-        // v2_spec_ors_mirror_10350 (called from orig sub_10350) is the sole
-        // shadow updater for these bytes — it shares orig's word_2a66f gate, so
-        // shadow stays in lockstep with real (both update or both stay sticky
-        // from sub_108c8 OR-in). Running PART A unconditionally would update
-        // shadow even when orig skipped → divergence at 0x91A4 etc.
-        g.key_f10_b(v2_host_key(g, DS_KEY_F10));
-        V2_WRITE_91A4_SHAD(g, v2_host_key(g, DS_KEY_ALT), "v2:V2_ONLY:PART_A");
-        g.key_x_b(v2_host_key(g, DS_KEY_X));
-        g.key_q_b(v2_host_key(g, DS_KEY_Q));
+    v2_quit_keys_10350(g);
 #endif
-#ifdef V2_ONLY
-        // PART B (V2_ONLY only): detect F10/ALT+X/ALT+Q and drive quit-prompt.
-        //
-        // Orig flow (seg000:2589-2634):
-        //   F10=1 OR (ALT+X) OR (ALT+Q) → loc_10374 →
-        //     if word_288AC==0x8000 || byte_2AAAF&8: loc_10E35 (QUIT to DOS)
-        //     else: loc_10389 → sub_103ca → sub_104a1 (password screen) →
-        //           post-loop check word_28814 & 2 → if set, loc_10E35.
-        //
-        // V2 has canonical helpers v2_pw_pre_loop / v2_pw_iter_body /
-        // v2_pw_post_loop that mirror sub_103ca + sub_104a1. The ESC path
-        // uses them correctly. F10 path MUST use same — earlier
-        // inline impl had broken loop body (no render calls) → menu invisible,
-        // music_play looped (field-reported bug).
-        bool trigger = false;
-        if (g.key_f10_b() == 1) trigger = true;
-        else if (g.key_alt_b() == 1) {
-            if (g.key_x_b() == 1 || g.key_q_b() == 1) trigger = true;
-        }
-        if (trigger) {
-            if (g.game_mode_ac() == GAME_MODE_DEMO || (g.level_flags_b() & LEVELF_F10_QUITS)) {
-                // 037C / 0386 JMP loc_10E35: the direct quit to DOS — the attract/title F10 (synth_title_f10
-                // ends here; 2026-09-06: the wide canon had no golden for it). The chain is listed at
-                // v2_quit_to_dos_10e35.
-                v2_quit_to_dos_10e35(g);
-            } else {
-                // loc_10389 path: password screen via canonical helpers.
-                // v2_pw_pre_loop detects F10 path internally via shadow
-                // [0x91B0/A4/99/7C], runs sub_103ca setup
-                // (palette clear, text/glyphs draw, password chars, prelude).
-                bool need_save = !(g.pal_shade_r_b() | g.pal_shade_g_b() | g.pal_shade_b_b());
-                v2_pw_pre_loop(g);
-                for (;;) {                           // (loc_104c3: no count — the pre_vm prompt's note)
-                    if (need_quit) break;
-                    if (v2_pw_iter_body(g)) break;
-                    v2_do_render(g);
-                    v2_host_delay(g, 16);
-                }
-                v2_pw_post_loop(g);
-                if (need_save) {
-                    // sub_14590: orig JMP from loc_103b7 eip 0x3C6 (F10 path
-                    // where sub_1450b ran). Clear palette transform + restore
-                    // default via sub_10e99. Same as the ESC path.
-                    g.pal_shade_r_b(0); g.pal_shade_g_b(0); g.pal_shade_b_b(0);
-                    g.pal_flags_b(g.pal_flags_b() & (uint8_t)~PALF_SHADE);
-                    if (g.pal_flags_b() == 0)
-                        g.pal_src_ptr(DS_PAL_SRC);
-                    v2_probe_ladder_req4(6);
-                    g.pal_req(4);
-                    v2_pal_correct_10e99(g);
-                }
-                // Post-loop: check word_28814 & 2 → loc_10E35 (Y in quit prompt
-                // sets this bit → "Quit to DOS").
-                // The chain is listed at v2_quit_to_dos_10e35 (level5/level6 end here; 2026-09-06: the only
-                // quit site that had no golden dump — the HEADLESS+V2_ONLY wide canon lost the goldens of
-                // level5/level6/synth_title_f10, the dual-run judge reaches its dump through the orig side).
-                if (g.frame_flags() & FRAMEF_OVER) v2_quit_to_dos_10e35(g);   // 0418 JMP loc_10E35: the quit to DOS
-                // else: continue gameplay (user pressed N — return to game).
-            }
-        }
-#endif  // V2_ONLY closes PART B (F10 → canonical pw helpers)
-    }  // closes if (*(uint16_t*)(s + 0x218F) == 0) — gating for spec ORs and PART B
     // sub_1086f (orig eip 0xE7): drives shadow cmd queue dispatch.
     // Test mode: per-iter PRE_SUB_1086F barrier fires from orig sub_1086f
     //   loop top (seg000.cpp eip 0x873), v2 mirror runs one iter at a time.
@@ -1097,7 +887,7 @@ void v2_phase_frame_end(GameState& g, uint16_t ds_val) {
 //   5. both end the iteration with same DS state → verify clean
 //
 // In V2_ONLY mode there is no orig signaling — the engine turns each loop itself, where the original does
-// (v2_viking_wait_10169, the pause and the prompt in v2_game_loop_pre_vm).
+// (v2_viking_wait_10169, v2_quit_prompt_1041c, v2_quit_keys_10350, v2_inventory_11ba5).
 // ============================================================================
 
 // V2_PHASE_VIKING_SWITCH_LOOP handler — one iteration of orig sub_10138 loc_10169.
@@ -1140,6 +930,17 @@ static inline void v2_blocking_loop_tick(GameState& g, const char* site) {   // 
     // is the audible instance.
     v2_ail_pump(g);
     v2_host_frame_limit(g);                 // the run's frame budget: the same deterministic stop inside the blocking loops
+}
+
+// The end of a turn of a loop the game turns itself: the picture is shown and the display's pace kept. (In test mode the
+// loops are the original's; a unit's case of a whole procedure shows nothing and waits for nobody.)
+static void v2_loop_turn_shown(GameState& g) {
+#ifdef V2_ONLY
+    v2_do_render(g);
+    v2_host_loop_wait(g);                   // stage 6.3: single pacing source
+#else
+    (void)g;
+#endif
 }
 
 bool v2_run_viking_switch_loop(GameState& g) {
@@ -1204,18 +1005,6 @@ bool v2_run_viking_switch_loop(GameState& g) {
 // current level; anything else negative → queue the 0x1000/0xFFFF command
 // pair, bump the head, set 0x8002 and reload. All taken paths end with
 // [340] |= 1.
-// sub_1041c gate (eips 0x41C..0x439): password/quit screen trigger — active
-// viking selected, no transition bits, ESC edge pressed, cmd buffer empty.
-// The open-gate tail (DAC 3 blank + shading check + sub_1450b/1047c/14590
-// chain into the blocking pw loop) is class L — verified live via the
-// V2_PHASE_PW_* machinery; this predicate is the diffable prefix.
-static bool v2_pw_gate_1041c(const GameState& g) {
-    return g.active_vk_sel_b() != 0 &&                       // byte_2AA9A
-           (g.frame_flags() & (FRAMEF_LOAD | FRAMEF_OVER)) == 0 &&    // word_28814 & 3
-           (g.input_edges() & INPUT_ESC) != 0 &&                           // word_28898
-           g.cmd_write() == 0;                // word_2A66F
-}
-
 void v2_transition_kick_102ad(GameState& g) {
     int16_t ac = (int16_t)g.game_mode_ac();
     if (ac >= 0) return;
@@ -1267,166 +1056,97 @@ void v2_transition_kick_102ad(GameState& g) {
     g.frame_flags(g.frame_flags() | FRAMEF_LOAD);
 }
 
-// V2_PHASE_PAUSE_ENTRY handler — orig sub_11ba5 BEFORE loc_11c1f
-// (eip 0x1bbd..0x1c1c). Initializes pause/inventory state:
-//   word_28925 = 0x11           (blink counter)
-//   word_28927 = 1               (mode = carrying)
-//   sprite [di+0x44D] &= 0xDFFF  (clear bit 13 of viking sprite flags)
-//   sprite [di+0x114D] = 2       (sprite mode)
-//   word_28923 = computed cursor pos
-//   word_28921 = item from slot
-//   sub_11f47: word_28929 = 0xFFFF, byte_2892B = 0xFF + proximity bytes
-// Without this, v2 starts pause loop in mode 0 → sub_11cbb takes mode 0
-// (browsing) handlers while orig is in mode 1 (carrying) → ds:0x441-44B and
-// 0x414 diverge over loop iterations.
+// ============================================================================
+// sub_11BA5 (002Dh): the inventory — the game stands still behind it. The game goes through v2_inventory_11ba5; in test
+// mode the original blocks in its own loop and signals V2_PHASE_PAUSE_ENTRY in front of loc_11C1F and V2_PHASE_PAUSE_LOOP
+// every turn behind its read of the input.
+// ============================================================================
+
+// 1BB7..1C1C: the picture as it is once more, with the viking controlled in it whatever his blink was at; the cursor on
+// the item chosen last.
 void v2_run_pause_entry(GameState& g) {
-    // Mirror orig sub_11ba5 eip 0x1bb7-0x1bba: MOV ax, 0; CALL sub_177bb.
-    // Plays SFX 0 (pause sound). Allocates handle in shadow's slot 0 (ds:0x990E).
-    if (g.sfx_mute_lob() == 0) fx::play_sfx_no_audit(g, 0);
-    // Mirror orig sub_11ba5 eips 0x1bbd..0x1c1c (DS-only writes; render skipped).
-    g.quit_blink(0x11);     // word_28925 = 0x11
-    g.quit_mode(1);         // word_28927 = 1 (mode = carrying)
-    // Viking sprite flags update: di = word_288A2, sprite_di = ds:[di+0x1A85].
+    if (g.sfx_mute_lob() == 0) fx::play_sfx_no_audit(g, 0);                      // 1BBA call sub_177BB: ax = 0
+    g.quit_blink(0x11);                                                          // 1BBD mov word_28925, 11h
+    g.quit_mode(1);                                                              // 1BC3 mov word_28927, 1: browsing
     {
-        uint16_t di = g.active_viking();                  // word_288A2
-        uint16_t sprite_di = g.obj_at(di).sub_slot();
-        g.obj_at((uint16_t)(sprite_di)).spr_flags((uint16_t)(g.obj_at((uint16_t)(sprite_di)).spr_flags() & (uint16_t)~SPRF_BLINK));          // clear bit 13
-        g.obj_at((uint16_t)(sprite_di)).spr_dirty(2);                // sprite mode = 2
+        ObjMem sub{g, g.obj_at(g.active_viking()).sub_slot()};                   // 1BC9 mov di, word_288A2 / 1BCD mov di, [di+1A85h]
+        sub.spr_flags(sub.spr_flags() & (uint16_t)~SPRF_BLINK);                  // 1BD1 and word ptr [di+44Dh], 0DFFFh
+        sub.spr_dirty(2);                                                        // 1BD7 mov word ptr [di+114Dh], 2
     }
-    // Mirror orig pause-entry render block (eip 0x1bdd..0x1c00) — full set:
-    //   sub_10130, [v2_draw_tiles + v2_draw_sprites + v2_draw_ui +] sub_1de05,
-    //   sub_165aa, sub_16661, sub_1406d, sub_1dd9c, [v2_draw_flagged_tiles +]
-    //   sub_1c8f1(0xFFFE), [v2_draw_ui +] sub_1e0c7, sub_16775.
-    // Inline v2_draw_* calls mirror m2c-added inline render at orig lines 4897/4905/4908.
-    v2_vsync_wait_10130(g);                       // vsync wait (DECs 0xA39C from prev sub_16775)
-    v2_draw_tiles(v2_current_ds_val);             // m2c-inline at line 4897
-    v2_draw_sprites(v2_current_ds_val);           // m2c-inline at line 4897
-    v2_draw_ui(v2_current_ds_val);                // m2c-inline at line 4897
-    v2_bg_latch_1de05(g);                         // sub_1DE05: dirty rect update
-    v2_game_loop_post_render(g);                  // sub_165aa + sub_16661 + sub_1406d
-    v2_late_sprites_1dd9c(g);                     // sub_1DD9C: sprite scan-out tracking
-    v2_draw_flagged_tiles(v2_current_ds_val);     // m2c-inline at line 4905
-    v2_dirty_tile_scan_1c8f1(g, 0xFFFE);          // sub_1C8F1(ax=0xFFFE): door rendering
-    v2_draw_ui(v2_current_ds_val);                // m2c-inline at line 4908
-    v2_glyph_flush_1e0c7(g);                      // sub_1E0C7: UI render
-    v2_page_flip_16775(g);                        // sub_16775: VGA page flip + scroll save (sets 0xA39C=1)
-    // Cursor pos: di = word_288A2, si = [di+0x414]; di<<=1; si += di;
-    //   word_28923 = si; si <<= 1; word_28921 = [si+0x3E4]
+    v2_vsync_wait_10130(g);                                                      // 1BDD call sub_10130
+    v2_draw_tiles(v2_current_ds_val);                                            // the port's own, as in the translation
+    v2_draw_sprites(v2_current_ds_val);
+    v2_draw_ui(v2_current_ds_val);
+    v2_bg_latch_1de05(g);                                                        // 1BE0 call sub_1DE05
+    v2_game_loop_post_render(g);                                                 // 1BE5 call sub_165AA, 1BE8 call sub_16661, 1BEB call sub_1406D
+    v2_late_sprites_1dd9c(g);                                                    // 1BEE call sub_1DD9C
+    v2_draw_flagged_tiles(v2_current_ds_val);
+    v2_dirty_tile_scan_1c8f1(g, 0xFFFE);                                         // 1BF6 call sub_1C8F1: ax = 0FFFEh
+    v2_draw_ui(v2_current_ds_val);
+    v2_glyph_flush_1e0c7(g);                                                     // 1BFB call sub_1E0C7
+    v2_page_flip_16775(g);                                                       // 1C00 call sub_16775
     {
-        uint16_t di = g.active_viking();
-        uint16_t si = g.word((uint16_t)(di + (DS_HUD_SEL)));
-        di <<= 1;
-        si += di;
-        g.quit_active(si);                                          // word_28923
-        si <<= 1;
-        g.hud_blink_field(g.word((uint16_t)(si + (DS_HUD_ITEMS)))); // word_28921
+        const uint16_t di = g.active_viking();                                   // 1C03 mov di, word_288A2
+        const uint16_t cell = (uint16_t)(g.hud_sel_at(di) + (uint16_t)(di << 1));   // 1C07 mov si, [di+414h] / shl di, 1 / add si, di
+        g.quit_active(cell);                                                     // 1C0F mov word_28923, si
+        g.hud_blink_field(g.hud_items_at((uint16_t)(cell << 1)));                // 1C13 shl si, 1 / 1C15 mov ax, [si+3E4h] / 1C19 mov word_28921, ax
     }
-    // sub_11f47: viking proximity check (extracted).
-    v2_viking_proximity_11f47(g);
+    v2_viking_proximity_11f47(g);                                                // 1C1C call sub_11F47
 }
 
-// V2_PHASE_PAUSE_LOOP handler — Phase 3. One iteration of orig sub_11ba5
-// loc_11c1f pause loop. Orig body (eip 0x1c1f..0x1c4c):
-//   sub_12352 (input) → sub_11cbb (inventory) → PUSHF → sub_11c52 (blink)
-//   → sub_11792 (render) → sub_16775 (page flip) → sub_10130 (vsync)
-//   → sub_108c8 (sound) → ESC check → POPF/JNC loop
-// v2 mirror: sync input + selector blink DS writes. sub_11cbb is complex
-// (200+ lines) — mirror exists in v2_game_loop_pre_vm under #if 0, full
-// per-iter version is TODO. For test mode + simple pause (just blink
-// + ESC exit), this is enough.
-// Returns true if pause loop should EXIT (cbb_exit from sub_11cbb OR transition+ESC).
-// orig sub_11ba5 loc_11c1f exit: CF set by sub_11cbb STC OR (word_288AC&0x8000 AND
-// word_28898&0x1000). JNC loops while CF clear.
-bool v2_run_pause_loop_iter_exit(GameState& g);
-void v2_run_pause_loop(GameState& g) {
-    (void)v2_run_pause_loop_iter_exit(g);
-}
-bool v2_run_pause_loop_iter_exit(GameState& g) {
-    // Input read: test mode → INPUT_UPDATE signal already updated.
-    // V2_ONLY → drive ourselves — before the tick (the orig reads at loc_11c1f and signals
-    // V2_PHASE_PAUSE_LOOP after sub_12352; see v2_run_viking_switch_loop).
-#ifdef V2_ONLY
-    v2_read_input_12352_iter(g);
-#endif
-    v2_blocking_loop_tick(g, "pause");  // counter + HEADLESS max-frames (see v2_run_viking_switch_loop)
-    // Per orig loc_11c1f iter (eip 0x1c1f..0x1c4c):
-    //   sub_12352 → sub_11cbb → sub_11c52 → sub_11792 → sub_16775 → sub_10130
-    //   → sub_108c8 → sub_12d72 (if word_288AC bit15 set).
-    // ALL must be mirrored — orig calls these per-iter, shadow must too or DS diverges.
-    bool cbb_exit = v2_pause_items_11cbb(g);               // item interaction (ds:0x441-44B)
-    bool esc_quit = false;
-    v2_selector_blink_11c52(g);                            // selector blink DEC
-    v2_hud_update_11792(g);                            // HUD update: healthbar/item/selector/portrait
-    v2_page_flip_16775(g);                             // page flip (sets 0xA39C=1, 0x92EE pan)
-    v2_vsync_wait_10130(g);                            // vsync wait (DECs 0xA39C to 0)
-    v2_audio_tick_108c8(g);                            // audio handler (mute toggles + ALT)
-    // sub_12d72: transition tick (only if word_288AC bit 15 set — JNZ from TEST 0x8000)
-    if (g.game_mode_ac() & 0x8000) {
-        // sub_12d72 (mirror from the v2_game_loop_pre_vm body)
-        int16_t ax = (int16_t)g.game_mode_ac();
-        if (ax == (int16_t)GAME_MODE_DEMO || ax == (int16_t)GAME_MODE_REPLAY) {
-            if (g.input_keys() & INPUT_ESC) {
-                g.demo_count(0xFFFF);
-                g.demo_keys(0xFFFF);
-            }
-            if (g.demo_count() != 0) {
-                g.demo_count((uint16_t)(g.demo_count() - 1));
-                g.input_accum(g.input_accum() | g.demo_keys());
-            } else {
-                uint16_t bx = g.obj_queue_head();
-                g.input_accum(g.word((uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
-                g.demo_keys(g.word((uint16_t)(bx + DS_OBJ_QUEUE_HEAD)));
-                uint16_t cnt = g.word((uint16_t)(bx + DS_TRANSITION_CHUNK_BUF));
-                g.demo_count(cnt - 1);
-                g.obj_queue_head(bx + 4);
-            }
-        }
-        // orig eip 0x1c40-0x1c4a: TEST word_28898, 0x1000; JZ loc_11c4b; STC.
-        // ESC during transition = exit.
-        if (g.input_edges() & INPUT_ESC) { cbb_exit = true; esc_quit = true; }
+// A turn of the loop loc_11C1F behind its read of the input; true — the inventory closes: the carry of sub_11CBB, or Esc
+// while the key queue plays.
+static bool v2_inventory_turn(GameState& g) {
+    bool closes = v2_pause_items_11cbb(g);                                       // 1C22 call sub_11CBB / 1C25 pushf
+    bool by_esc = false;
+    v2_selector_blink_11c52(g);                                                  // 1C26 call sub_11C52
+    v2_hud_update_11792(g);                                                      // 1C29 call sub_11792
+    v2_page_flip_16775(g);                                                       // 1C2C call sub_16775
+    v2_vsync_wait_10130(g);                                                      // 1C2F call sub_10130
+    v2_audio_tick_108c8(g);                                                      // 1C32 call sub_108C8
+    if (g.game_mode_ac() & 0x8000) {                                             // 1C35 test word_288AC, 8000h: the key queue is on (GAME_MODE_*)
+        v2_demo_input_12d72(g);                                                  // 1C3D call sub_12D72
+        if (g.input_edges() & INPUT_ESC) { closes = true; by_esc = true; }       // 1C40 test word_28898, 1000h / 1C48 popf / stc / pushf
     }
     // UX stage 10: the console restarts the looping effects when its menu closes on
     // the continue path ($84AC / $EF75) and not on the quit exit ($84A2: $0338 |= 2).
-    if (cbb_exit && !esc_quit && v2_snes_lane(g)) v2_snes_snd_menu_close();
-    return cbb_exit;
+    if (closes && !by_esc && v2_snes_lane(g)) v2_snes_snd_menu_close();
+    if (closes) v2_hud_item_sync_12199(g);                                       // 1C4E call sub_12199, behind the loop
+    return closes;                                                               // 1C4B popf / 1C4C jnb loc_11C1F
+}
+void v2_run_pause_loop(GameState& g) {
+    v2_blocking_loop_tick(g, "pause");           // the counter and the run's frame budget (see v2_run_viking_switch_loop)
+    (void)v2_inventory_turn(g);                  // the original goes by its own carry
+}
+
+// The whole procedure. The loop turns until the inventory closes and has no count, as the original's; a frame budget
+// ends the run inside the tick, need_quit leaves the loop.
+static void v2_inventory_11ba5(GameState& g) {
+    if (!(g.level_flags_b() & LEVELF_HUD)) return;                               // 1BA5 test byte_2AAAF, 1
+    if (!(g.input_edges() & INPUT_INVENTORY)) return;                            // 1BAC test word_28898, 2000h
+    v2_run_pause_entry(g);
+    for (;;) {
+        if (need_quit) break;
+        v2_read_input_12352_iter(g);                                             // 1C1F call sub_12352
+        v2_blocking_loop_tick(g, "pause");
+        if (v2_inventory_turn(g)) break;
+        v2_loop_turn_shown(g);
+    }
 }
 
 // ============================================================================
-// Password / quit-prompt screen — shared mirror functions.
-//
-// orig flow (sub_1041c → sub_104a1 → loc_104c3 loop → loc_104ff cleanup):
-//   1. sub_1041c trigger checks (Start press) — unchanged in v2
-//   2. PRE-LOOP setup (palette + sub_1450b + sub_1047c body + sub_104a1 prelude
-//      DS writes + first sub_1E0C7 + sub_16775)
-//   3. LOOP body per iter (3× word_3287c=1+sub_10130 + sub_1DE05 + sub_12352
-//      input + sub_10555 selector blink + sub_105cb Y/N exit check)
-//   4. POST-LOOP cleanup (post-loop sub_12352 + word_28814 |= 2 if Y +
-//      double render pass + sub_12816 glyph clear + optional sub_14590)
-//
-// Each step has shared helper. Test mode: orig signals PW_ENTRY (step 2),
-// TRANSITION_TEXT per iter (step 3), PW_EXIT (step 4) and v2 mirrors. V2_ONLY:
-// v2_phase_pre_vm calls all three inline (no orig signals). NO logic
-// duplication — only the dispatch differs (signals vs inline spin).
+// The question whether to give up: sub_104A1 behind one of its two heads.
+//   Esc in a level       sub_1041C (0027h): sub_1047C, which runs on into sub_104A1. "Yes" leads to the shore, by the
+//                        sub_10138 that follows.
+//   F10, Alt+X, Alt+Q    sub_10350 (00E4h): sub_103CA, which shows the level's password too and calls sub_104A1. "Yes"
+//                        is the way out to DOS (0418).
+// Both callers shade the picture for the time of the question: sub_1450B before it, sub_14590 behind it.
+// The game goes through v2_quit_prompt_1041c and v2_quit_keys_10350 below. In test mode the original blocks in its own
+// loop and signals the parts: V2_PHASE_PW_ENTRY or V2_PHASE_PW_ENTRY_F10, V2_PHASE_TRANSITION_TEXT every turn,
+// V2_PHASE_PW_EXIT; the procedures whole are its units' (engine/fntest/loop.inc).
+// What the parts hand on is the engine's `prompt` (engine/engine.h).
 // ============================================================================
 
-// (The per-iter exit reason captured by v2_pw_iter_body and read by v2_pw_post_loop, and the mark that
-// v2_pw_pre_loop called v2_shade_on_1450b — which v2_pw_post_loop's JMP sub_14590 cleanup goes by — are the
-// engine's pw_last_exit_ax / pw_last_exit_valid and pw_did_save_1450b, engine/engine.h.)
-
-// Step 2: PRE-LOOP setup. Mirrors orig's pre-sub_104a1 setup, choosing
-// between sub_1047c (ESC path, ax=2) and sub_103ca (F10/ALT+X/ALT+Q path,
-// ax=3 + 4× password chars).
-//
-// Two paths reach sub_104a1:
-//   1. ESC: sub_1041c → loc_10469 → sub_1450b + sub_1047c. sub_1047c falls
-//      through into sub_104a1. Setup uses ax=2 / si=0xF / di=0xC.
-//   2. F10/ALT+X/ALT+Q: sub_10350 sets byte_31690/31684/31679/3165C, then
-//      loc_10389 → sub_103ca → CALL sub_104a1. Setup uses ax=3 / si=0xD /
-//      di=0xC + 4× sub_1241e for password chars.
-//
-// PW_ENTRY signal fires INSIDE sub_104a1 (eip 0x04A1) — AFTER the path was
-// already chosen and setup ran in real DS. We detect the path via shadow
-// byte_31690/31684/31679/3165C state (mirrored by PART A in v2_phase_post_flip3).
 // sub_10555: quit/password prompt blink tick. DEC [445]; every 16th tick
 // ([445]&0xF==0) redraw the highlighted/normal option text (phase from
 // [445]&0x10, option from [443]): texts 6/5/4 at si 0x10/0x15/0x16, di 0x0F;
@@ -1452,84 +1172,6 @@ void v2_pw_blink_10555(GameState& g) {
     v2_page_flip_16775(g);
 }
 
-void v2_pw_pre_loop(GameState& g) {
-    // Detect F10/ALT+X/ALT+Q (quit-prompt path) vs ESC (pause path) via shadow
-    // spec-state bytes. Match orig sub_10350 logic (seg000.cpp lines 2564-2570):
-    //   F10 alone:    byte_31690 == 1
-    //   ALT+X:        byte_31684 == 1 && byte_31679 == 1
-    //   ALT+Q:        byte_31684 == 1 && byte_3165c == 1
-    bool is_quit_path = (g.key_f10_b() == 1) ||
-                        (g.key_alt_b() == 1 && g.key_x_b() == 1) ||
-                        (g.key_alt_b() == 1 && g.key_q_b() == 1);
-    uint16_t ax_first = is_quit_path ? 3 : 2;
-    uint16_t si_first = is_quit_path ? 0x0D : 0x0F;
-
-    // Palette source bytes ds:0x7F0B/C/D = 0 (mirror of orig loc_10389 eip
-    // 0x396-0x03A3 — both F10 path's sub_10389 AND ESC path's sub_1041c eip
-    // 0x448-0x455 do this; ESC path uses word_303eb at ds:0x340B aliasing).
-    // Both orig paths also OUT color 3 = (0,0,0) (eip 0x38B / 0x43D).
-    g.pal_src_bset(DS_DAC_R - DS_PAL_SRC, 0); g.pal_src_bset(DS_DAC_G - DS_PAL_SRC, 0); g.pal_src_bset(DS_DAC_B - DS_PAL_SRC, 0);
-    g.eng.video.dac[9] = 0; g.eng.video.dac[10] = 0; g.eng.video.dac[11] = 0; // shadow DAC
-   
-    // Conditional sub_1450b: orig loc_10389 eip 0x3A8-0x3B3 (F10 path) and
-    // sub_103ca eip 0x45A-0x465 (ESC path) check `byte_28822|28823|28824`. If
-    // all 0 → call sub_1450b(4,4,4) which writes ds:0x342/343/344=8, ds:0x7EFD|=1,
-    // ds:0x7EFE=4, ds:0x7F00=0x8202, then JMP sub_10e99 (palette transform).
-    // Track the call so post_loop can mirror the matching sub_14590 cleanup
-    // (orig's JMP sub_14590 at loc_103b7 eip 0x3C6 / loc_10469 eip 0x478).
-    g.eng.pw_did_save_1450b = false;
-    if (!(g.pal_shade_r_b() | g.pal_shade_g_b() | g.pal_shade_b_b())) {
-        v2_shade_on_1450b(g, 4, 4, 4);
-        g.eng.pw_did_save_1450b = true;
-    }
-    // sub_177bb(0) — pause SFX (both paths)
-    if (g.sfx_mute_lob() == 0) fx::play_sfx_no_audit(g, 0);
-
-    // First text call: sub_1047c eip 0x489-0x492 (ax=2) OR sub_103ca eip
-    // 0x03D7-0x03E0 (ax=3). Both go through loc_124a9 which calls sub_12515,
-    // sub_12529, sub_12549, sub_12388, loc_124c5.
-    v2_text_lookup_12515(g, ax_first);
-    { uint16_t bx_t = g.text_idx();
-      v2_text_dims_12529(g, bx_t);
-      uint16_t ax_h = g.scratch_36();
-      v2_text_align_12549(g, ax_h);
-      uint16_t si_t = si_first, di_t = 0x0C;
-      v2_text_frame_12388(g, si_t, di_t, (uint8_t)ax_h);
-      v2_text_render_124c5(g, si_t + 1, di_t + 1, bx_t); }
-
-    // Second text call: sub_1047c eip 0x495-0x49E / sub_103ca eip 0x03E3-0x03EC.
-    // Both use ax=5, si=0x10, di=0xF via sub_1265b.
-    v2_text_print_1265b(g, 5, 0x10, 0x0F);
-
-    // F10/quit path only: 4× sub_1241e for saved password chars (sub_103ca
-    // eip 0x03EF-0x040A). ESC path doesn't render password chars.
-    if (is_quit_path) {
-        uint16_t si_pw = 0x12, di_pw = 0x11;
-        v2_glyph_put_1241e(g, (uint8_t)g.pw_chars(0), si_pw, di_pw); // word_287F0
-        v2_glyph_put_1241e(g, (uint8_t)g.pw_chars(1), si_pw, di_pw); // word_287F2
-        v2_glyph_put_1241e(g, (uint8_t)g.pw_chars(2), si_pw, di_pw); // word_287F4
-        v2_glyph_put_1241e(g, (uint8_t)g.pw_chars(3), si_pw, di_pw); // word_287F6
-    }
-
-    // sub_104a1 prelude: DS writes + first render pair (eip 0x04A1-0x04C0)
-    g.quit_blink(0x11);           // word_28925
-    g.quit_active(1);             // word_28923 = cursor pos
-    g.glyph_dirty_b(1);                            // byte_31A4B
-    // №58: orig eip 0x4B4-0x4B9 (PUSHF/CLI; MOV ax,3Fh; OUT 3C9,al ×3; POPF)
-    // writes DAC color 3 = white — the index was armed by the OUT 3C8,3 in
-    // sub_103ca (0x3D5) / sub_1047c (0x487). Mirror into the shadow DAC.
-    g.eng.video.dac[9] = 0x3F; g.eng.video.dac[10] = 0x3F; g.eng.video.dac[11] = 0x3F;
-    // m2c-inline at orig 2739: v2_draw_ui before sub_1e0c7
-    v2_draw_ui(v2_current_ds_val);
-    v2_glyph_flush_1e0c7(g);
-    v2_page_flip_16775(g);
-    g.eng.pw_last_exit_valid = false;
-}
-
-// Step 3: ONE iter body (loc_104c3 per-iter): vsync ×3 + sub_1DE05 + sub_12352
-// input + sub_10555 selector blink + sub_105cb Y/N+arrow handling. Returns
-// true when exit condition met; in that case stores exit_ax in the engine's pw_last_exit_ax
-// for v2_pw_post_loop to consume.
 // sub_105cb: password/quit-screen exit check. Arrow edges 0x200/0x100 move
 // the Y/N cursor ([443] DEC/INC bounded 0..1) and reprint the selection via
 // sub_1265b (text 4 at (0x16,0x0F) / text 5 at (0x10,0x0F)), [445]=0x11
@@ -1575,133 +1217,179 @@ static bool v2_pw_exit_check_105cb(GameState& g, uint16_t* out_ax) {
     return exit;
 }
 
-static bool v2_pw_iter_body(GameState& g) {
-    // (the frame-counter tick sits after this iteration's input read below: the orig
-    // signals V2_PHASE_TRANSITION_TEXT after its sub_12352 — see v2_run_viking_switch_loop)
-    g.vsync_count(1);            // word_3287C
-    v2_vsync_wait_10130(g);
-    // The orig loc_104c3 iteration draws nothing and flips nothing: sub_16775 ran once before
-    // the loop (the box is on the shown page — the sub_1E0C7 mirror recorded its glyph cells,
-    // the flip composed them, v2_render_funcs.h page lists) and runs again only inside the blink
-    // branch (sub_10555, every 16 iterations). The m2c-inline composition + per-iteration
-    // publish that lived here painted a fresh "all active objects" frame every iteration —
-    // objects the passes had not drawn appeared, the priority tiles were missing, and the
-    // erased sprites of this pass's sub_1DE05 lingered (the TLPT bomb / Olaf-behind-the-column
-    // divergence, 2026-09-11). Gone: the display keeps the page of the last flip, as on DOS.
-    v2_bg_latch_1de05(g);
-    g.vsync_count(1);
-    v2_vsync_wait_10130(g);
-    g.vsync_count(1);
-    v2_vsync_wait_10130(g);
-    // sub_12352 (input): test mode → INPUT_UPDATE signal already updated
-    // shadow_28896/8/A. V2_ONLY → drive ourselves.
-#ifdef V2_ONLY
-    v2_read_input_12352_iter(g);
-#endif
-    // The frame-counter tick (counter, frame-tagged replay drain, headless max-frames) after
-    // this iteration's read — the orig signals V2_PHASE_TRANSITION_TEXT after its sub_12352,
-    // so the test-mode mirror body (this function) always ran after the read; V2_ONLY now
-    // reads first too (see v2_run_viking_switch_loop).
-    v2_blocking_loop_tick(g, "pw_body");  // counter + HEADLESS max-frames (see v2_run_viking_switch_loop)
-    // sub_10555: password blink (extracted).
-    v2_pw_blink_10555(g);
-    // sub_105CB: password exit check (extracted).
-    uint16_t exit_ax;
-    bool exit = v2_pw_exit_check_105cb(g, &exit_ax);
-    if (exit) {
-        g.eng.pw_last_exit_ax = exit_ax;
-        g.eng.pw_last_exit_valid = true;
-    }
-    return exit;
+// 0389..03C0 and 043B..0472, the same instructions in both callers: the text's colour, 3, goes black, in the DAC and in
+// the palette (word_303EB, byte_303ED); a picture that is not shaded yet is.
+static void v2_prompt_shade(GameState& g) {
+    g.eng.video.dac[9] = 0; g.eng.video.dac[10] = 0; g.eng.video.dac[11] = 0;                    // OUT 3C8h, 3; OUT 3C9h, 0 three times
+    g.pal_src_bset(DS_DAC_R - DS_PAL_SRC, 0); g.pal_src_bset(DS_DAC_G - DS_PAL_SRC, 0); g.pal_src_bset(DS_DAC_B - DS_PAL_SRC, 0);
+    g.eng.prompt.shaded = !(g.pal_shade_r_b() | g.pal_shade_g_b() | g.pal_shade_b_b());          // mov al, byte_28822; or al, ...; jz
+    if (g.eng.prompt.shaded) v2_shade_on_1450b(g, 4, 4, 4);                                      // 03C0, 0472 call sub_1450B
+}
+// Behind the question, where it was the caller that shaded the picture: 03C6, 0478 jmp sub_14590.
+static void v2_prompt_unshade(GameState& g) {
+    if (g.eng.prompt.shaded) v2_shade_off_14590(g);
+    g.eng.prompt.shaded = false;
 }
 
-// Step 4: POST-LOOP cleanup. Mirrors loc_104f0 (post-loop sub_12352 + word_28814
-// toggle if Y) and loc_104ff (double render pass + sub_12816 glyph clear).
-// Reads exit_ax stored by v2_pw_iter_body.
-static void v2_pw_post_loop(GameState& g) {
-    uint16_t exit_ax = g.eng.pw_last_exit_valid ? g.eng.pw_last_exit_ax : 1;
-    // After loop: sub_12352 (one more input read).
-    // Test mode → INPUT_UPDATE signal already updated shadow input.
-    // V2_ONLY → drive ourselves.
-#ifdef V2_ONLY
-    v2_read_input_12352_iter(g);
-#endif
-    if (exit_ax == 0) g.frame_flags(g.frame_flags() | FRAMEF_OVER);   // OR word_28814, 2
+// The two heads, sub_1047C and sub_103CA up to sub_104A1: the box, the question, the answers — and F10's shows the
+// password of the level.
+static void v2_prompt_head(GameState& g, V2Prompt which) {
+    const bool f10 = which == V2Prompt::F10;
+    g.eng.prompt.which = which;
+    if (g.sfx_mute_lob() == 0) fx::play_sfx_no_audit(g, 0);                                      // 047F, 03CD call sub_177BB: ax = 0
+    v2_text_box_124a9(g, f10 ? 3 : 2, f10 ? 0x0D : 0x0F, 0x0C);                                  // 0492, 03E0 call loc_124A9: the box with the question
+    v2_text_print_1265b(g, 5, 0x10, 0x0F);                                                       // 049E, 03EC call sub_1265B: the answers
+    if (f10) {                                                                                   // 03EF..040A: the password's four letters, one behind the other
+        uint16_t si = 0x12;
+        for (int i = 0; i < 4; i++) v2_glyph_put_1241e(g, (uint8_t)g.pw_chars(i), si, 0x11);     // call sub_1241E: si moves on
+    }
+}
+
+// sub_104A1 in front of its loop (04A1..04C0): the box on the shown page.
+static void v2_prompt_begin(GameState& g) {
+    g.eng.prompt.answer = 1;                                                                     // "no", until sub_105CB says otherwise
+    g.quit_blink(0x11);                                                                          // 04A1 mov word_28925, 11h
+    g.quit_active(1);                                                                            // 04A7 mov word_28923, 1: the cursor on "no"
+    g.glyph_dirty_b(1);                                                                          // 04AD mov byte_31A4B, 1
+    g.eng.video.dac[9] = 0x3F; g.eng.video.dac[10] = 0x3F; g.eng.video.dac[11] = 0x3F;           // 04B4..04B9 OUT 3C9h, 3Fh three times: the text's colour white again (the index stands at 3 since the head's OUT 3C8h)
+    v2_draw_ui(v2_current_ds_val);                                                               // the port's own, as in the translation
+    v2_glyph_flush_1e0c7(g);                                                                     // 04BB call sub_1E0C7
+    v2_page_flip_16775(g);                                                                       // 04C0 call sub_16775
+}
+
+// A turn of the loop loc_104C3 up to its read of the input: three retraces, the background latched behind the first
+// (04C3..04E0). Nothing is drawn and no page is flipped here: sub_16775 has run once before the loop — the box stands on
+// the shown page, its cells recorded by sub_1E0C7's mirror and composed by the flip (v2_render_funcs.h, the page lists) —
+// and runs again only in the blink, every sixteenth turn. (A frame composed anew each turn showed objects the passes had
+// not drawn: the TLPT bomb, Olaf behind the column; 2026-09-11.)
+static void v2_prompt_retraces(GameState& g) {
+    g.vsync_count(1);                                                                            // 04C3 mov word_3287C, 1
+    v2_vsync_wait_10130(g);                                                                      // 04C9 call sub_10130
+    v2_bg_latch_1de05(g);                                                                        // 04CC call sub_1DE05
+    g.vsync_count(1);                                                                            // 04D1
+    v2_vsync_wait_10130(g);                                                                      // 04D7
+    g.vsync_count(1);                                                                            // 04DA
+    v2_vsync_wait_10130(g);                                                                      // 04E0
+}
+// ... and behind the read: the blink and the answer, if there is one.
+static bool v2_prompt_answered(GameState& g) {
+    v2_pw_blink_10555(g);                                                                        // 04E6 call sub_10555
+    uint16_t answer;
+    if (!v2_pw_exit_check_105cb(g, &answer)) return false;                                       // 04E9 call sub_105CB / 04EC jb loc_104F0
+    g.eng.prompt.answer = answer;
+    return true;
+}
+
+// Behind the loop and its last read of the input (04F1): "yes" goes into the frame's flags; the box goes, with two passes
+// over the picture, and its text with it.
+static void v2_prompt_close(GameState& g) {
+    if (g.eng.prompt.answer == 0) g.frame_flags(g.frame_flags() | FRAMEF_OVER);                  // 04F5..04FA or word_28814, 2
     // UX stage 10: the prompt opened with the console's menu sound (SFX 0 -> $890A + 0xE7);
     // its continue exit restarts the looping effects ($8943), the quit exit (Y) does not.
-    if (exit_ax != 0 && v2_snes_lane(g)) v2_snes_snd_menu_close();
-    // loc_104FF: cleanup renders (orig lines 2779-2807, two iterations of full render block)
-    g.text_fullscreen(1);        // word_31A49 = 1
-    g.ui_throttle(0);            // word_31DBC = 0
-    for (int i = 0; i < 2; i++) {
-        v2_vsync_wait_10130(g);
-        // m2c-inline at orig 2784/2797: v2_draw_tiles/sprites/ui before sub_1de05
-        v2_draw_tiles(v2_current_ds_val);
+    if (g.eng.prompt.answer != 0 && v2_snes_lane(g)) v2_snes_snd_menu_close();
+    g.text_fullscreen(1);                                                                        // 04FF mov word_31A49, 1
+    g.ui_throttle(0);                                                                            // 0505 mov word_31DBC, 0
+    for (int pass = 0; pass < 2; pass++) {                                                       // 050B..0528, 052B..0548
+        v2_vsync_wait_10130(g);                                                                  // call sub_10130
+        v2_draw_tiles(v2_current_ds_val);                                                        // the port's own, as in the translation
         v2_draw_sprites(v2_current_ds_val);
         v2_draw_ui(v2_current_ds_val);
-        v2_bg_latch_1de05(g);
-        // №53: orig 01A2:0513/0533 call ONLY sub_165aa (no sub_16661/sub_1406d)
-        v2_page_rotate_165aa(g);
-        v2_late_sprites_1dd9c(g);
-        // m2c-inline at orig 2788/2801: v2_draw_flagged_tiles before sub_1c8f1
+        v2_bg_latch_1de05(g);                                                                    // call sub_1DE05
+        v2_page_rotate_165aa(g);                                                                 // call sub_165AA (№53: no sub_16661, no sub_1406D here)
+        v2_late_sprites_1dd9c(g);                                                                // call sub_1DD9C
         v2_draw_flagged_tiles(v2_current_ds_val);
-        v2_dirty_tile_scan_1c8f1(g, 0xFFFE);
-        // m2c-inline at orig 2792/2804: v2_draw_ui before sub_1e0c7
+        v2_dirty_tile_scan_1c8f1(g, 0xFFFE);                                                     // call sub_1C8F1: ax = 0FFFEh
         v2_draw_ui(v2_current_ds_val);
-        v2_glyph_flush_1e0c7(g);
-        v2_page_flip_16775(g);
+        v2_glyph_flush_1e0c7(g);                                                                 // call sub_1E0C7
+        v2_page_flip_16775(g);                                                                   // call sub_16775
     }
-    g.text_fullscreen(0);            // word_31A49 = 0
-    v2_glyph_list_clear_12816(g);                          // sub_12816: clear glyph buffer
-    // Orig JMP sub_14590 (loc_103b7 eip 0x3C6 / loc_10469 eip 0x478) after the
-    // dialog loop exits. Body at seg000 line 10262+: clears ds:0x342/343/344=0,
-    // ds:0x7EFD &= 0xFE, conditional ds:0x7F00 = 0x7F02, ds:0x7EFE=4, then JMP
-    // sub_10e99 (palette retransform with shade=0). Only mirror if pre_loop
-    // entered the path that called sub_1450b.
-    if (g.eng.pw_did_save_1450b) {
-        g.pal_shade_r_b(0); g.pal_shade_g_b(0); g.pal_shade_b_b(0);
-        g.pal_flags_b(g.pal_flags_b() & (uint8_t)~PALF_SHADE);
-        if (g.pal_flags_b() == 0)
-            g.pal_src_ptr(DS_PAL_SRC);
-        v2_probe_ladder_req4(7);
-        g.pal_req(4);
-        v2_pal_correct_10e99(g);
-        g.eng.pw_did_save_1450b = false;
-    }
+    g.text_fullscreen(0);                                                                        // 054B mov word_31A49, 0
+    v2_glyph_list_clear_12816(g);                                                                // 0551 call sub_12816
 }
 
-// V2_PHASE_PW_ENTRY signal handler — orig calls just before sub_104a1 prelude.
-void v2_run_pw_entry(GameState& g) { v2_pw_pre_loop(g); }
+// sub_104A1. Its loop turns until sub_105CB answers with the carry and has no count, as the original's: a frame budget
+// ends the run inside the tick, need_quit — the window closed, Ctrl-C — leaves the loop with "no".
+static void v2_quit_prompt_104a1(GameState& g) {
+    v2_prompt_begin(g);
+    for (;;) {
+        if (need_quit) break;
+        v2_prompt_retraces(g);
+        v2_read_input_12352_iter(g);                                                             // 04E3 call sub_12352
+        v2_blocking_loop_tick(g, "pw_body");
+        if (v2_prompt_answered(g)) break;
+        v2_loop_turn_shown(g);                                                                   // 04EE jmp loc_104C3
+    }
+    v2_read_input_12352_iter(g);                                                                 // 04F1 call sub_12352: the answer's edge is gone behind it
+    v2_prompt_close(g);
+}
+// sub_1047C: Esc's question. It runs on into sub_104A1.
+static void v2_quit_prompt_1047c(GameState& g) {
+    v2_prompt_head(g, V2Prompt::Esc);
+    v2_quit_prompt_104a1(g);
+}
+// sub_103CA: F10's. Its "yes" does not come back: it is the way out to DOS, with the picture still shaded. (A unit's
+// case alone comes back from there: true.)
+static bool v2_quit_prompt_103ca(GameState& g) {
+    v2_prompt_head(g, V2Prompt::F10);
+    v2_quit_prompt_104a1(g);                                                                     // 040D call sub_104A1
+    if (!(g.frame_flags() & FRAMEF_OVER)) return false;                                          // 0410 test word_28814, 2
+    v2_quit_to_dos_10e35(g);                                                                     // 0418 jmp loc_10E35
+    return true;
+}
 
-// V2_PHASE_PW_EXIT signal handler — orig calls at loc_104ff after loop exit.
-void v2_run_pw_exit(GameState& g) { v2_pw_post_loop(g); }
+// sub_1041C (0027h): Esc in a level, while no other thing is asked of the frame and no dialogue's command waits.
+static bool v2_quit_prompt_wanted(const GameState& g) {
+    return g.active_vk_sel_b() != 0 &&                                                           // 041C test byte_2AA9A, 0FFh
+           (g.frame_flags() & (FRAMEF_LOAD | FRAMEF_OVER)) == 0 &&                               // 0423 test word_28814, 3
+           (g.input_edges() & INPUT_ESC) != 0 &&                                                 // 042B test word_28898, 1000h
+           g.cmd_write() == 0;                                                                   // 0433 test word_2A66F, 0FFFFh
+}
+static void v2_quit_prompt_1041c(GameState& g) {
+    if (!v2_quit_prompt_wanted(g)) return;
+    v2_prompt_shade(g);
+    v2_quit_prompt_1047c(g);                                                                     // 0475 call sub_1047C / 0467 jmp short sub_1047C
+    v2_prompt_unshade(g);
+}
+
+// sub_10350 (00E4h): F10, Alt+X, Alt+Q. In the demo and on a screen whose flags say so they are the way out at once.
+static void v2_quit_keys_10350(GameState& g) {
+    if (g.cmd_write() != 0) return;                                                              // 0350 test word_2A66F, 0FFFFh / jnz
+    v2_quit_keys_taken(g);                                                                       // the port's keyboard: the bytes the INT 9 handler keeps
+    if (g.key_f10_b() != 1 && !(g.key_alt_b() == 1 && (g.key_x_b() == 1 || g.key_q_b() == 1))) return;   // 0358..0372
+    if (g.game_mode_ac() == GAME_MODE_DEMO || (g.level_flags_b() & LEVELF_F10_QUITS)) {          // 0374, 037F
+        v2_quit_to_dos_10e35(g);                                                                 // 037C, 0386 jmp loc_10E35: never returns
+        return;                                                                                  // (a unit's case: the way out has come back to it)
+    }
+    v2_prompt_shade(g);
+    if (v2_quit_prompt_103ca(g)) return;                                                         // 03C3 call sub_103CA / 03B5 jmp short sub_103CA
+    v2_prompt_unshade(g);
+}
+
+// Test mode's parts, at the original's signals: in front of 04A1 — the head has run —, every turn behind its read of
+// the input, and at loc_104FF.
+void v2_run_pw_entry(GameState& g, V2Prompt which) {
+    v2_prompt_shade(g);
+    v2_prompt_head(g, which);
+    v2_prompt_begin(g);
+}
+void v2_run_transition_text_loop(GameState& g) {
+    // One tick a turn, at the place where the game's own loop has it, so that both builds run the same replay clock
+    // here. (A second tick in this handler stepped the counter twice a turn: 2026-09-12, the recordings that pass
+    // through the box were moved onto the single one.)
+    v2_prompt_retraces(g);
+    v2_blocking_loop_tick(g, "pw_body");
+    (void)v2_prompt_answered(g);                 // the original goes by its own carry; the loop's end comes as V2_PHASE_PW_EXIT
+}
+void v2_run_pw_exit(GameState& g) {
+    v2_prompt_close(g);
+    if (g.eng.prompt.which == V2Prompt::F10 && (g.frame_flags() & FRAMEF_OVER)) return;          // 0418: the original is on its way out, the picture shaded
+    v2_prompt_unshade(g);
+}
 
 // V2_PHASE_INPUT_UPDATE signal handler — fires from inside orig sub_12352.
 // One call per orig sub_12352 → one v2_read_input_12352_iter on shadow → shadow input
 // (word_28896/28898/2889A) tracks orig 1:1 across all call sites.
 void v2_run_input_update(GameState& g) { v2_read_input_12352_iter(g); }
-
-// V2_PHASE_TRANSITION_TEXT handler — Phase 4. ONE iter of orig sub_104a1
-// loc_104c3 quit-prompt loop. Discards iter exit return (orig's sub_105cb
-// CF result) — orig's main thread observes it via its own jump; v2's exit
-// signal is V2_PHASE_PW_EXIT below.
-void v2_run_transition_text_loop(GameState& g) {
-    // One tick per iteration, and it is v2_pw_iter_body's (after this iteration's
-    // read, before the blink — the same place the V2_ONLY inline loops tick, so both
-    // builds run the same replay clock here). An earlier fix had added a second tick in this
-    // handler on the belief that the loop did not bump the counter at all; the body
-    // already did, and the test build stepped the counter twice per iteration of the
-    // quit prompt / text box (2026-09-12: a frame-tagged event inside the box landed
-    // after half the iterations the game build needed, the box blinked every 32
-    // counter steps instead of 16, and a max-frames budget was spent twice as fast).
-    // The canon recordings that pass through the box were moved onto the single tick
-    // (tests/replays, scratch retag.py: outside the box T - red(T), inside T0' + ceil((T-T0)/2)).
-    (void)v2_pw_iter_body(g);
-}
-
-// V2_PHASE_PASSWORD_PROMPT handler — sub_1041c trigger only (no DS writes
-// of its own). Loop body handled by V2_PHASE_TRANSITION_TEXT.
-void v2_run_password_prompt(GameState& g) { (void)g; }
 
 // ============================================================================
 // V2 game thread — barrier-synchronized with original game loop.
@@ -1738,18 +1426,20 @@ static std::atomic<uint64_t> v2_last_progress_ms{0}; // last time signal_phase O
 static std::thread v2_hang_detector_thread;
 static std::atomic<bool> v2_hang_detector_quit{false};
 
+// a phase's name for the logs, by its number (V2Phase, loop.h)
+static const char* v2_phase_name(int phase) {
+    static const char* const NAMES[] = {
+        "FRAME_BEGIN", "PRE_VM", "VM", "POST_VM", "RENDER1", "POST_FLIP1", "RENDER2", "POST_FLIP2", "RENDER3", "AUDIO_TICK", "POST_FLIP3",
+        "FRAME_END", "VIKING_SWITCH_LOOP", "PAUSE_ENTRY", "PAUSE_LOOP", "TRANSITION_TEXT", "PRE_SUB_1086F", "PW_ENTRY", "PW_ENTRY_F10",
+        "PW_EXIT", "INPUT_UPDATE", "QUIT",
+    };
+    static_assert(sizeof NAMES / sizeof NAMES[0] == V2_PHASE_COUNT, "a name for every phase");
+    return phase >= 0 && phase < V2_PHASE_COUNT ? NAMES[phase] : "IDLE";
+}
+
 // one phase on the game thread — a frame phase, or a blocking-loop phase of the test build:
 // the hang detector's marks, the dispatch, the per-phase verify
 static void v2_run_phase(GameState& g, int phase, uint16_t ds) {
-        static const char* phase_names[] = {
-            "FRAME_BEGIN", "PRE_VM", "VM", "POST_VM",
-            "RENDER1", "POST_FLIP1", "RENDER2", "POST_FLIP2",
-            "RENDER3", "AUDIO_TICK", "POST_FLIP3", "FRAME_END",
-            // Blocking phases:
-            "VIKING_SWITCH_LOOP", "PAUSE_LOOP",
-            "TRANSITION_TEXT", "PASSWORD_PROMPT", "PRE_SUB_1086F",
-            "PW_ENTRY", "PW_EXIT"
-        };
         // Track for hang detector
         v2_current_phase.store(phase, std::memory_order_relaxed);
         v2_shadow_input_apply(g);   // the live keys test mode's window reported since the last phase (engine/input.cpp)
@@ -1779,15 +1469,16 @@ static void v2_run_phase(GameState& g, int phase, uint16_t ds) {
             case V2_PHASE_PAUSE_ENTRY: { v2_run_pause_entry(g); break; }
             case V2_PHASE_PAUSE_LOOP:         v2_run_pause_loop(g); break;
             case V2_PHASE_TRANSITION_TEXT:    v2_run_transition_text_loop(g); break;
-            case V2_PHASE_PASSWORD_PROMPT:    v2_run_password_prompt(g); break;
             case V2_PHASE_PRE_SUB_1086F:      v2_cmd_loop_1086f(g); break;
-            case V2_PHASE_PW_ENTRY:           v2_run_pw_entry(g); break;
+            case V2_PHASE_PW_ENTRY:           v2_run_pw_entry(g, V2Prompt::Esc); break;
+            case V2_PHASE_PW_ENTRY_F10:       v2_run_pw_entry(g, V2Prompt::F10); break;
             case V2_PHASE_PW_EXIT:            v2_run_pw_exit(g); break;
             case V2_PHASE_INPUT_UPDATE:       v2_run_input_update(g); break;
+            case V2_PHASE_QUIT:               v2_watch_quit(); break;   // the original leaves for DOS: the compare is the phase
         }
         // Universal per-phase DS verify after each phase completes (skip blocking phases): the listener's
         if (phase >= 0 && phase <= V2_PHASE_FRAME_END)
-            v2_watch_phase_done(phase_names[phase], phase == V2_PHASE_FRAME_END);
+            v2_watch_phase_done(v2_phase_name(phase), phase == V2_PHASE_FRAME_END);
 
         // Phase done — clear current_phase to signal "idle"
         v2_current_phase.store(-1, std::memory_order_relaxed);
@@ -2101,11 +1792,6 @@ static uint16_t v2_hang_peek16(const GameState& g, uint16_t off) {
 // If v2 thread hasn't progressed for >2 sec while in a phase OR 5 sec while
 // idle (orig hung), prints diagnostic info.
 static void v2_hang_detector_func() {
-    static const char* phase_names[] = {
-        "FRAME_BEGIN", "PRE_VM", "VM", "POST_VM",
-        "RENDER1", "POST_FLIP1", "RENDER2", "POST_FLIP2",
-        "RENDER3", "POST_FLIP3", "FRAME_END"
-    };
     uint64_t last_warn_ms = 0;
     int64_t last_signal_count = 0;
     int64_t last_complete_count = 0;
@@ -2126,7 +1812,7 @@ static void v2_hang_detector_func() {
         uint64_t threshold = in_phase ? 2000 : 5000;
         if (elapsed > threshold && (now - last_warn_ms) > 5000) {
             last_warn_ms = now;
-            const char* phase_name = (phase >= 0 && phase <= 10) ? phase_names[phase] : "IDLE";
+            const char* phase_name = v2_phase_name(phase);
             uint16_t shadow_25AD = v2_hang_peek16(g_game, DS_LEVEL);
             uint16_t shadow_25BA = v2_hang_peek16(g_game, DS_ACTIVE_VK_SEL) & 0xFF;
             uint16_t shadow_A39C = v2_hang_peek16(g_game, DS_VSYNC_COUNT);
