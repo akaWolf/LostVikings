@@ -649,9 +649,19 @@ void ft_carrier_settle(void) {
         g_ft_carrier_fail++;
     }
 }
+// The case's segments are where its words say (engine/memory.h). A unit's zones are flat: the 64K of such a segment are
+// its own, nothing of the game's lies behind a block's end — the segments v2 can hold longer than the original's
+// allocations are that long. A unit that has the game's blocks in its world says so (g_ft_flat_zones = false).
+bool g_ft_flat_zones = true;
+void ft_blocks_bind(uint8_t* w) {
+    v2_far_blocks_from_words(GameState{w});
+    V2FarMemory& mem = g_engine.mem;
+    if (g_ft_flat_zones) mem.tilemap_loaded_end = mem.tilegfx_loaded_end = 0x10000;
+}
 void ft_world_bind(uint8_t* w) {
     ft_carrier_settle();
     if (v2_fntest_running) { v2_gs_evac_set_canonical(w); g_ft_carrier_world = w; }
+    ft_blocks_bind(w);
 }
 void ft_scratch_load(const uint8_t* in) {
     ft_carrier_settle();
@@ -660,7 +670,11 @@ void ft_scratch_load(const uint8_t* in) {
 }
 // The harness itself has written into the bound world before its replica ran — a header planted, an expected
 // value: the members follow the image.
-void ft_scratch_poked(void) { if (g_ft_carrier_world) v2_gs_evac_refresh(g_ft_carrier_world); }
+void ft_scratch_poked(void) {
+    if (!g_ft_carrier_world) return;
+    v2_gs_evac_refresh(g_ft_carrier_world);
+    ft_blocks_bind(g_ft_carrier_world);
+}
 // The harness's stand-in for the retrace interrupt, and its cleanup after the replica: the vsync word of a
 // replica's world, stored as the replica's own stores are — the member with the image.
 void ft_world_vsync(uint8_t* w, uint16_t v) { v2gs(w).vsync_count(v); }

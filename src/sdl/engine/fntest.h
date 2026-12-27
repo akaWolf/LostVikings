@@ -13,6 +13,18 @@ extern int v2_fntest_loop_allowed;
 extern uint16_t v2_fntest_ds_seg_override;
 extern uint8_t* v2_fntest_ds_seg_ptr;
 
+// A mirror run on the original's own memory: for the life of this object every segment is linear in m2c::m, where the
+// oracle's raddr has it (v2_replay_verify_active). What the mirror stores there is taken back at the end — it is the
+// image every later case's oracle starts from — unless the unit compares it first: with v2_fntest_far_keep set the
+// stores stay until the unit takes them back itself (v2_fntest_far_undo).
+struct FtOnOriginal {
+    bool was;
+    FtOnOriginal();
+    ~FtOnOriginal();
+};
+extern bool v2_fntest_far_keep;
+void v2_fntest_far_undo();
+
 int v2_fntest_set_data_file_v2(const char* path);
 // The chunk readers on a unit's world, at the original's addresses: the chunk decompressed to es:di (the bytes
 // stored), the raw chunk read into the segment the world's ds:2E77h names (the plane size stands in ds:2BBCh).

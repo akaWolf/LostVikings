@@ -44,18 +44,14 @@ void v2_fntest_call_sub_13a34(uint8_t* test_shadow) {
 // Units 149-150: sub_16661 (scroll tracker aggregate), sub_1673c (spawn tracker aggregate). (Units 147-148,
 // the sprite dirty marks, are in engine/fntest/video.inc.)
 void v2_fntest_call_sub_16661(uint8_t* test_shadow) {
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;   // band tilegfx resolve
+    FtOnOriginal on_original;   // band tilegfx resolve
     GameState w{test_shadow};
     v2_scroll_tracker_16661(w);
-    v2_replay_verify_active = saved_rv;
 }
 void v2_fntest_call_sub_1673c(uint8_t* test_shadow) {
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;   // 13809 template resolve
+    FtOnOriginal on_original;   // 13809 template resolve
     GameState w{test_shadow};
     v2_scroll_spawn_tracker_1673c(w);
-    v2_replay_verify_active = saved_rv;
 }
 void v2_fntest_call_sub_113b0(uint8_t* test_shadow) { GameState w{test_shadow}; v2_scroll_limits_113b0(w); }
 void v2_fntest_call_sub_113d8(uint8_t* test_shadow) { GameState w{test_shadow}; v2_viewport_init_113d8(w); }

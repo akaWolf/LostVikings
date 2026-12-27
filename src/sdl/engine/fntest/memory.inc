@@ -23,6 +23,16 @@ void v2_fntest_set_gs_tiledata(const uint8_t* data, uint32_t len) {
     memcpy(g_engine.mem.gs_tiledata, data, len);
 }
 uint8_t* v2_fntest_fs_ptr(void) { return g_engine.mem.fs; }
+bool v2_fntest_far_keep = false;
+void v2_fntest_far_undo() {
+    for (size_t i = g_far_undo.size(); i-- > 0; ) *g_far_undo[i].at = g_far_undo[i].was;
+    g_far_undo.clear();
+}
+FtOnOriginal::FtOnOriginal() : was(v2_replay_verify_active) { v2_replay_verify_active = true; }
+FtOnOriginal::~FtOnOriginal() {
+    v2_replay_verify_active = was;
+    if (!v2_fntest_far_keep) v2_fntest_far_undo();
+}
 void v2_fntest_clear_fs(uint8_t fill) { memset(g_engine.mem.fs, fill, 0x10000); }
 void v2_fntest_set_animdata(const uint8_t* data, uint32_t len) {
     if (len > V2_ANIMDATA_SHADOW_SIZE) len = V2_ANIMDATA_SHADOW_SIZE;

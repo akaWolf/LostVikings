@@ -3,6 +3,7 @@
 #pragma once
 #include <cstdint>
 #include "v2_gamestate.h"   // GameState
+#include "engine/words.h"
 
 // Shadow of DS segment (animation table + globals): the full 64KB DS segment.
 constexpr uint32_t V2_VM_SHADOW_SIZE = 0x10000;
@@ -61,7 +62,9 @@ constexpr uint32_t V2_FS_SHADOW_SIZE = 0x10000;
 // Indexed by absolute address (segment*16 + offset).
 // We use a map-like approach: track which addresses have shadow data.
 static const uint32_t V2_SPRITE_SHADOW_SIZE = 256 * 1024; // 256KB
-constexpr int V2_DOS_BLOCKS = 10;   // the original's allocations (memory.cpp has the list)
+// The original's allocations in the order it makes them, which is the order they lie in (memory.cpp has the list).
+enum { V2_DOS_TILEGFX, V2_DOS_GS, V2_DOS_TILEDATA, V2_DOS_TILEMAP, V2_DOS_FS, V2_DOS_SPRITE, V2_DOS_SOUND, V2_DOS_CHUNK,
+       V2_DOS_ANIM, V2_DOS_CACHE, V2_DOS_BLOCKS };
 
 // The segments v2 keeps longer than the original's allocations. The original's levels fit their blocks; the console
 // pack's do not: its tile graphics run to FF00h bytes (the block is 8B80h), a tile map to 36B0h (3130h), a scene's
@@ -101,6 +104,15 @@ struct V2FarMemory {
     // the control block of each allocation once a far store has reached it (memory.cpp v2_dos_mcb)
     uint8_t mcb[V2_DOS_BLOCKS][16];
     bool    mcb_stored[V2_DOS_BLOCKS];
+    // The allocations as DOS handed them out: the segment of each and its size in bytes, 0 bytes = not made. The
+    // words of the DS that hold the segments are the game's — a script can store into one — and the blocks stay
+    // where they are (v2_far_allocated, v2_far_blocks_from_words below).
+    uint16_t block_seg[V2_DOS_BLOCKS];
+    uint32_t block_bytes[V2_DOS_BLOCKS];
+    // The 8086's FS as it stands between the original's routines: sub_173C7 loads it from ds:2E69h at a level's start
+    // (73E9h, 7453h), and whoever addresses the render map after that — sub_13FC2, sub_1406D, sub_16DC1, sub_16DD9, the
+    // drawing passes of 0E25h — takes it as it is.
+    uint16_t reg_fs;
     // the game build numbers its own segments (the original has not run: nothing is recorded): the paragraphs
     // handed out so far, counted from segment 1000h (v2_alloc_recorded_10d9f)
     uint16_t synth_paragraphs;
@@ -144,7 +156,7 @@ void v2_record_alloc(uint16_t seg, const uint8_t* mcb_ptr);
 // to, or, past that allocation's end, in what DOS laid behind it: the 16-byte control block of the next allocation,
 // then that allocation's own bytes, and so on. v2 keeps every allocation in a buffer of its own (V2FarMemory above),
 // so such an address is found by walking them in the order the original allocates them (memory.cpp has the
-// list). The allocation a segment belongs to is the one it is the segment of — the word in the DS — and, for a
+// list). The allocation a segment belongs to is the one it is the segment of, as DOS handed it out, and, for a
 // segment that is none's, the one whose paragraphs it lies in (a normalized pointer); the original's allocations do
 // not overlap, so the two never disagree there. v2_resolve_segment + offset is the same byte as long as the offset
 // stays inside the segment's allocation;
@@ -160,11 +172,44 @@ void v2_record_alloc(uint16_t seg, const uint8_t* mcb_ptr);
 //                 gives one address, the word is read through it).
 //   v2_far_read   n bytes from seg:off, each at (uint16_t)(off + i): in place when they lie in one buffer and do
 //                 not wrap, else gathered into scratch (n bytes); returns where they are.
-// The segment words are the state's (a unit's world names its own), the memory its engine's.
+//   v2_far_put    a byte stored at seg:off.
+//   v2_far_put16  a word stored at seg:off as the original's MOV [seg:off], reg stores it: the low byte there, the
+//                 high byte in the next byte of memory — at offset FFFFh the first byte past the 64K, like the
+//                 read of v2_far_get16.
+// The memory is the engine's of the state they are given.
 uint8_t* v2_far_run(uint16_t seg, uint16_t off, uint32_t* run, bool write, const GameState& g);
 uint8_t v2_far_get(uint16_t seg, uint16_t off, const GameState& g);
 uint16_t v2_far_get16(uint16_t seg, uint16_t off, const GameState& g);
 const uint8_t* v2_far_read(uint16_t seg, uint16_t off, uint32_t n, uint8_t* scratch, const GameState& g);
+void v2_far_put(uint16_t seg, uint16_t off, uint8_t v, const GameState& g);
+void v2_far_put16(uint16_t seg, uint16_t off, uint16_t v, const GameState& g);
+// Where the blocks lie. The allocator's mirror says it of each it makes (paragraphs as the original asks for them);
+// a world that was not allocated here — a state image written before the blocks travelled with it, a unit's case —
+// has them where the DS words that hold their segments say, and FS where ds:2E69h says.
+void v2_far_allocated(V2FarMemory& mem, int block, uint16_t seg, uint16_t paragraphs);
+void v2_far_blocks_from_words(const GameState& g);
+
+// A segment of that memory as one function of the engine addresses it — the original's `es:[bx]`, `fs:[di]`,
+// `gs:[si]` with a 16-bit offset. Inside the segment's own bytes — from its first byte to the end of its allocation,
+// as v2 holds it, or of the 64K, whichever comes first — an access is the buffer's byte; behind them it is the far
+// walk's (v2_far_get and the others above). The byte is the same by either way: the handle is the walk with its
+// first buffer kept at hand.
+// It is made where it is used and lives as long as that function: a load that makes a block longer (v2_far_loading)
+// is not followed by a handle made before it.
+struct V2Seg {
+    const GameState* g = nullptr;   // the state whose engine's memory it is
+    uint16_t seg = 0;
+    uint8_t* base = nullptr;   // the bytes at offsets 0 .. own-1
+    uint32_t own = 0;          // how many: at most 10000h; 0 = none at hand (every access walks)
+    uint32_t held = 0;         // the same for a store: own, but in a function test on the original's memory
+    V2Seg() = default;         // no segment yet: made to be assigned
+    V2Seg(const GameState& g_, uint16_t seg_);
+    uint8_t  byte(uint16_t off) const { return off < own ? base[off] : v2_far_get(seg, off, *g); }
+    uint16_t word(uint16_t off) const { return (uint32_t)off + 1u < own ? ld16u(base + off) : v2_far_get16(seg, off, *g); }
+    void     byte(uint16_t off, uint8_t v) const { if (off < held) base[off] = v; else v2_far_put(seg, off, v, *g); }
+    void     word(uint16_t off, uint16_t v) const { if ((uint32_t)off + 1u < held) st16(base + off, v); else v2_far_put16(seg, off, v, *g); }
+    uint8_t  operator[](uint16_t off) const { return byte(off); }
+};
 // A byte cursor over that memory — the original's LODSB / STOSB with si / di: the byte at seg:off, then the offset
 // one further, wrapping at 64K. Reads and stores go to the buffers themselves, in the order they are made: a read
 // behind a store into the same bytes sees it, as the original's does.

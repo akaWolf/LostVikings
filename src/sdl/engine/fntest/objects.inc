@@ -57,45 +57,35 @@ int v2_fntest_call_sub_13e52(uint8_t* test_shadow, uint16_t si, uint16_t bx) {
     GameState w{test_shadow};
     // Same segment channel as the oracle: verify-active resolve maps the
     // ds:2E67 word (FT_VM_TESTSEG) onto the shared m2c zone.
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     int cf = v2_obj_template_init_13e52(w, si, bx) ? 1 : 0;
-    v2_replay_verify_active = saved_rv;
     return cf;
 }
 int32_t v2_fntest_call_sub_13809(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di) {
     GameState w{test_shadow};
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     int32_t slot = v2_spawn_object_13809(w, ax, di, si);
-    v2_replay_verify_active = saved_rv;
     return slot;
 }
 // Unit 151: sub_1406d — animation queue quadrant redraw.
 void v2_fntest_call_sub_1406d(uint8_t* test_shadow) {
     GameState w{test_shadow};
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;   // 1689e tilegfx resolve
+    FtOnOriginal on_original;   // 1689e tilegfx resolve
     v2_anim_queue_1406d(w);
-    v2_replay_verify_active = saved_rv;
 }
 // Unit 141: sub_13ae0 (visible spawn entry) — direct unit for the former
 // transitive (13d68/13dd6/13e15 already have direct units 4-6).
 int v2_fntest_call_sub_13ae0(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     GameState w{test_shadow};
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;   // 13809 -> 13e52 template resolve
+    FtOnOriginal on_original;   // 13809 -> 13e52 template resolve
     int cf = v2_spawn_visible_entry_13ae0(w, si, di) ? 1 : 0;
-    v2_replay_verify_active = saved_rv;
     return cf;
 }
 // Unit 126: sub_13bbd — spawn one permanent spawn-table entry.
 int v2_fntest_call_sub_13bbd(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     GameState w{test_shadow};
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     int cf = v2_spawn_permanent_entry_13bbd(w, si, di) ? 1 : 0;
-    v2_replay_verify_active = saved_rv;
     return cf;
 }
 

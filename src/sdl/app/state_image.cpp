@@ -36,7 +36,7 @@
 // (loading just the shadow under verify would split the twin worlds).
 // ============================================================================
 struct V2StateBlock { const char* tag; void* ptr; uint32_t len; bool optional; };   // optional: an older image may lack it
-enum { V2_STATE_BLOCKS_MAX = 26 };   // room for the list v2_state_blocks fills (25 blocks)
+enum { V2_STATE_BLOCKS_MAX = 27 };   // room for the list v2_state_blocks fills (26 blocks)
 namespace {
 // The engine's own words beside the DS — the port's state that is neither in the original's data segment nor a
 // function of it — as the image's "ENGS" block, 16 bytes with an explicit layout (little-endian, no struct dump):
@@ -69,6 +69,28 @@ void extra_apply() {
     g_engine.parallax.acc_x = ld32u(g_extra + 8);
     g_engine.parallax.acc_y = ld32u(g_extra + 12);
 }
+// Where the original's allocations lie, the control blocks a far store has reached and what FS holds (engine/memory.h:
+// block_seg, block_bytes, mcb_stored, mcb, reg_fs), as the image's "DOSB" block with an explicit layout, little-endian:
+// for each of the ten u16 segment, u32 bytes, u8 stored, 16 bytes; then u16 FS. The DS has words with the same
+// segments; a script can store into them, and FS is what the last level's start made of one.
+constexpr int BLOCK_REC = 2 + 4 + 1 + 16;
+uint8_t g_blocks[V2_DOS_BLOCKS * BLOCK_REC + 2];
+void blocks_gather() {
+    const V2FarMemory& mem = g_engine.mem;
+    for (int b = 0; b < V2_DOS_BLOCKS; b++) {
+        uint8_t* const p = g_blocks + b * BLOCK_REC;
+        st16(p, mem.block_seg[b]); st32(p + 2, mem.block_bytes[b]); p[6] = mem.mcb_stored[b] ? 1 : 0; memcpy(p + 7, mem.mcb[b], 16);
+    }
+    st16(g_blocks + V2_DOS_BLOCKS * BLOCK_REC, mem.reg_fs);
+}
+void blocks_apply() {
+    V2FarMemory& mem = g_engine.mem;
+    for (int b = 0; b < V2_DOS_BLOCKS; b++) {
+        const uint8_t* const p = g_blocks + b * BLOCK_REC;
+        mem.block_seg[b] = ld16u(p); mem.block_bytes[b] = ld32u(p + 2); mem.mcb_stored[b] = p[6] != 0; memcpy(mem.mcb[b], p + 7, 16);
+    }
+    mem.reg_fs = ld16u(g_blocks + V2_DOS_BLOCKS * BLOCK_REC);
+}
 // The sound driver's lock (v2_ail_interp.cpp, recursive): in the game build its
 // timer ticks run on the audio thread (v2_native_opl.cpp, 2026-10-07) and write
 // the DS state blocks, the driver memory, the cache and the register file —
@@ -95,6 +117,9 @@ bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
     // that wrote it
     b[k++] = { "TGFE", &g_engine.mem.tilegfx_loaded_end,   (uint32_t)sizeof(g_engine.mem.tilegfx_loaded_end), true };
     b[k++] = { "TMPE", &g_engine.mem.tilemap_loaded_end,   (uint32_t)sizeof(g_engine.mem.tilemap_loaded_end), true };
+    // the blocks and FS (g_blocks above). Optional: an image written before they travelled with it has them where its
+    // DS words say (v2_far_blocks_from_words)
+    b[k++] = { "DOSB", g_blocks, (uint32_t)sizeof g_blocks, true };
     {
       b[k++] = { "VGA ", g_engine.video.vga,     65536u * 4, false };
       b[k++] = { "VCOV", g_engine.video.cov, 65536u * 4, false }; }
@@ -158,6 +183,7 @@ void v2_state_serialize(std::vector<uint8_t>& out) {
     v2_gs_deserialize(&st_gs, g_game.segment(held));
     v2_gs_serialize(&st_gs, ds_img);
     extra_gather();                        // the engine's own words into their block
+    blocks_gather();                       // and where the segments lie
     V2StateBlock b[V2_STATE_BLOCKS_MAX]; int n = 0;
     v2_state_blocks(b, &n, ds_img);
     std::vector<uint8_t> coop, pgls;
@@ -226,11 +252,12 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
             for (int j = 0; j < n; j++)
                 if (!seen[j] && !b[j].optional) { v2_log(Log::State, "V2-STATE: %s: block %.4s missing\n", what, b[j].tag); return 1; }
     }
-    bool extra_seen = false;
+    bool extra_seen = false, blocks_seen = false;
     for (int j = 0; j < n; j++) {
         if (!seen[j] && memcmp(b[j].tag, "SPRE", 4) == 0) g_engine.mem.sprite_loaded_end = 0x10000;   // an older image: no word of where its sprite banks end (see v2_state_blocks)
         if (!seen[j] && memcmp(b[j].tag, "TGFE", 4) == 0) g_engine.mem.tilegfx_loaded_end = 0;        // an older image: its tile graphics and its tile map end with the original's blocks
         if (!seen[j] && memcmp(b[j].tag, "TMPE", 4) == 0) g_engine.mem.tilemap_loaded_end = 0;
+        if (seen[j] && memcmp(b[j].tag, "DOSB", 4) == 0) blocks_seen = true;
         if (seen[j] && memcmp(b[j].tag, "ENGS", 4) == 0) extra_seen = true;
     }
     if (!coop_seen) g_engine.coop.sync_level = 0xFFFF;   // a one-player image: the assignments are re-derived at the next read
@@ -241,6 +268,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
       v2_gs_serialize(&st_gs, bytes);
       g_game.store(0, bytes, 0x10000); }   // UX stage 3: a mid-game load (debug LOAD slot) sets the fields with the bytes (it wrote the image and re-synced the evacuated members)
     g_game.behind_clear();                 // the image does not hold the bytes behind the segment: a loaded state has zeros there
+    if (blocks_seen) blocks_apply(); else v2_far_blocks_from_words(g_game);   // where the segments lie
     if (!pgls_seen) v2_page_lists_drop_records();   // an older image: the pages' sprite images are the old world's (v2_render_funcs.h)
     // Post-load fixups: world bookkeeping that lives outside the DS.
     g_engine.world_loaded = true;

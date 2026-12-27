@@ -69,10 +69,8 @@ void v2_fntest_call_sub_16dd9(uint8_t* test_shadow, uint16_t bx) {
 // Unit 131: sub_1689e — VGA tile blit (shadow-VGA channel vs oracle drawBuffer).
 void v2_fntest_call_sub_1689e(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     GameState w{test_shadow};
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;   // tilegfx resolve -> shared m2c zone
+    FtOnOriginal on_original;   // tilegfx resolve -> shared m2c zone
     v2_vga_tile_1689e(w, si, di);
-    v2_replay_verify_active = saved_rv;
 }
 // Units 142-145: sub_141f7/sub_141fb/sub_141ff/sub_14203 — VM PC bumps
 // (ADD bx,N; RETN). The v2 mirrors are the `vm.pc += N` lines inside the

@@ -5,8 +5,7 @@
 // Units 110-112: sub_15473 / sub_15470 (getter dispatch) / sub_154bf (setter).
 int32_t v2_fntest_call_getter(uint8_t* test_shadow, uint16_t pc, uint16_t ax_mode, int shr3) {
     v2_vm_init_table();
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
     vm.es = v2_resolve_segment(0x4000, w);
@@ -18,15 +17,13 @@ int32_t v2_fntest_call_getter(uint8_t* test_shadow, uint16_t pc, uint16_t ax_mod
     uint16_t ax = v2_vm_dispatch_30c98(vm, mode, 0xFFF0, &intr);
     int32_t out = ((int32_t)vm.pc << 1) | (intr ? 1 : 0);
     out = (out << 16) | ax;
-    v2_replay_verify_active = saved_rv;
     return out;
 }
 int32_t v2_fntest_call_setter(uint8_t* test_shadow, uint16_t pc, uint16_t value, uint16_t ax_mode) {
     v2_vm_init_table();
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
     vm.es = v2_resolve_segment(0x4000, w);
@@ -35,15 +32,13 @@ int32_t v2_fntest_call_setter(uint8_t* test_shadow, uint16_t pc, uint16_t value,
     vm.pc = pc; vm.running = true;
     v2_vm_setter_154bf(vm, value, (uint8_t)(ax_mode & 7));
     int32_t out = (int32_t)vm.pc;
-    v2_replay_verify_active = saved_rv;
     v2_fntest_vm_soft = saved_soft;
     return out;
 }
 
 // Units 106-109: bit-test core family wrappers.
 static int32_t v2_fntest_bittest_common(uint8_t* test_shadow, uint16_t pc, int which) {
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
     vm.es = v2_resolve_segment(0x4000 /*FT_VM_TESTSEG*/, w);
@@ -58,7 +53,6 @@ static int32_t v2_fntest_bittest_common(uint8_t* test_shadow, uint16_t pc, int w
     default: ax = v2_vm_bittest_15445(vm); break;
     }
     int32_t out = ((int32_t)vm.pc << 1) | (int32_t)(ax & 1);
-    v2_replay_verify_active = saved_rv;
     return out;
 }
 int32_t v2_fntest_call_bittest(uint8_t* test_shadow, uint16_t pc, int which) {

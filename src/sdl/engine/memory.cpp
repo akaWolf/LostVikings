@@ -145,7 +145,7 @@ uint8_t* v2_vm_real_ds_ptr = nullptr; // for verification — set by init_shadow
 // resolved by walking that chain: the block the segment lies in, then for every block's worth the offset is past its
 // end the control block and the bytes of the next. The segment values themselves do not matter — test mode replays
 // the original's, the game build numbers its own without the control blocks' paragraphs — only the order and the
-// sizes do.
+// sizes do. The engine remembers each block as its allocation gave it (V2FarMemory::block_seg, block_bytes).
 //
 // The control block of an allocation, as the original's side writes it (src/runtime/memmgr.cpp DosMemAlloc): 4Dh,
 // owner 0001h, the size in paragraphs, eleven zero bytes. test mode checks every recorded one against that
@@ -168,7 +168,6 @@ struct V2DosBlock {
     uint16_t paragraphs;            // the size the original asks for; 0 = the timbre cache, sized by ds:9942h
     uint8_t* (*buf)(V2FarMemory&);  // v2's buffer of the block in an engine's memory
 };
-enum { V2_DOS_TILEGFX = 0, V2_DOS_TILEMAP = 3, V2_DOS_FS = 4, V2_DOS_SPRITE = 5, V2_DOS_CACHE = 9 };
 const V2DosBlock g_dos_blocks[V2_DOS_BLOCKS] = {
     { DS_SEG_TILEGFX,    0x8B8,  [](V2FarMemory& m) -> uint8_t* { return m.tilegfx; }     },   // 2ABBh
     { DS_SEG_GS,         0x200,  [](V2FarMemory& m) -> uint8_t* { return m.gs; }          },   // 2AC4h
@@ -186,8 +185,8 @@ static_assert(0x8B8 * 16 <= V2_TILEGFX_SHADOW_SIZE && 0x200 * 16 <= V2_GS_SHADOW
               0x313 * 16 <= V2_TILEMAP_SHADOW_SIZE && 0xC08 * 16 <= V2_FS_SHADOW_SIZE && 0x700 * 16 <= V2_SPRITE_SHADOW_SIZE &&
               0xE47 * 16 <= V2_SOUND_SHADOW_SIZE && 0x2ABA * 16 <= V2_CHUNK_SHADOW_SIZE && 0xC00 * 16 <= V2_ANIMDATA_SHADOW_SIZE,
               "a shadow buffer is smaller than the original's allocation");
-// a block's segment and size in bytes as the DS has them now; 0 bytes = not allocated
-uint32_t v2_dos_block(int b, const GameState& g, uint16_t* seg) {
+// a block's segment and size in bytes as the words of the DS have them; 0 bytes = not allocated
+uint32_t v2_dos_block_by_words(int b, const GameState& g, uint16_t* seg) {
     const V2DosBlock& k = g_dos_blocks[b];
     *seg = g.word(k.seg_at);
     if (*seg == 0) return 0;
@@ -196,14 +195,17 @@ uint32_t v2_dos_block(int b, const GameState& g, uint16_t* seg) {
     return size ? ((uint32_t)(size >> 4) + 1u) * 16u : 0;                       // sub_10D96: shr bx,4 / inc bx
 }
 // The allocation a segment belongs to (engine/memory.h): the one it is the segment of, else the one whose paragraphs
-// it lies in. -1 = none; else its segment and its size in bytes.
-int v2_dos_block_of(uint16_t seg, const GameState& g, uint16_t* base, uint32_t* bytes) {
+// it lies in — or whose end it names: the paragraph behind a block's last is the next block's control block, sixteen
+// bytes past the block for the walk. (The game build's numbers have no paragraph for a control block: there the one
+// behind a block is the next block's own segment, which the first test finds.) -1 = none; else its segment and its
+// size in bytes.
+int v2_dos_block_of(uint16_t seg, const V2FarMemory& mem, uint16_t* base, uint32_t* bytes) {
     int in = -1; uint16_t in_base = 0; uint32_t in_bytes = 0;
     for (int i = 0; i < V2_DOS_BLOCKS; i++) {
-        uint16_t s0; const uint32_t n = v2_dos_block(i, g, &s0);
+        const uint16_t s0 = mem.block_seg[i]; const uint32_t n = mem.block_bytes[i];
         if (!n) continue;
         if (seg == s0) { *base = s0; *bytes = n; return i; }
-        if (in < 0 && seg >= s0 && (uint32_t)(seg - s0) * 16u < n) { in = i; in_base = s0; in_bytes = n; }
+        if (in < 0 && seg >= s0 && (uint32_t)(seg - s0) * 16u <= n) { in = i; in_base = s0; in_bytes = n; }
     }
     if (in >= 0) { *base = in_base; *bytes = in_bytes; }
     return in;
@@ -233,21 +235,34 @@ uint8_t* v2_dos_mcb(V2FarMemory& mem, int b, uint32_t bytes, bool write) {
     if (write) mem.mcb_stored[b] = true;
     return mcb;
 }
+#ifndef V2_ONLY
+// What a mirror has stored into the original's memory (engine/fntest.h FtOnOriginal), the bytes that stood there.
+struct FarUndo { uint8_t* at; uint8_t was; };
+std::vector<FarUndo> g_far_undo;
+#endif
 // The byte at seg:off (off = 10000h: the byte behind the segment's 64K, for the high byte of a word at FFFFh); run =
-// how many bytes from there lie in the same buffer. nullptr = not modelled.
-uint8_t* v2_far_locate(uint16_t seg, uint32_t off, const GameState& g, uint32_t* run, bool write) {
+// how many bytes from there lie in the same buffer. nullptr = not modelled. control (where asked for): the byte is one
+// of a control block's — a buffer that a reader gets as a copy (v2_dos_mcb).
+uint8_t* v2_far_locate(uint16_t seg, uint32_t off, const GameState& g, uint32_t* run, bool write, bool* control = nullptr) {
+    if (control) *control = false;
     if (v2_fntest_ds_seg_override && seg == v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr) {
-        if (off >= 0x10000u) return nullptr;                                    // the unit's scratch DS: 64K, nothing behind it
-        *run = 0x10000u - off;
+        // the unit's scratch DS: an image of a state — the segment and the bytes a state keeps behind it, where the
+        // high byte of a word at FFFFh lies (v2_gamestate.h, V2_DS_IMAGE_SIZE); nothing behind those
+        if (off >= V2_DS_IMAGE_SIZE) return nullptr;
+        *run = (off < 0x10000u ? 0x10000u : (uint32_t)V2_DS_IMAGE_SIZE) - off;
         return v2_fntest_ds_seg_ptr + off;
     }
     if (v2_replay_verify_active && v2_m2c_base) {                               // the replay runs on the original's own memory
         *run = off < 0x10000u ? 0x10000u - off : 1;
-        return v2_m2c_base + (uint32_t)seg * 16u + off;
+        uint8_t* const p = v2_m2c_base + (uint32_t)seg * 16u + off;
+#ifndef V2_ONLY
+        if (write) { g_far_undo.push_back({p, *p}); *run = 1; }                 // each byte stored is noted, to be taken back
+#endif
+        return p;
     }
     V2FarMemory& mem = g.eng.mem;
     uint16_t base = 0; uint32_t bytes = 0;
-    int b = v2_dos_block_of(seg, g, &base, &bytes);
+    int b = v2_dos_block_of(seg, mem, &base, &bytes);
     if (b < 0) {
         // not one of the allocations: the program's own image — v2_resolve_segment's last resort, the original's
         // flat memory in test mode, the static image of the executable in the game build (1 MB)
@@ -272,21 +287,32 @@ uint8_t* v2_far_locate(uint16_t seg, uint32_t off, const GameState& g, uint32_t*
         }
         if (x < held) { *run = held - x; return buf + x; }
         x -= bytes;                                                             // past the block as DOS sized it
-        int nb = -1; uint16_t s1; uint32_t nbytes = 0;
-        for (int i = b + 1; i < V2_DOS_BLOCKS && nb < 0; i++) { nbytes = v2_dos_block(i, g, &s1); if (nbytes) nb = i; }
+        int nb = -1; uint32_t nbytes = 0;
+        for (int i = b + 1; i < V2_DOS_BLOCKS && nb < 0; i++) { nbytes = mem.block_bytes[i]; if (nbytes) nb = i; }
         if (nb < 0) return nullptr;                                             // behind the last allocation
-        if (x < 16) { *run = 16 - x; return v2_dos_mcb(mem, nb, nbytes, write) + x; }
+        if (x < 16) { *run = 16 - x; if (control) *control = true; return v2_dos_mcb(mem, nb, nbytes, write) + x; }
         x -= 16;
         b = nb; bytes = nbytes;
     }
 }
 }  // namespace
 
+void v2_far_allocated(V2FarMemory& mem, int block, uint16_t seg, uint16_t paragraphs) {
+    mem.block_seg[block] = seg;
+    mem.block_bytes[block] = seg ? (uint32_t)paragraphs * 16u : 0;
+}
+
+void v2_far_blocks_from_words(const GameState& g) {
+    V2FarMemory& mem = g.eng.mem;
+    for (int b = 0; b < V2_DOS_BLOCKS; b++) mem.block_bytes[b] = v2_dos_block_by_words(b, g, &mem.block_seg[b]);
+    mem.reg_fs = g.seg_fs();
+}
+
 void v2_far_loading(uint16_t seg, uint16_t off, uint32_t n, const GameState& g) {
     if (v2_fntest_ds_seg_override && seg == v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr) return;   // a unit's scratch DS
     if (v2_replay_verify_active && v2_m2c_base) return;                         // the original's own memory
     uint16_t base = 0; uint32_t bytes = 0;
-    const int b = v2_dos_block_of(seg, g, &base, &bytes);
+    const int b = v2_dos_block_of(seg, g.eng.mem, &base, &bytes);
     if (b < 0) return;
     const V2DosExtent ext = v2_dos_extent(g.eng.mem, b);
     if (!ext.end) return;
@@ -324,6 +350,29 @@ uint16_t v2_far_get16(uint16_t seg, uint16_t off, const GameState& g) {
     const uint8_t* hi = v2_far_locate(seg, (uint32_t)off + 1u, g, &run, false);
     if (!hi) hi = v2_far_nowhere(seg, (uint32_t)off + 1u);
     return (uint16_t)(v2_far_get(seg, off, g) | (*hi << 8));
+}
+
+void v2_far_put(uint16_t seg, uint16_t off, uint8_t v, const GameState& g) {
+    uint32_t run = 0;
+    *v2_far_run(seg, off, &run, true, g) = v;
+}
+
+void v2_far_put16(uint16_t seg, uint16_t off, uint16_t v, const GameState& g) {
+    uint32_t run = 0;
+    *v2_far_run(seg, off, &run, true, g) = (uint8_t)v;
+    uint8_t* hi = v2_far_locate(seg, (uint32_t)off + 1u, g, &run, true);
+    if (!hi) hi = v2_far_nowhere(seg, (uint32_t)off + 1u);
+    *hi = (uint8_t)(v >> 8);
+}
+
+// The handle of a segment (engine/memory.h): the walk's first buffer from the segment's offset 0 on, unless that
+// byte is a control block's — a reader's copy of one is no place to store into, so such a segment keeps nothing
+// at hand and walks at every access.
+V2Seg::V2Seg(const GameState& g_, uint16_t seg_) : g(&g_), seg(seg_) {
+    uint32_t run = 0; bool control = false;
+    uint8_t* p = v2_far_locate(seg, 0, g_, &run, false, &control);
+    if (p && !control) { base = p; own = run < 0x10000u ? run : 0x10000u; }
+    held = v2_replay_verify_active ? 0 : own;                                  // on the original's memory every store is the walk's, which notes it
 }
 
 const uint8_t* v2_far_read(uint16_t seg, uint16_t off, uint32_t n, uint8_t* scratch, const GameState& g) {
@@ -472,19 +521,25 @@ void v2_alloc_segments_12ab8(GameState& g) {
     // Original: sub_10d9f(bx) = INT 21h/48h: allocate bx paragraphs, returns segment in ax.
     // v2 calls sub_10d9f (DosMemAlloc wrapper) to get the same segment addresses.
     // Uses v2_alloc_recorded_10d9f which replays allocation results recorded by original.
-    g.seg_tilegfx(v2_alloc_recorded_10d9f(g, 0x8B8));   // tilegfx
-    g.seg_gs(v2_alloc_recorded_10d9f(g, 0x200));   // GS masks
-    g.seg_tiledata(v2_alloc_recorded_10d9f(g, 0x360));   // GS tiledata
-    g.seg_tilemap(v2_alloc_recorded_10d9f(g, 0x313));   // tilemap
-    g.seg_fs(v2_alloc_recorded_10d9f(g, 0xC08));   // FS
-    g.seg_sprite(v2_alloc_recorded_10d9f(g, 0x700));   // sprites
+    // The engine's memory keeps where each block came to lie (engine/memory.h v2_far_allocated).
+    auto alloc = [&g](int block, uint16_t paragraphs) {
+        const uint16_t seg = v2_alloc_recorded_10d9f(g, paragraphs);
+        v2_far_allocated(g.eng.mem, block, seg, paragraphs);
+        return seg;
+    };
+    g.seg_tilegfx(alloc(V2_DOS_TILEGFX, 0x8B8));   // tilegfx
+    g.seg_gs(alloc(V2_DOS_GS, 0x200));   // GS masks
+    g.seg_tiledata(alloc(V2_DOS_TILEDATA, 0x360));   // GS tiledata
+    g.seg_tilemap(alloc(V2_DOS_TILEMAP, 0x313));   // tilemap
+    g.seg_fs(alloc(V2_DOS_FS, 0xC08));   // FS
+    g.seg_sprite(alloc(V2_DOS_SPRITE, 0x700));   // sprites
 
     // Sound driver check: if !(ds:0x302 & ds:0x304 & 0x8000)
     // Original allocates sound driver buffer, decompresses 3 sound chunks, inits AIL.
     // For v2: AIL not used. Copy sound-related DS fields from real DS if available.
     if (!(g.music_mute() & g.sfx_mute() & 0x8000)) {
         // sub_10d9f(0xE47) → ds:0x992C (sound driver buffer base seg)
-        uint16_t sound_buf_seg = v2_alloc_recorded_10d9f(g, 0xE47);
+        uint16_t sound_buf_seg = alloc(V2_DOS_SOUND, 0xE47);
         g.seg_sound_base(sound_buf_seg);
         g.sound_init_92a(0);
 
@@ -514,13 +569,13 @@ void v2_alloc_segments_12ab8(GameState& g) {
     }
 
     // sub_10d9f(0x2ABA) → ds:0x2E77 (chunk buffer)
-    g.seg_chunk(v2_alloc_recorded_10d9f(g, 0x2ABA));
+    g.seg_chunk(alloc(V2_DOS_CHUNK, 0x2ABA));
     g.anim_init_off(0);
     g.anim_ptr_hi(g.seg_chunk());
     g.anim_ptr_lo(0);
 
     // sub_10d9f(0xC00) → ds:0x2E67 (animdata)
-    g.seg_anim(v2_alloc_recorded_10d9f(g, 0xC00));
+    g.seg_anim(alloc(V2_DOS_ANIM, 0xC00));
     // Decompress chunk 0x1C6 → animdata
     // ds:0x2E71 = 0x1C6 (current template chunk ID)
     g.template_chunk(0x1C6);

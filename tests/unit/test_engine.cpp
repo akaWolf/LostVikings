@@ -27,6 +27,7 @@ struct World {
         // the segment words as the game build numbers them (v2_alloc_segments_12ab8), without the loads behind them
         g.seg_tilegfx(0x1000); g.seg_gs(0x18B8); g.seg_tiledata(0x1AB8); g.seg_tilemap(0x1E18);
         g.seg_fs(0x212B); g.seg_sprite(0x2D33);
+        v2_far_blocks_from_words(g);                       // and the blocks where those words say (engine/memory.h)
     }
 };
 }

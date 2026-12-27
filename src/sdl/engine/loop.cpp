@@ -2020,6 +2020,11 @@ void v2_twin_compare(const char* at) {
     v2_twin_same("the chunk buffer", ma.chunk, mb.chunk, sizeof ma.chunk, at);
     v2_twin_same("the FS segment", ma.fs, mb.fs, sizeof ma.fs, at);
     v2_twin_same("the sprite segment", ma.sprite, mb.sprite, sizeof ma.sprite, at);
+    for (int k = 0; k < V2_DOS_BLOCKS; k++) {
+        v2_twin_same_word("a block's segment", ma.block_seg[k], mb.block_seg[k], at);
+        v2_twin_same_word("a block's size", (long)ma.block_bytes[k], (long)mb.block_bytes[k], at);
+    }
+    v2_twin_same_word("FS", ma.reg_fs, mb.reg_fs, at);
     v2_twin_same("the shadow VGA", a.video.vga, b.video.vga, sizeof a.video.vga, at);
     v2_twin_same("the background VGA", a.video.bg, b.video.bg, sizeof a.video.bg, at);
     v2_twin_same("the DAC", a.video.dac, b.video.dac, sizeof a.video.dac, at);

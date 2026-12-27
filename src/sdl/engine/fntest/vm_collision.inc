@@ -141,11 +141,9 @@ int32_t v2_fntest_call_sub_158f5(uint8_t* test_shadow, uint16_t filter, uint16_t
     vm.es = test_shadow;
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = di;
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     int16_t dir = 0;
     bool cf = v2_vm_xdir_tile_check_158f5(vm, filter, di, dir);
-    v2_replay_verify_active = saved_rv;
     return ((int32_t)(uint16_t)dir << 1) | (cf ? 1 : 0);
 }
 void v2_fntest_call_sub_1592d(uint8_t* test_shadow, uint16_t ax, uint16_t di) {
@@ -160,11 +158,9 @@ static void v2_fntest_coll_pass_common(uint8_t* test_shadow, uint16_t si, bool f
     v2_vm_init_table();
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;   // VM FATALs become soft aborts
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     if (full_1555c) v2_coll_pass_1555c(w, si);
     else            v2_coll_pass_15569(w, si);
-    v2_replay_verify_active = saved_rv;
     v2_fntest_vm_soft = saved_soft;
 }
 
@@ -172,8 +168,7 @@ static int v2_fntest_coll_check_common(uint8_t* test_shadow, uint16_t pc, bool d
     v2_vm_init_table();
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
     vm.es = v2_resolve_segment(0x4000 /*FT_VM_TESTSEG*/, w);
@@ -183,7 +178,6 @@ static int v2_fntest_coll_check_common(uint8_t* test_shadow, uint16_t pc, bool d
     bool cf = d6 ? v2_vm_collision_check_155d6(vm)
                  : v2_vm_collision_check_156c0(vm);
     int out = ((int)vm.pc << 1) | (cf ? 1 : 0);
-    v2_replay_verify_active = saved_rv;
     v2_fntest_vm_soft = saved_soft;
     return out;
 }
@@ -199,8 +193,7 @@ int32_t v2_fntest_call_sub_15788(uint8_t* test_shadow, uint16_t pc) {
     v2_vm_init_table();
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
     vm.es = v2_resolve_segment(0x4000, w);
@@ -209,20 +202,17 @@ int32_t v2_fntest_call_sub_15788(uint8_t* test_shadow, uint16_t pc) {
     vm.pc = pc; vm.running = true; vm.carry = false;
     bool cf = v2_vm_collision_check_15788(vm);
     int32_t out = ((int32_t)vm.pc << 1) | (cf ? 1 : 0);
-    v2_replay_verify_active = saved_rv;
     v2_fntest_vm_soft = saved_soft;
     return out;
 }
 
 // Unit 105: sub_163ac — platform/step probe (three-level tile checks).
 int v2_fntest_call_sub_163ac(uint8_t* test_shadow) {
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
     vm.obj = v2gs(test_shadow).cur_obj();
     bool cf = v2_vm_platform_check_163ac(vm);
-    v2_replay_verify_active = saved_rv;
     return cf ? 1 : 0;
 }
 
@@ -230,8 +220,7 @@ int v2_fntest_call_sub_1584e(uint8_t* test_shadow, uint16_t pc) {
     v2_vm_init_table();
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
     vm.es = v2_resolve_segment(0x4000 /*FT_VM_TESTSEG*/, w);
@@ -240,7 +229,6 @@ int v2_fntest_call_sub_1584e(uint8_t* test_shadow, uint16_t pc) {
     vm.pc = pc; vm.running = true; vm.carry = false;
     bool cf = v2_vm_collision_check_1584e(vm);
     int out = ((int)vm.pc << 1) | (cf ? 1 : 0);
-    v2_replay_verify_active = saved_rv;
     v2_fntest_vm_soft = saved_soft;
     return out;
 }
@@ -248,8 +236,7 @@ int v2_fntest_call_sub_157eb(uint8_t* test_shadow, uint16_t pc) {
     v2_vm_init_table();
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
     vm.es = v2_resolve_segment(0x4000 /*FT_VM_TESTSEG*/, w);
@@ -258,7 +245,6 @@ int v2_fntest_call_sub_157eb(uint8_t* test_shadow, uint16_t pc) {
     vm.pc = pc; vm.running = true; vm.carry = false;
     bool cf = v2_vm_collision_check_157eb(vm);
     int out = ((int)vm.pc << 1) | (cf ? 1 : 0);
-    v2_replay_verify_active = saved_rv;
     v2_fntest_vm_soft = saved_soft;
     return out;
 }
@@ -273,10 +259,8 @@ void v2_fntest_call_sub_15530(uint8_t* test_shadow) {
     v2_vm_init_table();
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     v2_coll_sweep_15530(w);
-    v2_replay_verify_active = saved_rv;
     v2_fntest_vm_soft = saved_soft;
 }
 void v2_fntest_call_sub_15546(uint8_t* test_shadow) {
@@ -284,10 +268,8 @@ void v2_fntest_call_sub_15546(uint8_t* test_shadow) {
     v2_vm_init_table();
     int saved_soft = v2_fntest_vm_soft;
     v2_fntest_vm_soft = 1;
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     v2_clear_coll_run_vm_15546(w);
-    v2_replay_verify_active = saved_rv;
     v2_fntest_vm_soft = saved_soft;
 }
 void v2_fntest_call_sub_1555c(uint8_t* test_shadow, uint16_t si) {
@@ -309,8 +291,7 @@ int v2_fntest_call_search(uint8_t* test_shadow, int which,
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = obj; vm.pc = 0; vm.running = true; vm.carry = false;
     vm.slot = obj / 2;
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     switch (which) {
     case 0: v2_vm_probe_left_158aa(vm, filter, obj); break;
     case 1: v2_vm_probe_right_158b9(vm, filter, obj); break;
@@ -328,7 +309,6 @@ int v2_fntest_call_search(uint8_t* test_shadow, int which,
     case 12: vm.carry = v2_vm_tile_probe_15ac4(vm, filter, obj); break;        // unit 89
     default: v2_vm_probe_front_158e6(vm, filter, obj); break;
     }
-    v2_replay_verify_active = saved_rv;
     return vm.carry ? 1 : 0;
 }
 
@@ -344,8 +324,7 @@ int32_t v2_fntest_call_scan(uint8_t* test_shadow, int which,
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = obj; vm.pc = 0; vm.running = true; vm.carry = false;
     vm.slot = obj / 2;
-    bool saved_rv = v2_replay_verify_active;
-    v2_replay_verify_active = true;
+    FtOnOriginal on_original;
     int32_t r = -1;
     switch (which) {
     case 0: if (v2_vm_obj_coll_scan_1614e(vm, filter, obj)) r = 0; break;
@@ -359,6 +338,5 @@ int32_t v2_fntest_call_scan(uint8_t* test_shadow, int which,
                if (v2_vm_tile_coll_down_15afd(vm, filter, obj, tile_ax)) r = (uint16_t)tile_ax;
                break; }
     }
-    v2_replay_verify_active = saved_rv;
     return r;
 }

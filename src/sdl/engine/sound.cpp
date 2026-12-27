@@ -434,6 +434,7 @@ void v2_ail_init_17561(GameState& g) {
 
     // 11. sub_10D96(bx=0xE00, ax=0) → DosMemAlloc → ds:9934 = segment
     g.xmi_buf_ptr(v2_alloc_recorded_10d9f(g, 0xE1));
+    v2_far_allocated(g.eng.mem, V2_DOS_CACHE, g.xmi_buf_ptr(), 0xE1);   // (engine/memory.h: where the block came to lie)
     // 12. ds:9932 = 0
     g.sound_init_932(0);
 
