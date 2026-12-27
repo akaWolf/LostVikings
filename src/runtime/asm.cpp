@@ -526,7 +526,9 @@ X86_REGREF
 		case 0x42: // MOVE FILE POINTER — from the file's start (al = 0), the one form the original calls
 			if (al != 0) break;
 			[[fallthrough]];
-		case 0x3F: // READ FROM FILE WITH HANDLE — both on the archive, the one file the original opens
+		case 0x3D: // OPEN DISK FILE WITH HANDLE
+		case 0x3E: // CLOSE A FILE WITH HANDLE
+		case 0x3F: // READ FROM FILE WITH HANDLE — all on the archive, the one file the original opens
 			AFFECT_CF(::data_file_int21(_state));
 			return;
 		case 0x58: // mem allocation policy

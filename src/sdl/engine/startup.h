@@ -24,6 +24,7 @@ extern SDL_threadID v2_main_thread_id;
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_quit_to_dos_10e35(GameState& g);
 void v2_fatal_10dba(GameState& g, uint16_t msg_off, uint16_t code);
+uint16_t v2_dos_err_open(int e);
 uint16_t v2_dos_err_read(int e);
 uint16_t v2_dos_err_seek(int e);
 void v2_startup(GameState& g);

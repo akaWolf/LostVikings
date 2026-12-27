@@ -173,7 +173,7 @@ constexpr uint16_t LUT_BIT_CLEAR     = 0x6C14; // subtractive base: DATA at ds:0
 constexpr uint16_t LUT_BYTE_AND      = 0x6C3C; // subtractive base: DATA at ds:0x93C4 (8 bytes FE FD FB F7 EF DF BF 7F); [bit-0x6C3C]
 constexpr uint16_t LUT_BYTE_OR       = 0x6C44; // subtractive base: DATA at ds:0x93BC (8 bytes 01..80); [bit-0x6C44]
 constexpr uint16_t LUT_KBD_ASCII     = 0x8E68; // INT9 scancode->ASCII word LUT, 128 entries: read as ds:[scan*2 - 0x7198] (uint16 wrap lands here); '1'..'9','0' at scan 2..11, ENTER->0x81, vowels->0
-constexpr uint16_t DS_AUDIO_CMD_TBL  = 0x2BA6; // off_2B086: sub_1086f command dispatch table, 6 CS handler addrs + null (call off_2B086[si] @eip 0x890)
+constexpr uint16_t DS_TEXT_CMD_TBL   = 0x2BA6; // off_2B086: the handlers of a dialogue's commands, 6 CS addresses (sub_1086F: call off_2B086[si] @eip 0x890)
 constexpr uint16_t LUT_ROW_BASE      = 0x7098; // subtractive base: DATA IS fs_row_off_tbl at ds:0x8F68 (wrap of 0-0x7098); ds:[row*2 - 0x7098]
 
 // ---------------------------------------------------------------------------
@@ -203,6 +203,7 @@ constexpr uint16_t DS_PAN_GATE       = 0x92F2; // byte_317DF: pan/palette dispat
 // ---------------------------------------------------------------------------
 // DATA.DAT chunk loading / FS
 // ---------------------------------------------------------------------------
+constexpr uint16_t DS_ARCHIVE_HANDLE = 0x2BB2; // word_2B092: DOS's handle of data.dat (sub_12989 2995h); BX of every call on the archive
 constexpr uint16_t DS_CHUNK_HDR      = 0x2BB4; // chunk header read buffer: fread 8B, dword@+0 = data offset
 constexpr uint16_t DS_FS_ROW_OFF_TBL = 0x8F68; // FS row->byte-offset LUT (0x100 entries, built as i*stride where stride=DS_MAP_BP*2)
 constexpr uint16_t DS_FS_PAGE_STRIDE = 0x8F6C; // FS page stride word = ELEMENT 2 of DS_FS_ROW_OFF_TBL (2 tile rows * stride; builder loc_16595 fills i*stride for i=0..255)

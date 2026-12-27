@@ -240,7 +240,7 @@ void v2_fatal_10dba(GameState& g, uint16_t msg_off, uint16_t code) {
 // INT 21h's ax for the C library's errno of a failed open (3Dh), read (3Fh) and seek (42h) — DOS's
 // documented codes (2 file not found, 3 path not found, 4 too many open files, 5 access denied,
 // 6 invalid handle, 19h seek error, 1Eh read fault), 1Fh "general failure" for anything else
-static uint16_t v2_dos_err_open(int e) {
+uint16_t v2_dos_err_open(int e) {
     switch (e) {
         case ENOENT: return 0x02;
         case ENOTDIR: return 0x03;
@@ -258,7 +258,6 @@ uint16_t v2_dos_err_seek(int e) { switch (e) { case EBADF: return 0x06; case EIN
 //           sub_10dba and never return — v2_fatal_10dba above.
 static void v2_open_data_dat_12989(GameState& g) {
     // INT 21h/3Dh: open "DATA.DAT" for reading
-    // Original stores handle in ds:0x2BB2
     // Stage 5.2: the asset branch must run BEFORE the archive-open gate —
     // the whole point is booting with DATA.DAT absent.
     if (!v2_assets_on()) {
@@ -274,6 +273,9 @@ static void v2_open_data_dat_12989(GameState& g) {
             return;
         }
     }
+    // 2995 mov [2BB2h], ax: DOS's handle — 5, the first behind the five a program starts with (stdin, stdout, stderr,
+    // aux, prn). Nothing of v2 goes through it: its file is the engine's archive.
+    g.archive_handle(5);
 
     // fread 8 bytes → ds:0x2BB4..0x2BBB (chunk table header)
     // Original: INT 21h/3Fh, cx=8, dx=0x2BB4

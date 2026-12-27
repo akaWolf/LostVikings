@@ -84,6 +84,7 @@
   F1(startup_cx,         DS_STARTUP_CX)         \
   F1(int24_vector,       DS_INT24_VECTOR)       \
   F1(int24_vector_hi,    DS_INT24_VECTOR_HI)    \
+  F1(archive_handle,     DS_ARCHIVE_HANDLE)     \
   F1(music_mute_src,     DS_MUSIC_MUTE_SRC)     \
   F1(sfx_mute_src,       DS_SFX_MUTE_SRC)       \
   F1(sound_card,         DS_SOUND_CARD)         \
@@ -250,7 +251,7 @@
   FN(lut_subrow,         LUT_SUBROW, 8) \
   FN(fs_row_off_tbl,     DS_FS_ROW_OFF_TBL, 256) \
   FN(kbd_ascii_lut,      LUT_KBD_ASCII, 128) \
-  FN(audio_cmd_tbl,      DS_AUDIO_CMD_TBL, 7) \
+  FN(text_cmd_tbl,       DS_TEXT_CMD_TBL, 6) \
   FN(field_off_lut,      0x9348, 33) \
   FN(row43_lut,          0x938A, 25) \
   FN(bit_mask_lut,       0x93CC, 16) \

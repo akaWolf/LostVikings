@@ -13891,11 +13891,11 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // (the no-VGA / no-386 JNZ gates 2A2C/2A31 are compiled out the
         //  same way — but 12A9D/12AA6/12AAF still RUN as a straight
         //  fall-through chain when the bad-magic case takes 29D0.)
-        // File-shape arms: sub_12989 fopen()s "DATA.DAT" from the CWD (the
-        // SDL inline replaces the DOS open), so a temporary chdir into a
+        // File-shape arms: the INT 21h model opens the archive in the CWD, so
+        // a temporary chdir into a
         // fixture directory drives each error path honestly: each ends in the
-        // fatal exit with its own text. (The port's reads leave no DOS error
-        // code in AX: the exit gets code 0 and prints no digits.)
+        // fatal exit with its own text — or, where DOS gave an error code, with
+        // the code's digits and the text at 2E45h behind it.
         {
             auto run_in_dir = [&](const char* dir, const char* tag, const Exp* exp, int nexp, uint16_t text) {
                 char keep[512];
@@ -13912,29 +13912,34 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             // Header and block stand in the DS as the file has them.
             char fxd[512], fxf[600];   // a fixture directory among the dumps, and the DATA.DAT in it
             (void)mkdir(dbg::dump_path(fxd, sizeof fxd, "ft12989_badmagic"), 0777);
-            Exp loaded[4 + 16];
+            Exp loaded[1 + 4 + 16];
+            loaded[0] = Exp{ 0x2BB2, 5 };          // the handle
             {   snprintf(fxf, sizeof fxf, "%s/DATA.DAT", fxd); FILE* f = fopen(fxf, "wb");
                 uint8_t hdr[8] = {8,0,0,0, 0,0,0,0};   // table at offset 8
                 uint8_t blk[0x20] = {0};
                 blk[0x14] = 0x77; blk[0x15] = 0x77;    // magic != 0x6969
                 if (f) { fwrite(hdr, 1, 8, f); fwrite(blk, 1, 0x20, f); fclose(f); }
-                for (int i = 0; i < 4; i++) loaded[i] = Exp{ (uint16_t)(0x2BB4 + 2 * i), ld16u(hdr + 2 * i) };
-                for (int i = 0; i < 16; i++) loaded[4 + i] = Exp{ (uint16_t)(0x86B0 + 2 * i), ld16u(blk + 2 * i) };
+                for (int i = 0; i < 4; i++) loaded[1 + i] = Exp{ (uint16_t)(0x2BB4 + 2 * i), ld16u(hdr + 2 * i) };
+                for (int i = 0; i < 16; i++) loaded[5 + i] = Exp{ (uint16_t)(0x86B0 + 2 * i), ld16u(blk + 2 * i) };
             }
-            run_in_dir(fxd, "bad-magic", loaded, 4 + 16, 0x2D57);      // "Data.dat has been corrupted"
-            // short file: 4 bytes only -> the first 8-byte fread fails ->
-            // the inline goto loc_12a84 read-error arm.
+            run_in_dir(fxd, "bad-magic", loaded, 1 + 4 + 16, 0x2D57);  // "Data.dat has been corrupted"
+            // short file: 4 bytes only. A short read is no error to DOS: the
+            // seek goes where the four bytes and the image's zeros behind them
+            // say, behind the file's end, the block's read gives nothing, and
+            // the magic word is the image's: not 0x6969.
             (void)mkdir(dbg::dump_path(fxd, sizeof fxd, "ft12989_short"), 0777);
             {   snprintf(fxf, sizeof fxf, "%s/DATA.DAT", fxd); FILE* f = fopen(fxf, "wb");
                 if (f) { uint8_t b[4] = {1,2,3,4}; fwrite(b, 1, 4, f); fclose(f); }
             }
-            static const Exp four[] = { {0x2BB4,0x0201},{0x2BB6,0x0403} };
-            run_in_dir(fxd, "short-file", four, 2, 0x2CE7);            // "Unable to read data file"
-            // no file at all -> fopen NULL -> the 12A8C open-error arm.
+            static const Exp four[] = { {0x2BB2,5},{0x2BB4,0x0201},{0x2BB6,0x0403} };
+            run_in_dir(fxd, "short-file", four, 3, 0x2D57);            // "Data.dat has been corrupted"
+            // no file at all -> CF, AX = 2 -> the 12A8C open-error arm:
+            // "Cannot find 'data.dat' file", and "Error code is: 0002".
             (void)mkdir(dbg::dump_path(fxd, sizeof fxd, "ft12989_empty"), 0777);
             snprintf(fxf, sizeof fxf, "%s/DATA.DAT", fxd);
             (void)remove(fxf);
-            run_in_dir(fxd, "no-file", four, 0, 0x2C34);               // "Cannot find 'data.dat' file"
+            static const Exp code[] = { {0x2E56,0x3030},{0x2E58,0x3230} };
+            run_in_dir(fxd, "no-file", code, 2, 0x2E45);
         }
         break;
     }

@@ -49,22 +49,37 @@ static FILE* data_handle = 0;
 // length and reads nothing. (The C library's own position of data_handle is whatever its last user left.)
 static dd data_handle_pos = 0;
 
-// INT 21h on the archive — the two functions the original calls on its handle through sub_128A9 (the runtime's
-// INT 21h model hands them here: runtime/asm.cpp). The handle in BX is not looked at: the archive is the one
-// file the original opens, and the port's open (sub_12989) keeps no DOS handle at ds:2BB2h.
+// INT 21h on the archive, the one file the original opens (the runtime's INT 21h model hands the calls here:
+// runtime/asm.cpp). The handle in BX is not looked at: there is no other.
+//   AH = 3Dh           the file whose name stands at DS:DX — the game's "data.dat", which is DATA.DAT in the working
+//                      directory here; AX = its handle, 5: the first behind the five a DOS program starts with.
+//   AH = 3Eh           the file is closed.
 //   AH = 42h, AL = 0   CX:DX becomes the handle's position, an offset from the file's start; DX:AX = that
 //                      position, CF clear. No file is touched: DOS moves a number.
 //   AH = 3Fh           up to CX bytes from the position to DS:DX — a linear address, as DOS takes it; AX = the
 //                      count read: fewer than CX, or none, at and behind the file's end, with CF clear — a short
 //                      read is no error to DOS — and the position moves on by the count. What the read did not
 //                      reach keeps what it held.
-// The return is CF. It is set where no file is open (DOS's "invalid handle", 6) and where the C library's seek
+// The return is CF. It is set where no file is open (DOS's "invalid handle", 6) and where the C library's open, seek
 // or read fails, with DOS's code for that in AX by v2's table (engine/startup.h): the two sides name one
 // failure by one code.
 bool data_file_int21(m2c::_STATE* _state)
 {
   X86_REGREF
+  if (ah == 0x3D) {
+    const char* name = (const char*)raddr(ds, dx);
+    static const char game_name[] = "data.dat";
+    for (size_t i = 0; i < sizeof game_name; i++)                       // no other file is there
+      if (tolower((unsigned char)name[i]) != game_name[i]) { ax = 2; return true; }
+    if (data_handle) fclose(data_handle);                               // (a function test that has opened it for the case)
+    data_handle = fopen("DATA.DAT", "rb");
+    if (!data_handle) { ax = v2_dos_err_open(errno); return true; }
+    data_handle_pos = 0;
+    ax = 5;
+    return false;
+  }
   if (!data_handle) { ax = 6; return true; }
+  if (ah == 0x3E) { fclose(data_handle); data_handle = 0; return false; }
   if (ah == 0x42) {
     data_handle_pos = ((dd)cx << 16) | dx;
     dx = (dw)(data_handle_pos >> 16);
@@ -4405,12 +4420,9 @@ cs=0x1a2;eip=0x000e66; 	R(_INT(0x21));	// 1921 int     21h             ; DOS - 2
 cs=0x1a2;eip=0x000e68; 	T(MOV(es, *(dw*)raddr(ds,0x2E77)));	// 1923 mov     es, word_2B357 ;~ 01A2:0E68
 cs=0x1a2;eip=0x000e6c; 	T(MOV(ax, 0x4900));	// 1924 mov     ax, 4900h ;~ 01A2:0E6C
 cs=0x1a2;eip=0x000e6f; 	R(_INT(0x21));	// 1925 int     21h             ; DOS - 2+ - FREE MEMORY ;~ 01A2:0E6F
-//cs=0x1a2;eip=0x000e71; 	T(MOV(ax, 0x3E00));	// 1927 mov     ax, 3E00h ;~ 01A2:0E71
-//cs=0x1a2;eip=0x000e74; 	T(MOV(bx, *(dw*)raddr(ds,0x2BB2)));	// 1928 mov     bx, word_2B092 ;~ 01A2:0E74
-//bx = data_handle;
-// printf("EXIT2\n");
-//cs=0x1a2;eip=0x000e78; 	R(_INT(0x21));	// 1929 int     21h             ; DOS - 2+ - CLOSE A FILE WITH HANDLE ;~ 01A2:0E78
- fclose(data_handle);
+cs=0x1a2;eip=0x000e71; 	T(MOV(ax, 0x3E00));	// 1927 mov     ax, 3E00h ;~ 01A2:0E71
+cs=0x1a2;eip=0x000e74; 	T(MOV(bx, *(dw*)raddr(ds,0x2BB2)));	// 1928 mov     bx, word_2B092 ;~ 01A2:0E74
+cs=0x1a2;eip=0x000e78; 	R(_INT(0x21));	// 1929 int     21h             ; DOS - 2+ - CLOSE A FILE WITH HANDLE ;~ 01A2:0E78
 cs=0x1a2;eip=0x000e7a; 	J(CALL(sub_1686f,0));	// 1931 call    sub_1686F ;~ 01A2:0E7A
 cs=0x1a2;eip=0x000e7d; 	J(CALL(sub_1292f,0));	// 1932 call    sub_1292F ;~ 01A2:0E7D
 cs=0x1a2;eip=0x000e80; 	T(MOV(ax, 0x4C00));	// 1933 mov     ax, 4C00h ;~ 01A2:0E80
@@ -7727,58 +7739,29 @@ cs=0x1a2;eip=0x002984; 	X(MOV(*(dw*)(raddr(ds,0x863B)), cx));	// 5582 mov     ds
 cs=0x1a2;eip=0x002988; 	J(RETN(0));	// 5583 retn ;~ 01A2:2988
 sub_12989:
 	// 5590
-//cs=0x1a2;eip=0x002989; 	T(MOV(dx, 0x86A3));	// 5591 mov     dx, 86A3h ;~ 01A2:2989
+cs=0x1a2;eip=0x002989; 	T(MOV(dx, 0x86A3));	// 5591 mov     dx, 86A3h ;~ 01A2:2989
 ret_1a2_298c:
 	// 4820
-//cs=0x1a2;eip=0x00298c; 	T(MOV(ax, 0x3D00));	// 5592 mov     ax, 3D00h ;~ 01A2:298C
-//cs=0x1a2;eip=0x00298f; 	R(_INT(0x21));	// 5593 int     21h             ; DOS - 2+ - OPEN DISK FILE WITH HANDLE ;~ 01A2:298F
-//cs=0x1a2;eip=0x002991; 	J(JC(loc_12a8c));	// 5597 jb      loc_12A8C ;~ 01A2:2991
-// data_handle = fopen(raddr(ds,0x86A3),"rb");
-// printf("!INT21: %x %x %x %x %x %x\n", ah, al, bx, cx, ds, dx);
- data_handle = fopen("DATA.DAT","rb");
- if (!data_handle) {
-   printf("FUCK1\n");
-   goto loc_12a8c;
- }
-//
-//cs=0x1a2;eip=0x002995; 	X(MOV(*(dw*)(raddr(ds,0x2BB2)), ax));	// 5598 mov     ds:2BB2h, ax ;~ 01A2:2995
-//cs=0x1a2;eip=0x002998; 	T(MOV(bx, ax));	// 5599 mov     bx, ax ;~ 01A2:2998
-//cs=0x1a2;eip=0x00299a; 	T(MOV(ah, 0x3F));	// 5600 mov     ah, 3Fh ; '?' ;~ 01A2:299A
-//cs=0x1a2;eip=0x00299c; 	T(MOV(cx, 8));	// 5601 mov     cx, 8 ;~ 01A2:299C
-//cs=0x1a2;eip=0x00299f; 	T(MOV(dx, 0x2BB4));	// 5602 mov     dx, 2BB4h ;~ 01A2:299F
-//cs=0x1a2;eip=0x0029a2; 	J(CALL(sub_128a9,0));	// 5603 call    sub_128A9 ;~ 01A2:29A2
-//cs=0x1a2;eip=0x0029a5; 	J(JC(loc_12a84));	// 5604 jb      loc_12A84 ;~ 01A2:29A5
-// printf("!INT21: %x %x %x %x %x %x\n", ah, al, bx, cx, ds, dx);
- if (!fread(raddr(ds,0x2BB4), 8, 1, data_handle)) {
-   printf("FUCK2\n");
-   goto loc_12a84;
- }
-//
-//cs=0x1a2;eip=0x0029a9; 	T(MOV(ax, 0x4200));	// 5605 mov     ax, 4200h ;~ 01A2:29A9
-//cs=0x1a2;eip=0x0029ac; 	T(MOV(cx, *(dw*)(raddr(ds,0x2BB6))));	// 5606 mov     cx, ds:2BB6h ;~ 01A2:29AC
-//cs=0x1a2;eip=0x0029b0; 	T(MOV(dx, *(dw*)(raddr(ds,0x2BB4))));	// 5607 mov     dx, ds:2BB4h ;~ 01A2:29B0
-//cs=0x1a2;eip=0x0029b4; 	J(CALL(sub_128a9,0));	// 5608 call    sub_128A9 ;~ 01A2:29B4
-//cs=0x1a2;eip=0x0029b7; 	J(JC(loc_12a84));	// 5609 jb      loc_12A84 ;~ 01A2:29B7
-// printf("!INT21: %x %x %x %x %x %x\n", ah, al, bx, cx, ds, dx);
-  {
-   dd offset = *(dd*)(raddr(ds,0x2BB4));
-   //printf("FFF: 0x%x 0x%x 0x%x\n", offset, *(dw*)(raddr(ds,0x2BB6)), *(dw*)(raddr(ds,0x2BB4)));
-   if (fseek(data_handle, offset, SEEK_SET)) {
-	   printf("FUCK3\n");
-       goto loc_12a84;
-   }
-  }
-//
-//cs=0x1a2;eip=0x0029bb; 	T(MOV(ah, 0x3F));	// 5610 mov     ah, 3Fh ; '?' ;~ 01A2:29BB
-//cs=0x1a2;eip=0x0029bd; 	T(MOV(cx, 0x20));	// 5611 mov     cx, 20h ; ' ' ;~ 01A2:29BD
-//cs=0x1a2;eip=0x0029c0; 	T(MOV(dx, 0x86B0));	// 5612 mov     dx, 86B0h ;~ 01A2:29C0
-//cs=0x1a2;eip=0x0029c3; 	J(CALL(sub_128a9,0));	// 5613 call    sub_128A9 ;~ 01A2:29C3
-//cs=0x1a2;eip=0x0029c6; 	J(JC(loc_12a84));	// 5614 jb      loc_12A84 ;~ 01A2:29C6
-// printf("!INT21: %x %x %x %x %x %x\n", ah, al, bx, cx, ds, dx);
- if (!fread(raddr(ds,0x86B0), 0x20, 1, data_handle)) {
-   printf("FUCK4\n");
-   goto loc_12a84;
- }
+cs=0x1a2;eip=0x00298c; 	T(MOV(ax, 0x3D00));	// 5592 mov     ax, 3D00h ;~ 01A2:298C
+cs=0x1a2;eip=0x00298f; 	R(_INT(0x21));	// 5593 int     21h             ; DOS - 2+ - OPEN DISK FILE WITH HANDLE ;~ 01A2:298F
+cs=0x1a2;eip=0x002991; 	J(JC(loc_12a8c));	// 5597 jb      loc_12A8C ;~ 01A2:2991
+cs=0x1a2;eip=0x002995; 	X(MOV(*(dw*)(raddr(ds,0x2BB2)), ax));	// 5598 mov     ds:2BB2h, ax ;~ 01A2:2995
+cs=0x1a2;eip=0x002998; 	T(MOV(bx, ax));	// 5599 mov     bx, ax ;~ 01A2:2998
+cs=0x1a2;eip=0x00299a; 	T(MOV(ah, 0x3F));	// 5600 mov     ah, 3Fh ; '?' ;~ 01A2:299A
+cs=0x1a2;eip=0x00299c; 	T(MOV(cx, 8));	// 5601 mov     cx, 8 ;~ 01A2:299C
+cs=0x1a2;eip=0x00299f; 	T(MOV(dx, 0x2BB4));	// 5602 mov     dx, 2BB4h ;~ 01A2:299F
+cs=0x1a2;eip=0x0029a2; 	J(CALL(sub_128a9,0));	// 5603 call    sub_128A9 ;~ 01A2:29A2
+cs=0x1a2;eip=0x0029a5; 	J(JC(loc_12a84));	// 5604 jb      loc_12A84 ;~ 01A2:29A5
+cs=0x1a2;eip=0x0029a9; 	T(MOV(ax, 0x4200));	// 5605 mov     ax, 4200h ;~ 01A2:29A9
+cs=0x1a2;eip=0x0029ac; 	T(MOV(cx, *(dw*)(raddr(ds,0x2BB6))));	// 5606 mov     cx, ds:2BB6h ;~ 01A2:29AC
+cs=0x1a2;eip=0x0029b0; 	T(MOV(dx, *(dw*)(raddr(ds,0x2BB4))));	// 5607 mov     dx, ds:2BB4h ;~ 01A2:29B0
+cs=0x1a2;eip=0x0029b4; 	J(CALL(sub_128a9,0));	// 5608 call    sub_128A9 ;~ 01A2:29B4
+cs=0x1a2;eip=0x0029b7; 	J(JC(loc_12a84));	// 5609 jb      loc_12A84 ;~ 01A2:29B7
+cs=0x1a2;eip=0x0029bb; 	T(MOV(ah, 0x3F));	// 5610 mov     ah, 3Fh ; '?' ;~ 01A2:29BB
+cs=0x1a2;eip=0x0029bd; 	T(MOV(cx, 0x20));	// 5611 mov     cx, 20h ; ' ' ;~ 01A2:29BD
+cs=0x1a2;eip=0x0029c0; 	T(MOV(dx, 0x86B0));	// 5612 mov     dx, 86B0h ;~ 01A2:29C0
+cs=0x1a2;eip=0x0029c3; 	J(CALL(sub_128a9,0));	// 5613 call    sub_128A9 ;~ 01A2:29C3
+cs=0x1a2;eip=0x0029c6; 	J(JC(loc_12a84));	// 5614 jb      loc_12A84 ;~ 01A2:29C6
 cs=0x1a2;eip=0x0029ca; 	T(CMP(*(dw*)(raddr(ds,0x86C4)), 0x6969));	// 5615 cmp     word ptr ds:86C4h, 6969h ;~ 01A2:29CA
 cs=0x1a2;eip=0x0029d0; 	J(JNZ(loc_12a9d));	// 5616 jnz     loc_12A9D ;~ 01A2:29D0
 cs=0x1a2;eip=0x0029d4; 	T(MOV(di, 0));	// 5617 mov     di, 0 ;~ 01A2:29D4
