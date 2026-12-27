@@ -62,6 +62,9 @@ extern "C" uint16_t v2_fntest_last_es;
 extern "C" uint16_t v2_fntest_fs_override;
 extern "C" int v2_fntest_orig_far;
 extern "C" uint8_t v2_fntest_last_zf;
+// How often the original has been run here, and how many of the runs gave a unit anything to compare: a byte of the DS, a
+// register or an exported zone changed, or an end that is not a return.
+extern "C" long v2_fntest_iso_runs, v2_fntest_iso_did;
 // How the last isolated call ended, and where when it did not return: cs:eip then (the last instruction the translation
 // has marked). The isolator prints a line ISO-EXIT for every call that did not return.
 enum V2FnExit : uint8_t {

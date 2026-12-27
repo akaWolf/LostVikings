@@ -391,6 +391,9 @@ constexpr uint16_t DS_PAGE_COPY_DST1      = 0x9317; // word_317F7: page-copy des
 constexpr uint16_t DS_PAGE_COPY_SRC2      = 0x9319; // word_317F9: page-copy source 2
 constexpr uint16_t DS_PAGE_COPY_DST2      = 0x931B; // word_317FB: page-copy dest 2
 constexpr uint16_t DS_PAGE_COPY_SRC3      = 0x931D; // word_317FD: page-copy source 3
+constexpr uint16_t DS_MONO_DIGITS         = 0x931F; // word_317FF: the sixteen hexadecimal digits as a text page has them, code and attribute (172D3, 17337, 10DBA)
+constexpr uint16_t DS_MONO_SPACE          = 0x933F; // word_3181F: ... and a space (17337)
+constexpr uint16_t DS_MONO_CURSOR         = 0x9343; // word_31823: where sub_17337 prints next, an offset into the monochrome text page
 constexpr uint16_t DS_PAGE_SCRATCH_346    = 0x9346; // word_31826: page-related scratch
 
 

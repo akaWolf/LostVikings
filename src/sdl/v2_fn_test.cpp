@@ -394,8 +394,8 @@ enum FtId { FT_SUB_15972 = 0, FT_SUB_161A1 = 1, FT_SUB_15DA8 = 2, FT_SUB_15D6B =
             FT_SUB_17912 = 435,   // AIL sequencer stop pair
             FT_SUB_179A8 = 436,   // joystick timer calibration
             FT_SUB_108C8 = 437,   // F10+S mute toggle (SFX stop sweep)
-            FT_SUB_17337 = 438,   // MDA debug print
-            FT_SUB_172D3 = 439,   // MDA debug print (far)
+            FT_SUB_17337 = 438,   // a word printed where the monochrome screen's cursor stands
+            FT_SUB_172D3 = 439,   // a word printed there at a place given
             FT_SUB_11BA5 = 440,   // TAB pause/inventory loop
             FT_SUB_10350 = 441,   // quit-prompt gate
             FT_SUB_1754C = 442,   // AIL timer stop
@@ -13521,6 +13521,8 @@ constexpr FtWay FT_QUITS = { FT_EXIT_STOPPED, 0x0E83, 0x0E83, 0, 0 };
 // a loop that goes on until a key ends it: the harness stops the original before the CALL at `call`, when it comes to it
 // the `turn`-th time
 constexpr FtWay ft_goes_on(uint16_t call, int turn) { return { FT_EXIT_AT_CALL, call, call, turn, 0 }; }
+// it returns, and has not come to the CALL at `call`: the harness would have stopped it there
+constexpr FtWay ft_without(uint16_t call) { return { FT_EXIT_RETURNED, call, call, 1, 0 }; }
 // a loop with no call in it: the watchdog stops the original in it
 constexpr FtWay ft_waits(uint16_t at, uint16_t last) { return { FT_EXIT_WATCHDOG, at, last, 0, 0 }; }
 // the port's form of the procedure goes back without the original's return, behind the instruction at `at`
@@ -13565,6 +13567,54 @@ static void ft_dosio_prelude(void) {
 // run; DS compare skipped) — used where the DOS side effects hit memmgr/cs
 // state outside the DS window. Documented in FN_COVERAGE_REPORT.md.
 
+// ---- sub_172D3, sub_17337: the developers' prints on a second, monochrome screen ----
+// Its text page, B000:0000, is no part of the DS: the unit's 64K at linear B0000h, which the original's run exports and the
+// mirror's far stores reach (a unit's process has the original's memory in the place of the program's image, engine/memory.h).
+// Nothing in the program calls either of the two.
+static int ft_selftest_mono(FtId id, uint32_t seed) {
+    FtSynthStats grid, fuzz;
+    long diff_budget = 24;
+    const bool runs_on = id == FT_SUB_17337;             // it prints where its own cursor stands, ds:9343h; sub_172D3 at dx
+    constexpr uint32_t PAGE = 0x10000 + 2;               // the segment, and the byte behind it: a word at FFFFh ends there
+    uint8_t* const page = (uint8_t*)v2_fntest_m2c_base() + 0xB0000u;
+    static uint8_t printed[PAGE];
+    v2_fntest_fork_export(page, PAGE);
+    FtRng rng(seed);
+    auto CASE = [&](uint16_t ax, uint16_t dx, uint16_t cursor, const char* tag, FtSynthStats& st) {
+        st.cases++;
+        memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
+        ft_wr16(g_synth_in, 0x9343, cursor);
+        memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
+        const uint16_t in[8] = { ax, 0x1111, 0x2222, dx, 0x3333, 0x4444, 0x5555, 0 };
+        uint16_t regs[8]; memcpy(regs, in, sizeof regs);
+        memset(page, 0xEE, PAGE);
+        const long marks = ft_ub_marks();
+        v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, regs);
+        memcpy(printed, page, PAGE);
+        memset(page, 0xEE, PAGE);
+        ft_scratch_load(g_synth_in);
+        v2_fntest_call_mono(runs_on ? 1 : 0, g_scratch, ax, dx);
+        long diffs = 0;
+        auto differ = [&](const char* what, uint32_t at, unsigned o, unsigned v) {
+            diffs++;
+            if (diff_budget-- > 0)
+                fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: %s %04X orig=%02X v2=%02X | ax=%04X dx=%04X [9343]=%04X\n", g_name[id], tag, what, at, o, v, ax, dx, cursor);
+        };
+        if (ft_ub_marks() != marks) differ("the original did not return:", 0, 0, 0);
+        for (int r = 0; r < 7; r++) if (regs[r] != in[r]) differ("register", (uint32_t)r, regs[r], in[r]);      // it gives every one back
+        for (uint32_t a = 0; a < PAGE; a++) if (printed[a] != page[a]) differ("the page at", a, printed[a], page[a]);
+        for (uint32_t a = 0; a < 0x10000; a++) if (g_synth_orig[a] != g_scratch[a]) differ("ds:", a, g_synth_orig[a], g_scratch[a]);
+        if (diffs) st.fail++; else st.pass++;
+    };
+    static const uint16_t WORDS[] = { 0x0000, 0x1234, 0xABCD, 0xFFFF, 0x0F0F };
+    static const uint16_t PLACES[] = { 0x0000, 0x014A, 0x0C75, 0x0C76, 0x0C80, 0x7FF5, 0x7FF6, 0x8000, 0xFFF1, 0xFFF6, 0xFFFD, 0xFFFF };   // the cursor's bound is a signed one (73B2 jl)
+    for (uint16_t w : WORDS) for (uint16_t at : PLACES) CASE(w, runs_on ? 0x0040 : at, runs_on ? at : 0x014A, "grid", grid);
+    for (int i = 0; i < 300; i++) { const uint16_t w = rng.w(), at = rng.w(); CASE(w, at, at, "fuzz", fuzz); }
+    fprintf(stderr, "FNSELFTEST-SUMMARY[%s]: grid %ld/%ld, fuzz %ld/%ld — total cases=%ld fail=%ld%s\n", g_name[id], grid.pass, grid.cases, fuzz.pass, fuzz.cases,
+            grid.cases + fuzz.cases, grid.fail + fuzz.fail, (grid.fail + fuzz.fail) ? "  <<< DIVERGENCE" : "");
+    return (grid.fail + fuzz.fail) ? 1 : 0;
+}
+
 int ft_selftest_dosio(FtId id, uint32_t seed) {
     (void)seed;
     FtSynthStats grid;
@@ -13599,7 +13649,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
         out[0] = rin.ax; out[1] = rin.bx; out[2] = rin.cx; out[3] = rin.dx; out[4] = rin.si; out[5] = rin.di; out[6] = rin.bp; out[7] = 0;
         const long marks = ft_ub_marks();
-        v2_fntest_stop_call = way.how == FT_EXIT_AT_CALL ? way.at : 0;
+        v2_fntest_stop_call = way.how == FT_EXIT_AT_CALL || way.how == FT_EXIT_RETURNED ? way.at : 0;
         v2_fntest_stop_turn = way.turn;
         v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, out);
         v2_fntest_stop_call = 0;
@@ -14207,22 +14257,6 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         }
         break;
     }
-    case FT_SUB_17337: {
-        // MDA debug print: writes text into the 0xB000 window of m2c::m —
-        // never called by the game (dead in the port), but the body is a
-        // plain near routine: exercising it is honest execution.
-        CASE(nullptr,0,r0,nullptr,0,"print");
-        {   // cursor past the MDA page bottom -> the 73b4 wrap arm
-            static const FtWr w[] = { {0x9343,0x0C80} };
-            CASE(w,1,r0,nullptr,0,"print-wrap");
-        }
-        break;
-    }
-    case FT_SUB_172D3: {
-        // Far twin: the CALL_ model handles the RETF tail cleanly.
-        CASE(nullptr,0,r0,nullptr,0,"print-far");
-        break;
-    }
     case FT_SUB_11BA5: {
         // TAB pause/inventory loop. Gates: [25CF]&1 + [3B8]&0x2000. Behind
         // them the cursor goes to the viking's selected item ([443] = its
@@ -14429,19 +14463,16 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_1754C: {
-        // AIL timer stop: the far CALLF into the converted driver body
-        // runs and returns cleanly (the m2c AIL conversion is live).
+        // The library's end, sub_1C22E, is called if the driver was started ([A39A] != 0) and not otherwise; the
+        // procedure has no other effect, and the DS none at all. (What the driver leaves there is the scenarios':
+        // synth_quit_yes, synth_title_f10.)
+        static const Exp none[] = { {0,0} };
         {   static const FtWr w[] = { {0xA39A,1} };
-            CASE(w,1,r0,nullptr,0,"stop");
+            CASE(w,1,r0,none,0,"stops-the-driver",ft_goes_on(0x7558, 1));
+            CASE(w,1,r0,none,0,"and-comes-back");
         }
         {   static const FtWr w[] = { {0xA39A,0} };
-            static const Exp e[] = { {0,0} };
-            CASE(w,1,r0,e,0,"skip");
-        }
-        {   // (branch) [302]!=0 with [304]==0: the 7920 JZ takes the
-            // 17924 continue arm instead of the 7922 early return.
-            static const FtWr w[] = { {0xA39A,1},{0x302,1},{0x304,0} };
-            CASE(w,3,r0,nullptr,0,"half-busy");
+            CASE(w,1,r0,none,0,"no-driver",ft_without(0x7558));
         }
         break;
     }
@@ -14847,18 +14878,21 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_17791: {
-        // ambient music restart gate: [302]&0x8000 -> the 7797 skip;
-        // [302] nonzero without bit15 -> the 77A2 skip; zero -> restart.
+        // The level's music: no driver ([302] bit 15) — neither the load of the track (sub_1775D, 7799) nor the start
+        // (sub_176BD, 77AE); the music switched off — the load alone; else both, the start with sequence 0 (ax) of the
+        // track's segment (bx = [2E6B]) in slot 0 (si).
+        static const Exp none[] = { {0,0} };
         {   static const FtWr w[] = { {0x302,0x8000} };
-            static const Exp e[] = { {0,0} };
-            CASE(w,1,r0,e,0,"busy-bit15");
+            CASE(w,1,r0,none,0,"no-driver",ft_without(0x7799));
         }
         {   static const FtWr w[] = { {0x302,1},{0x304,0} };
-            static const Exp e[] = { {0,0} };
-            CASE(w,2,r0,e,0,"busy-low");
+            CASE(w,2,r0,none,0,"off-loads",ft_goes_on(0x7799, 1));
+            CASE(w,2,r0,none,0,"off-does-not-start",ft_without(0x77AE));
         }
-        {   static const FtWr w[] = { {0x302,0},{0x304,0},{0x2E6B,0} };
-            CASE(w,3,r0,nullptr,0,"restart");
+        {   static const FtWr w[] = { {0x302,0},{0x304,0},{0x2E6B,0x6123} };
+            FtRegs r{}; r.ax = 0x1111; r.bx = 0x2222; r.si = 0x3333;
+            const bool ok = CASE(w,3,r,none,0,"starts",ft_goes_on(0x77AE, 1));
+            HOLDS(ok, out[0] == 0 && out[1] == 0x6123 && out[4] == 0, "starts", "sub_176BD is called with ax = 0, bx = [2E6B], si = 0");
         }
         break;
     }
@@ -16510,8 +16544,8 @@ int v2_fntest_selftest_env(void) {
     if (all || strstr(env, "sub_103ca")) { matched = true; rc |= ft_selftest_blocking(FT_SUB_103CA); }
     if (all || strstr(env, "sub_1086fx")) { matched = true; rc |= ft_selftest_blocking(FT_SUB_1086F); }
     if (all || strstr(env, "sub_108c8")) { matched = true; rc |= ft_port_native_skip("sub_108c8"); }
-    if (all || strstr(env, "sub_17337")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_17337, ft_seed(0xD0500010u)); }
-    if (all || strstr(env, "sub_172d3")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_172D3, ft_seed(0xD0500011u)); }
+    if (all || strstr(env, "sub_17337")) { matched = true; rc |= ft_selftest_mono(FT_SUB_17337, ft_seed(0xD0500010u)); }
+    if (all || strstr(env, "sub_172d3")) { matched = true; rc |= ft_selftest_mono(FT_SUB_172D3, ft_seed(0xD0500011u)); }
     if (all || strstr(env, "sub_11ba5")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_11BA5, ft_seed(0xD0500012u)); rc |= ft_selftest_blocking(FT_SUB_11BA5); }
     if (all || strstr(env, "sub_10350")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_10350, ft_seed(0xD0500013u)); rc |= ft_selftest_blocking(FT_SUB_10350); }
     if (all || strstr(env, "sub_1754c")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_1754C, ft_seed(0xD0500014u)); }
@@ -16621,6 +16655,14 @@ int v2_fntest_selftest_env(void) {
         fprintf(stderr, "FNSELFTEST-SUMMARY[carrier]: the replicas' worlds through the typed carrier — total cases=%ld fail=%ld%s\n",
                 g_ft_carrier_cases, g_ft_carrier_fail, g_ft_carrier_fail ? "  <<< DIVERGENCE" : "");
         rc |= g_ft_carrier_fail ? 1 : 0;
+    }
+    // A unit holds the mirror against what the original has done. If the original has done nothing in any case, the two
+    // agree whatever the mirror is: a fixture that does not reach the code, a gate that is shut.
+    if (v2_fntest_iso_runs) {
+        const bool idle = v2_fntest_iso_did == 0;
+        fprintf(stderr, "FNSELFTEST-SUMMARY[reach]: the original ran %ld times and did something in %ld — total cases=%ld fail=%d%s\n",
+                v2_fntest_iso_runs, v2_fntest_iso_did, v2_fntest_iso_runs, (int)idle, idle ? "  <<< NOTHING COMPARED" : "");
+        rc |= idle ? 1 : 0;
     }
     return rc;
 }

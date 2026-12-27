@@ -78,3 +78,7 @@ void v2_fntest_call_sub_16710(uint8_t* test_shadow) {
     GameState w{test_shadow};
     v2_mark_dirty_right_16710(w);
 }
+void v2_fntest_call_mono(int which, uint8_t* test_shadow, uint16_t ax, uint16_t dx) {
+    GameState w{test_shadow};
+    if (which) v2_mono_print_17337(w, ax); else v2_mono_digits_172d3(w, ax, dx);
+}

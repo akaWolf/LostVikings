@@ -5,6 +5,9 @@
 #include "v2_gamestate.h"   // GameState
 
 void v2_vga_mode_restore_1686f(GameState& g);   // sub_1686f (seg000): VGA mode restore on exit.
+// sub_172D3, sub_17337: the developers' prints of a word on a monochrome screen, B000:0000 (nothing calls them: the function tests do)
+void v2_mono_digits_172d3(GameState& g, uint16_t ax, uint16_t dx);
+void v2_mono_print_17337(GameState& g, uint16_t ax);
 void v2_vga_tile_1689e(GameState& g, uint16_t tile_word, uint16_t di_vga);
 void v2_dirty_tile_scan_1c8f1(GameState& g, uint16_t ax_mask);
 void v2_glyph_flush_1e0c7(GameState& g);   // sub_1E0C7 (seg003): UI glyph rendering.

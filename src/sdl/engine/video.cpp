@@ -42,18 +42,38 @@ void v2_vga_mode_restore_1686f(GameState& g) {
     g.vga_page_flag_b(0);                                                       // MOV byte ptr ds:92FFh, 0
 }
 
-// sub_172d3 (seg000): VGA CRTC register batch write. VGA-ONLY, no DS writes.
-// Verified with seg000 lines 15002+. Reads word pairs from ds:[si], writes to VGA port 0x3D4.
-[[maybe_unused]] static void v2_vga_crtc_batch_172d3(GameState& /*g*/) {
-    // VGA CRTC register programming — commented
-    // PUSH ax,bx,cx,dx,si; LODSW; OUT dx,ax; LOOP; POP
+// The developers' prints on a second screen — a monochrome card's text page at B000:0000, two bytes a character: its code
+// and its attribute, for the sixteen digits as the table at ds:931Fh has them. Nothing in the program calls either of the two
+// or their far entries (7333h call sub_172D3 / retf, 73C3h call sub_17337 / retf). The page is no memory the far walk models:
+// in a game what is stored there would be lost, and the log would say so.
+//
+// sub_172d3 (seg000): the word in ax as four digits from offset dx on; every register is given back.
+void v2_mono_digits_172d3(GameState& g, uint16_t ax, uint16_t dx) {
+    uint16_t di = dx;                                                              // 72D9 mov di, dx
+    for (int i = 0; i < 4; i++) {                                                  // 72DF, 72F3, 7307, 731B: the body four times
+        ax = (uint16_t)(ax << 4 | ax >> 12);                                       // rol ax, 4
+        const uint16_t bx = (uint16_t)((ax & 0x000F) << 1);                        // mov bx, 0Fh / and bx, ax / shl bx, 1
+        v2_far_put16(0xB000, di, g.word((uint16_t)(bx + DS_MONO_DIGITS)), g);      // mov cx, [bx-6CE1h] / mov es:[di], cx
+        di += 2;                                                                   // add di, 2
+    }
 }
 
-// sub_17337 (seg000): VGA sequencer + GC register batch write. VGA-ONLY, no DS writes.
-// Verified with seg000 lines 15055+. Similar to sub_172d3 but ports 0x3C4 + 0x3CE.
-[[maybe_unused]] static void v2_vga_seq_gc_batch_17337(GameState& /*g*/) {
-    // VGA sequencer + graphics controller — commented
-    // PUSH; LODSW; OUT; LOOP; POP
+// sub_17337 (seg000): the word in ax as four digits where the print's own cursor stands, ds:9343h, and four spaces behind
+// them; the cursor goes on by ten — the digits and the first of the spaces — and from C80h on back to 14Ah.
+void v2_mono_print_17337(GameState& g, uint16_t ax) {
+    const auto digit = [&]() {
+        ax = (uint16_t)(ax << 4 | ax >> 12);                                       // rol ax, 4
+        return g.word((uint16_t)(((ax & 0x000F) << 1) + DS_MONO_DIGITS));          // mov bx, 0Fh / and bx, ax / shl bx, 1 / mov cx, [bx-6CE1h]
+    };
+    const uint16_t si = g.word(DS_MONO_CURSOR);                                    // 734E mov si, ds:9343h
+    v2_far_put16(0xB000, si, digit(), g);                                          // 7356 mov es:[si], cx
+    v2_far_put16(0xB000, (uint16_t)(si + 0x2), digit(), g);                        // 7367
+    v2_far_put16(0xB000, (uint16_t)(si + 0x4), digit(), g);                        // 7379
+    const uint16_t space = g.word(DS_MONO_SPACE);                                  // 737D mov cx, ds:933Fh
+    for (uint16_t at = 0x6; at <= 0xE; at += 2) v2_far_put16(0xB000, (uint16_t)(si + at), space, g);   // 7381 .. 7391
+    v2_far_put16(0xB000, (uint16_t)(si + 0x6), digit(), g);                        // 73A3: over the first of them
+    g.word(DS_MONO_CURSOR, (uint16_t)(g.word(DS_MONO_CURSOR) + 0x0A));             // 73A7 add word ptr ds:9343h, 0Ah
+    if ((int16_t)g.word(DS_MONO_CURSOR) >= 0x0C80) g.word(DS_MONO_CURSOR, 0x014A); // 73AC cmp / 73B2 jl / 73B4
 }
 
 // sub_1689e (seg000): VGA tile draw. Verified with seg000 lines 228-287.

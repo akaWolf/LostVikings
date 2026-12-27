@@ -769,6 +769,7 @@ struct FtForkShared {
     uint8_t  exports[FT_FORK_EXPORT_BYTES];   // declared windows, packed in order
 };
 static void v2_fntest_parent_alarm(int) {}   // just EINTR out of waitpid
+extern "C" { long v2_fntest_iso_runs = 0, v2_fntest_iso_did = 0; }   // sdl/v2_orig.h
 
 extern "C" bool v2_fntest_orig_isolated(void* fn, uint8_t* ds_image, uint16_t* io_regs)
 {
@@ -854,6 +855,8 @@ extern "C" bool v2_fntest_orig_isolated(void* fn, uint8_t* ds_image, uint16_t* i
         fprintf(stderr, "ISO-EXIT: the case's process died\n");
         return false;
     }
+    v2_fntest_iso_runs++;
+    bool did = sh->exit_how != FT_EXIT_RETURNED || memcmp(ds_image, sh->ds_image, 0x10000) != 0 || memcmp(io_regs, sh->io_regs, sizeof(sh->io_regs)) != 0;
     memcpy(ds_image, sh->ds_image, 0x10000);
     memcpy(io_regs, sh->io_regs, sizeof(sh->io_regs));
     v2_fntest_start_escapes += sh->d_escapes;
@@ -870,10 +873,12 @@ extern "C" bool v2_fntest_orig_isolated(void* fn, uint8_t* ds_image, uint16_t* i
         uint32_t off = 0;
         for (int i = 0; i < ft_fork_export_n; i++) {
             if (off + ft_fork_exports[i].len > FT_FORK_EXPORT_BYTES) break;
+            did = did || memcmp(ft_fork_exports[i].ptr, sh->exports + off, ft_fork_exports[i].len) != 0;
             memcpy(ft_fork_exports[i].ptr, sh->exports + off, ft_fork_exports[i].len);
             off += ft_fork_exports[i].len;
         }
     }
+    v2_fntest_iso_did += did;
     return sh->ok != 0;
 #endif  /* !_WIN32 */
 }

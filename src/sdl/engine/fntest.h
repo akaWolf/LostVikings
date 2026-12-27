@@ -113,6 +113,7 @@ int v2_fntest_call_sub_13e52(uint8_t* test_shadow, uint16_t si, uint16_t bx);
 int32_t v2_fntest_call_sub_13809(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di);
 uint32_t v2_fntest_call_sub_13fc2(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di);
 void v2_fntest_call_sub_1712b(uint8_t* test_shadow);
+void v2_fntest_call_mono(int which, uint8_t* test_shadow, uint16_t ax, uint16_t dx);   // 0 = sub_172d3, 1 = sub_17337 (no dx)
 void v2_fntest_call_sub_171dc(uint8_t* test_shadow);
 void v2_fntest_call_sub_17049(uint8_t* test_shadow);
 void v2_fntest_call_sub_170b9(uint8_t* test_shadow);

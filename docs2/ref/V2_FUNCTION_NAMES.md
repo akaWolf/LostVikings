@@ -257,8 +257,8 @@ Written by `tools/dev/replica_names.py` from the sources; `--check` (CI) says wh
 | sub_170b9 | `v2_vga_scroll_row_bottom_170b9` | engine/video.cpp |
 | sub_1712b | `v2_page_copy_row_1712b` | engine/video.cpp |
 | sub_171dc | `v2_page_copy_col_171dc` | engine/video.cpp |
-| sub_172d3 | `v2_vga_crtc_batch_172d3` | engine/video.cpp |
-| sub_17337 | `v2_vga_seq_gc_batch_17337` | engine/video.cpp |
+| sub_172d3 | `v2_mono_digits_172d3` | engine/video.cpp |
+| sub_17337 | `v2_mono_print_17337` | engine/video.cpp |
 | sub_173c7 | `v2_scroll_init_173c7` | engine/camera.cpp |
 | sub_1746c | `v2_scroll_right_1746c` | engine/camera.cpp |
 | sub_17496 | `v2_scroll_left_17496` | engine/camera.cpp |
