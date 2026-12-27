@@ -23,17 +23,9 @@ extern struct myDrawInfoS* myDrawInfo;
 // threads, so it allocates the buffer the game thread would.
 void v2_fntest_alloc_drawinfo(void);
 
-// The original's visible page as rows of 320 pixels: the phase-synchronised snapshot v2_a2_snapshot_page took right
-// after the third sub-frame's sub_16775 when there is one, else a live CRTC unfold (rows from myOffset, pitch 0x56
-// bytes). 0 = no draw info yet, or a count that is no multiple of 320.
-int v2_fetch_orig_page(uint8_t* out, uint32_t count);
 // Class-C palette probe: the orig-DAC shadow (drawPalette, kept in sync by the setPalette mirrors at every
 // OUT 3C8/3C9 site) as flat RGB.
 void v2_fetch_orig_dac(uint8_t* rgb768);
-
-// The A2 page snapshot: called by the original at the third sub-frame's sub_16775 with the CRTC start and
-// pan it just computed — the unfolded page v2_fetch_orig_page hands out, and the traced object's band probe.
-void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixel_pan);
 
 extern std::atomic<bool> g_dump_pgm_request;   // set by F12: both render threads dump their frame
 

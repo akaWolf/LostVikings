@@ -99,7 +99,8 @@ bool data_file_int21(m2c::_STATE* _state)
   return false;
 }
 
-  uint32_t myOffset;
+  uint32_t myOffset;       // the CRT controller's start as the last flip has set it: shown from the next retrace on (sub_1797b)
+uint32_t v2_orig_crtc_start(void) { return myOffset; }
 
 // FN-TEST Mode A hooks (FN_TEST_ANALYSIS.md; v2_fntest_pre / v2_fntest_post, sdl/v2_fn_test.h): entry
 // captures {DS, regs}, each RETN captures the golden DS and runs the v2 rewrite on a scratch copy.
@@ -2064,25 +2065,6 @@ bx = offset;
 	    offset);*/
 //screen_offset = bx;
 myOffset = bx;
-// V2-PAGE spam — commented (1667 lines/run)
-// A2 sensor (task #21): sub-frame-3 page snapshot at the exact CRTC-latch
-// moment — same instruction stream as the OUT 3D4 pair below, DS coherent
-// with the y_offset/page_offset this myOffset was computed from.
-// Site detection via the emulated stack: m2c CALL_ pushes the CALL line's own
-// ip (asm.h:1750), so after the PUSH(cx) prologue [ss:sp+2] == 0x00D8 exactly
-// for the 3rd-sub-frame call in the main game loop. C lines placed around the
-// J(CALL(...)) execute at unrelated times (dispatch unwind) — measured: an
-// arm-flag set "before" the call was not visible inside the body, and DS
-// reads "after" the call saw the next rotation's state at sub-frame-2's
-// myOffset. Only in-body state is time-coherent.
-if (myDrawInfo_v2) {
-    dw _a2_ret_eip = *(dw*)(raddr(ss, (uint16_t)(sp + 2)));
-    if (_a2_ret_eip == 0x00D8) {
-        // Unfold from THIS body's freshly computed CRTC start + pixel pan —
-        // NOT myDrawInfo->myOffset (sub_1797b retrace latch = sub-2 value).
-        v2_a2_snapshot_page(raddr(ds, 0), (uint32_t)offset, (uint32_t)x_low_bits);
-    }
-}
 
 cs=0x1a2;eip=0x0067cb; 	X(PUSHF);	// 15462 pushf ;~ 01A2:67CB
 cs=0x1a2;eip=0x0067cc; 	T(CLI);	// 15463 cli ;~ 01A2:67CC
@@ -2977,10 +2959,6 @@ cs=0x1a2;eip=0x0000a6; 	J(CALL(sub_16775,0));	// 90 call    sub_16775 ;~ 01A2:00
 cs=0x1a2;eip=0x0000a9; 	J(CALL(sub_10753,0));	// 91 call    sub_10753 ;~ 01A2:00A9
 cs=0x1a2;eip=0x0000ac; 	J(CALL(sub_13c0c,0));	// 92 call    sub_13C0C ;~ 01A2:00AC
 cs=0x1a2;eip=0x0000af; 	J(CALL(sub_12fd0,0));	// 93 call    sub_12FD0 ;~ 01A2:00AF
-	// Task #21 ring: obj 0x48 [64D/74D] after the sub-frame-3 delta pass.
-	{ v2_objtrace("o:12fd0", *(int16_t*)raddr(ds,(uint16_t)(v2_objtrace_di+0x64D)),
-	              *(int16_t*)raddr(ds,(uint16_t)(v2_objtrace_di+0x74D)),
-	              *(uint8_t*)raddr(ds,(uint16_t)(v2_objtrace_di+0x114D)), 0); }
 cs=0x1a2;eip=0x0000b2; 	J(CALL(sub_11792,0));	// 94 call    sub_11792 ;~ 01A2:00B2
 	sub_1dd9c_main_render_loop_with_state(_state);  // RECREATED: Call our implementation before original
 	// ROOT-CAUSE diag: snapshot orig 0x258C..0x2593 counters + palette buffer
@@ -3012,17 +2990,8 @@ sub_100bb:
 	sub_1de05_dirty_update_position(NULL);  // RECREATED: Call our implementation before original
 cs=0x1a2;eip=0x0000bb; 	J(CALLF(sub_1de05,0));	// 104 call    sub_1DE05 ;~ 01A2:00BB
 cs=0x1a2;eip=0x0000c0; 	J(CALL(sub_165aa,0));	// 105 call    sub_165AA ;~ 01A2:00C0
-	{ v2_objtrace("o:165aa", *(int16_t*)raddr(ds,(uint16_t)(v2_objtrace_di+0x64D)),
-	              *(int16_t*)raddr(ds,(uint16_t)(v2_objtrace_di+0x74D)),
-	              *(uint8_t*)raddr(ds,(uint16_t)(v2_objtrace_di+0x114D)), 0); }
 cs=0x1a2;eip=0x0000c3; 	J(CALL(sub_16661,0));	// 106 call    sub_16661 ;~ 01A2:00C3
-	{ v2_objtrace("o:16661", *(int16_t*)raddr(ds,(uint16_t)(v2_objtrace_di+0x64D)),
-	              *(int16_t*)raddr(ds,(uint16_t)(v2_objtrace_di+0x74D)),
-	              *(uint8_t*)raddr(ds,(uint16_t)(v2_objtrace_di+0x114D)), 0); }
 cs=0x1a2;eip=0x0000c6; 	J(CALLF(sub_1dd9c,0));	// 107 call    sub_1DD9C ;~ 01A2:00C6
-	{ v2_objtrace("o:post-dd9c", *(int16_t*)raddr(ds,(uint16_t)(v2_objtrace_di+0x64D)),
-	              *(int16_t*)raddr(ds,(uint16_t)(v2_objtrace_di+0x74D)),
-	              *(uint8_t*)raddr(ds,(uint16_t)(v2_objtrace_di+0x114D)), 0); }
 cs=0x1a2;eip=0x0000cb; 	T(MOV(ax, 0x0FFFE));	// 108 mov     ax, 0FFFEh ;~ 01A2:00CB
 cs=0x1a2;eip=0x0000ce; 	J(CALLF(sub_1c8f1,0));	// 109 call    sub_1C8F1 ;~ 01A2:00CE
 

@@ -123,9 +123,9 @@ bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
     // the blocks and FS (g_blocks above). Optional: an image written before they travelled with it has them where its
     // DS words say (v2_far_blocks_from_words)
     b[k++] = { "DOSB", g_blocks, (uint32_t)sizeof g_blocks, true };
-    {
-      b[k++] = { "VGA ", g_engine.video.vga,     65536u * 4, false };
-      b[k++] = { "VCOV", g_engine.video.cov, 65536u * 4, false }; }
+    // (An image written before 2026-12-27 has a block VCOV behind it — which bytes of the VGA the engine's writers had
+    // written, in the days when they were written one by one: v2_state_deserialize passes over it.)
+    b[k++] = { "VGA ", g_engine.video.vga,       65536u * 4, false };
     b[k++] = { "DAC ", g_engine.video.dac, 768, false };
     // The page as the presenter composes it (2026-10-08): the background VGA plane — the tile
     // layer the window is read out of (v2_render_funcs.h the engine's video.bg) — the three pages' tile words and

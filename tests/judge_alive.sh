@@ -64,6 +64,8 @@ chunks       | empty  | 200  | 100:2AB9F@block7  |  | world
 animdata     | empty  | 200  | 100:0BFFF@block8  |  | world
 timbres      | empty  | 200  | 100:00001@block9  |  | world
 dac          | empty  | 200  | 100:002FD@dac     |  | world
+vga          | empty  | 200  | 100:3FFFF@vga     |  | world
+picture      | level1 | 1000 | 40:0DBFF@picture  |  | picture
 pages        | empty  | 200  | 100:92F7          |  | gs-invariant
 way          | empty  | 200  | 100:0334          | world,trace | place
 trace        | level1 | 3100 | 3000:0100         | world | trace

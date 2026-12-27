@@ -86,15 +86,18 @@ deterministic). Game logic + render + verify run as in test mode.
 
 **Divergence detection**, at every place:
 - place — the two have come to the same one
-- world — the data segment, the ten blocks of DOS memory, the DAC, the counts
-  of the calls: byte for byte (`verify/world.cpp`)
+- world — the data segment, the ten blocks of DOS memory, the VGA and the start
+  the CRT controller shows it from, the DAC, the counts of the calls: byte for
+  byte (`verify/world.cpp`)
 - trace, coll-trace — the script machines' instructions since the last place,
   one by one: object, opcode, PC, accumulator, hashes (`verify/vm_trace.cpp`)
 - anim-cmd — every animation command of the original replayed by the engine's
   handler on a copy of the original's state; anim-count — how many there were
 - sfx — the effects started, by number and object
 - sprite-stream — the bytes a sprite is about to be painted from
-- A2 render — the third picture of a frame, pixel by pixel
+- picture — at every flip: the picture the game would present, composed from the
+  map, the display list and the text, against the page of the VGA the flip shows
+  (`verify/picture.cpp`)
 - ail-call-parity, opl-stream — a frame's calls into the sound driver and its
   register writes
 
@@ -227,7 +230,7 @@ original only in test mode — record there.
 On divergence, dump created at `--dump-dir=<path>/diverge_f<N>_<source>/`:
 
 ```
-diverge_f1_A2-render/
+diverge_f1_world/
 ├── context.txt           # Human-readable summary (source, frame, level, addr)
 ├── ds_orig.bin           # 64KB orig DS dump
 ├── ds_v2.bin             # 64KB v2 shadow DS dump
@@ -247,6 +250,7 @@ Plus parent dump dir has `run.log` (full stderr/stdout).
 - `anim-cmd`, `anim-count` — an animation command, their number
 - `sfx` — an effect started by one of the two
 - `audio-sym` — DS slot table asymmetry
+- `picture` — the composition of a flip differs from the page it shows
 - `sprite-stream` — the bytes a sprite is painted from
 - `ail-call-parity`, `opl-stream` — the sound driver
 - `gs-invariant` — an invariant of the engine's own state
@@ -254,17 +258,17 @@ Plus parent dump dir has `run.log` (full stderr/stdout).
 
 **Inspect PPM** (any image viewer):
 ```bash
-feh diverge_f1_A2-render/diff.ppm        # RED = diff pixels
-xdg-open diverge_f1_A2-render/orig_buffer.ppm
+feh diverge_f1_world/diff.ppm        # RED = diff pixels
+xdg-open diverge_f1_world/orig_buffer.ppm
 # Compare side by side: orig_buffer.ppm vs v2_buffer.ppm
 ```
 
 **Inspect DS binary diff**:
 ```bash
-cmp -l diverge_f1_A2-render/ds_orig.bin diverge_f1_A2-render/ds_v2.bin | head -20
+cmp -l diverge_f1_world/ds_orig.bin diverge_f1_world/ds_v2.bin | head -20
 # Or use xxd for hex view
-xxd diverge_f1_A2-render/ds_orig.bin > /tmp/orig.hex
-xxd diverge_f1_A2-render/ds_v2.bin   > /tmp/v2.hex
+xxd diverge_f1_world/ds_orig.bin > /tmp/orig.hex
+xxd diverge_f1_world/ds_v2.bin   > /tmp/v2.hex
 diff /tmp/orig.hex /tmp/v2.hex | less
 ```
 

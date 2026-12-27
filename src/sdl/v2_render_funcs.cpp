@@ -31,6 +31,7 @@
 #include "debug/vars.h"
 #include "engine/tile_words.h"
 #include "engine/video.h"    // the mirror of sub_1CDEF: the late layer's gate
+#include "engine/watch.h"
 #include "engine/words.h"
 
 // V2 is fully independent of myDrawInfo / orig drawBuffer.
@@ -97,18 +98,14 @@ static thread_local int v2_tile_rows = 25; // tile rows the passes paint: 25 (20
 // (The backup of the static intro / menu chunk pixels and its validity are the engine's frame.chunk_bg_backup and
 // frame.chunk_bg_valid — v2_render_funcs.h V2Frame says why v2 keeps one.)
 // ============================================================================
-// Shadow VGA (address-anchored page channel, byte parity with the real
-// myDrawInfo->drawBuffer). The emu 3-page + anchor model approximates the VGA
-// with world-anchored pages (branch-3 memmoves content on scroll); the real
+// Shadow VGA (address-anchored page channel, byte for byte the original's). The
 // hardware is address-anchored — pixels stay at their byte address, the CRTC
-// window and the band renderers move AROUND them. Path 1 replays every orig
-// VGA writer into this flat buffer using the orig's own address streams (the
-// LUT rows / di values the v2 mirrors already compute), then extracts via the
-// sub_16775 formula. Writers are migrated ONE AT A TIME; the engine's video.cov marks the
-// bytes v2 already produces so the parity checker compares only those.
-// Layout identical to drawBuffer: linear = vga_byte_addr*4 + plane.
+// window and the band renderers move AROUND them: the mirrors of every writer of
+// the original's store into this flat buffer by the orig's own address streams (the
+// LUT rows / di values), and a page is read out by the sub_16775 formula.
+// Layout: linear = vga_byte_addr*4 + plane.
 // ============================================================================
-// (The planes are the engine's video.vga and video.cov — v2_render_funcs.h V2Video.)
+// (The memory is the engine's video.vga — v2_render_funcs.h V2Video.)
 static long g_vgaw_trap = -2;   // V2_VGAW_TRAP: the shadow-VGA byte address whose writers are reported (-1 none, -2 unparsed)
 static inline void v2_vga_w(V2Video& video, uint32_t addr, uint32_t plane, uint8_t val) {
     // Stage 6.2 gated the shadow-VGA writers out of V2_ONLY (no reader there). Since
@@ -138,7 +135,6 @@ static inline void v2_vga_w(V2Video& video, uint32_t addr, uint32_t plane, uint8
         }
     }
     video.vga[lin] = val;
-    video.cov[lin] = 1;
     if (video.bg_writer) video.bg[lin] = val;   // the background VGA (v2_render_funcs.h): tiles and picture chunks only
 }
 // non-static entry for writers living in other TUs (the engine's glyph mirrors)
@@ -254,8 +250,6 @@ void v2_vga_sprite8(const uint8_t* src72, uint16_t di, int pan, int hflip,
     }
 }
 // VGA→VGA span copy (orig REP MOVSB class: 1DE05 latch, 171DC row copy).
-// Coverage travels WITH the data: a copy from a not-yet-migrated source leaves
-// the destination unverifiable instead of falsely failing parity.
 // Linear layout addr*4+plane keeps the 4 planes of one VGA byte adjacent, so a
 // VGA span of n bytes is one contiguous 4n linear range — memcpy/memmove-able
 // unless it wraps the 64K address space (then fall back to the per-byte loop).
@@ -279,10 +273,9 @@ void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes) {
             static int _n = 0;
             if (_n < 40) { _n++;
                 // the engine's game_frame: engine/engine.h
-                v2_log(Log::Render, "SPAN-TRAP f%d dst=%04X src=%04X n=%u srcval@t=%02X cov=%d ra=%p\n",
+                v2_log(Log::Render, "SPAN-TRAP f%d dst=%04X src=%04X n=%u srcval@t=%02X ra=%p\n",
                         g_engine.game_frame, dst, src, nbytes,
                         video.vga[(uint32_t)(uint16_t)(src + ((uint32_t)_t - dst)) * 4u],
-                        video.cov[(uint32_t)(uint16_t)(src + ((uint32_t)_t - dst)) * 4u],
                         __builtin_return_address(0));
             }
         }
@@ -296,8 +289,7 @@ void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes) {
     // Backward/no overlap keeps the memmove fast path (identical result).
     bool fwd_overlap = dst > src && (uint32_t)dst < ss_end;
     if (!fwd_overlap && ds_end <= 0x10000u && ss_end <= 0x10000u) {
-        memmove(video.vga     + (uint32_t)dst * 4u, video.vga     + (uint32_t)src * 4u, (size_t)nbytes * 4u);
-        memmove(video.cov + (uint32_t)dst * 4u, video.cov + (uint32_t)src * 4u, (size_t)nbytes * 4u);
+        memmove(video.vga + (uint32_t)dst * 4u, video.vga + (uint32_t)src * 4u, (size_t)nbytes * 4u);
         return;
     }
     for (uint16_t i = 0; i < nbytes; i++) {
@@ -305,28 +297,24 @@ void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes) {
             uint32_t dl = (uint32_t)(uint16_t)(dst + i) * 4u + p;
             uint32_t sl = (uint32_t)(uint16_t)(src + i) * 4u + p;
             video.vga[dl] = video.vga[sl];
-            video.cov[dl] = video.cov[sl];
         }
     }
 }
-// Zero-fill span (orig REP STOSB class: op13 wipe) — covered.
+// Zero-fill span (orig REP STOSB class: op13 wipe).
 void v2_vga_fill_span(uint16_t dst, uint32_t nbytes, uint8_t val) {
     V2Video& video = v2_render_eng().video;
     for (uint32_t i = 0; i < nbytes; i++) memset(video.bg + (uint32_t)(uint16_t)(dst + i) * 4u, val, 4);   // the background VGA (v2_render_funcs.h): the same fill
     uint32_t end = (uint32_t)dst + nbytes;
     if (end > 0x10000u) { uint32_t n1 = 0x10000u - dst;
         memset(video.vga + (uint32_t)dst * 4u, val, (size_t)n1 * 4u);
-        memset(video.cov + (uint32_t)dst * 4u, 1, (size_t)n1 * 4u);
         memset(video.vga, val, (size_t)(nbytes - n1) * 4u);
-        memset(video.cov, 1, (size_t)(nbytes - n1) * 4u);
         return; }
     memset(video.vga + (uint32_t)dst * 4u, val, (size_t)nbytes * 4u);
-    memset(video.cov + (uint32_t)dst * 4u, 1, (size_t)nbytes * 4u);
 }
 // (v2 CRTC state — published by v2_page_flip_16775 (shadow-side 16775 formula) — is the engine's video.crtc and
 // video.pan.)
 // Extract the visible 320×176 window from the shadow VGA exactly like the
-// real CRTC unfold (v2_fetch_orig_page): rows from the engine's video.crtc, pitch 0x56,
+// real CRTC unfolds it: rows from the engine's video.crtc, pitch 0x56,
 // linear = (crtc + y*0x56)*4 + pan.
 int v2_vga_fetch_page(uint8_t* out, uint32_t count) {
     V2Video& video = v2_render_eng().video;
@@ -352,43 +340,6 @@ int v2_vga_fetch_page(uint8_t* out, uint32_t count) {
     }
     return 1;
 }
-// Parity check against the real drawBuffer — covered bytes only. Returns diff
-// count; logs the first few mismatches (env V2_VGAPARITY, called from verify).
-int v2_vga_parity_hud = 0;   // diffs in the HUD region (addr < 0x1600)
-int v2_vga_parity_check(const uint8_t* real_drawbuffer, int log_limit) {
-    V2Video& video = v2_render_eng().video;
-    int diffs = 0;
-    v2_vga_parity_hud = 0;
-    for (uint32_t i = 0; i < sizeof(video.vga); i++) {
-        if (!video.cov[i]) continue;
-        if (video.vga[i] != real_drawbuffer[i]) {
-            if ((i >> 2) < 0x1600u) { v2_vga_parity_hud++; continue; }  // HUD channel — migrated later
-            if (diffs < log_limit)
-                fprintf(stderr, "VGAPARITY addr=%04X plane=%u v2=%02X real=%02X\n",
-                        i >> 2, i & 3, video.vga[i], real_drawbuffer[i]);
-            diffs++;
-        }
-    }
-    // env V2_VGAPARITY_DUMP: once, when diffs exceed the threshold, dump the
-    // full diff address list for offline classification.
-    static int _dumped = 0;
-    static const char* const dth = dbg::var("V2_VGAPARITY_DUMP");
-    int dump_always = dth && atoi(dth) == 0;   // =0: rewrite every call (final state survives)
-    if (dth && (dump_always || (!_dumped && diffs >= atoi(dth)))) {
-        _dumped = 1;
-        char path[512];
-        FILE* f = fopen(dbg::dump_path(path, sizeof path, "v2_vga_diffs.txt"), "w");
-        if (f) {
-            for (uint32_t i = 0; i < sizeof(video.vga); i++) {
-                if (!video.cov[i] || video.vga[i] == real_drawbuffer[i]) continue;
-                fprintf(f, "%04X %u %02X %02X\n", i >> 2, i & 3, video.vga[i], real_drawbuffer[i]);
-            }
-            fclose(f);
-        }
-    }
-    return diffs;
-}
-
 // v2 shadow DAC: byte-exact model of the VGA DAC state, updated by
 // the v2 mirrors of the orig OUT 3C8/3C9 sites from SHADOW data — the same
 // sites whose setPalette mirrors feed drawPalette on the orig side:
@@ -584,38 +535,8 @@ void v2_swap_render_buf(GameState& g) {
         v2_display_w = 320;          // the shadow-VGA window is the 320-px raster
         if (!v2_vga_fetch_page(v2_display_buf, 320 * 176))
             memcpy(v2_display_buf, frame.render_buf, 320 * 240);
-        // debug: V2_LINCMP=1 — test mode: the linear composition buffer (what the game build
-        // presents) against the shadow-VGA page of the same flip (the orig's screen), map rows
-        // 0..175; one line per differing flip, a summary at exit
-        {
-            static int on = -1; static long flips = 0, bad = 0, badpx = 0; static int lastf = -1;
-            if (on < 0) { on = dbg::is_set("V2_LINCMP") ? 1 : 0;
-                          if (on) atexit([]() { fprintf(stderr, "V2-LINCMP-SUMMARY flips=%ld differing=%ld px=%ld\n", flips, bad, badpx); }); }
-            // a chunk screen (byte_2AAAF & 0x42) is presented from this page by the game build too
-            // (2026-09-11) — its linear buffer is not what the user sees: not compared
-            const bool chunk_screen = (g.byte(DS_LEVEL_FLAGS) & 0x42) != 0;
-            if (on == 1 && v2_fbw == 320 && !chunk_screen) {
-                flips++;
-                int cnt = 0, x0 = 320, x1 = -1, y0 = 176, y1 = -1;
-                // the differing pixels by (page index, composition index) pair — the top pairs
-                // name the kind of difference (a tile vs black, a sprite colour vs a tile ...)
-                struct { uint8_t a, b; int n; } pairs[6]; int npairs = 0; int other = 0;
-                for (int y = 0; y < 176; y++) for (int x = 0; x < 320; x++) {
-                    const uint8_t a = v2_display_buf[y * 320 + x], b = frame.render_buf[y * 320 + x];
-                    if (a == b) continue;
-                    cnt++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-                    int k = 0; for (; k < npairs; k++) if (pairs[k].a == a && pairs[k].b == b) { pairs[k].n++; break; }
-                    if (k == npairs) { if (npairs < 6) { pairs[npairs].a = a; pairs[npairs].b = b; pairs[npairs].n = 1; npairs++; } else other++; }
-                }
-                if (cnt) { bad++; badpx += cnt;
-                    if (g.eng.game_frame != lastf || bad < 200) { lastf = g.eng.game_frame;
-                        fprintf(stderr, "V2-LINCMP f%d diff=%d bbox=%d..%d,%d..%d lvl=%04X flags=%02X pairs(page:lin)", g.eng.game_frame, cnt, x0, x1, y0, y1,
-                                g.word(DS_LEVEL), g.byte(DS_LEVEL_FLAGS));
-                        for (int k = 0; k < npairs; k++) fprintf(stderr, " %02X:%02X=%d", pairs[k].a, pairs[k].b, pairs[k].n);
-                        if (other) fprintf(stderr, " +%d", other);
-                        fprintf(stderr, "\n"); } }
-            }
-        }
+        // the flip's picture as the game composes it beside the page of the VGA it shows
+        v2_watch_flip(g, v2_display_buf, frame.render_buf);
         // debug: V2_VGA_DUMP=<dir>:<from>-<to> writes the whole shadow VGA (64K x 4 planes,
         // linear = addr*4+plane) at every flip of the game-frame range, with the page roles
         // and the CRTC start — page-level forensics (which page holds what)
@@ -2420,54 +2341,13 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
             }
         }
 
-        // Ring: v2 layer decisions for the traced object; d = checksum
-        // of the FULL sprite data as THIS side reads them (shadow) — same size
-        // formula as the orig-side probe in sub_1dd9c.
-        if (obj == v2_objtrace_di) {
-            uint16_t t_seg = g.obj_at((uint16_t)obj).spr_seg();
-            uint16_t t_off = g.obj_at((uint16_t)obj).spr_off();
-            int t_type = flags & SPRF_TYPE;
-            int t_sz = (t_type == 1) ? 72 : (t_type == 4) ? 288
-                       : 4 * (int)g.obj_at((uint16_t)obj).spr_strips() * 9;
-            if (t_sz < 1) t_sz = 1;
-            if (t_sz > 4096) t_sz = 4096;
-            int t_h = 0;
-            for (int t_i = 0; t_i < t_sz; t_i++) t_h += v2_far_get(t_seg, (uint16_t)(t_off - 1 + t_i), g);
-            int t_slot = 9;   // 9 = display buffer
-            v2_objtrace(late_gate ? "v:late" : "v:early",
-                        (int16_t)g.obj_at((uint16_t)obj).spr_x(),
-                        (int16_t)g.obj_at((uint16_t)obj).spr_y(),
-                        t_slot * 256 + g.obj_at((uint16_t)obj).spr_dirty_lob(), t_h);
-        }
-
         if (late_gate) {
             // orig sub_1dd9c gates (eips 0x157F..0x1590), checked in orig order:
             // force flag / pending-redraw byte / sub_1cdef render-map scan.
             bool draw_it = false;
-            int gate_code = 0;   // 1=force 2=rd 3=scan-hit (trace aid)
-            if (g.sprite_force_b() != 0) { draw_it = true; gate_code = 1; }  // TEST ds:9568h
-            else if (g.obj_at((uint16_t)obj).spr_dirty_lob() != 0) { draw_it = true; gate_code = 2; } // TEST byte [di+114Dh]
-            else if (v2_sprite_visible_1cdef(g, (int16_t)obj)) { draw_it = true; gate_code = 3; }   // call sub_1CDEF / jz (engine/video.cpp)
-            // Gate-fact trace: slot*4096 + gate*256 + [114D] — logged for the
-            // traced object whether it draws or not (v:gate = decision point).
-            // d = the FS cell word of the object's first cell at scan time.
-            if (obj == v2_objtrace_di) {
-                int t_slot = 9;
-                int fs_word = -1;
-                {
-                    int16_t oy2 = (int16_t)g.obj_at((uint16_t)obj).spr_y();
-                    int16_t ox2 = (int16_t)g.obj_at((uint16_t)obj).spr_x();
-                    uint16_t row2 = (uint16_t)((oy2 + 8) >> 3);
-                    uint16_t rb2 = g.word((uint16_t)(row2 * 2 - LUT_ROW_BASE));
-                    uint16_t moff2 = (uint16_t)((rb2 + (uint16_t)((ox2 + 8) >> 3)) * 2u);
-                    fs_word = v2_far_get16(g.eng.mem.reg_fs, moff2, g);
-                }
-                v2_objtrace("v:gate",
-                            (int16_t)g.obj_at((uint16_t)obj).spr_x(),
-                            (int16_t)g.obj_at((uint16_t)obj).spr_y(),
-                            t_slot * 4096 + gate_code * 256 + g.obj_at((uint16_t)obj).spr_dirty_lob(),
-                            fs_word);
-            }
+            if (g.sprite_force_b() != 0) draw_it = true;  // TEST ds:9568h
+            else if (g.obj_at((uint16_t)obj).spr_dirty_lob() != 0) draw_it = true; // TEST byte [di+114Dh]
+            else if (v2_sprite_visible_1cdef(g, (int16_t)obj)) draw_it = true;   // call sub_1CDEF / jz (engine/video.cpp)
             if (!draw_it) continue;
         }
 

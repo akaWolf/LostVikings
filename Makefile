@@ -241,7 +241,7 @@ VERIFY_SRCS := \
   src/sdl/verify/meet.cpp \
   src/sdl/verify/world.cpp \
   src/sdl/verify/ds_verify.cpp \
-  src/sdl/verify/render_compare.cpp \
+  src/sdl/verify/picture.cpp \
   src/sdl/verify/vm_trace.cpp \
   src/sdl/verify/judge.cpp \
   src/sdl/verify/watch.cpp

@@ -158,7 +158,6 @@ static void v2_tile_row_16dc1(GameState& g, uint16_t bx_fs, uint16_t /*unused*/)
     // di on entry = the freshly computed ds:930B (DRAW page row base + column) —
     // the caller (16DED mirror) stores it right before this call.
     uint16_t di_vga = g.page_vga_2();
-    v2_probe_tile_row_base(g, bx_fs, di_vga);   // V2_VGAPARITY: one line per 25 rows, the first 12
     const V2Seg fs(g, g.eng.mem.reg_fs);
     for (int c = 0; c < 0x2B; c++) {
         uint16_t moff = (uint16_t)(bx_fs + c * 2);

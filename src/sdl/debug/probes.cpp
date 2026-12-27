@@ -25,22 +25,6 @@
 #include "v2_obj_view.h"
 #include "v2_render_funcs.h"
 
-V2ObjTrace v2_objtrace_ring[256];
-uint32_t v2_objtrace_n = 0;
-// Traced object index (env V2_OBJTRACE_DI, default 0x48).
-int v2_objtrace_di = 0xFFFF;  // default OFF (was 0x48); env V2_OBJTRACE_DI re-enables the per-object diagnostic trace
-void v2_objtrace(const char* tag, int a, int b, int c, int d) {
-    static int _init = 0;
-    if (!_init) {
-        _init = 1;
-        if (const char* e = dbg::var("V2_OBJTRACE_DI")) v2_objtrace_di = (int)strtol(e, 0, 0);
-        v2_log(Log::Probe, "OBJTRACE-DI=%02X\n", v2_objtrace_di);
-    }
-    V2ObjTrace& e = v2_objtrace_ring[v2_objtrace_n % 256];
-    e.seq = v2_objtrace_n++;
-    snprintf(e.tag, sizeof(e.tag), "%s", tag);
-    e.a = (int16_t)a; e.b = (int16_t)b; e.c = (int16_t)c; e.d = (int16_t)d;
-}
 // Aid: env V2_PIXWATCH=<y*320+x> — print every stage (across ALL
 // render passes) that changes that the engine's frame.render_buf pixel.
 void v2_pixwatch_stage(const char* stage) {

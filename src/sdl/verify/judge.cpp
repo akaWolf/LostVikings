@@ -14,7 +14,7 @@
 
 static const char* const v2_judge_names[V2_JS_COUNT] = {
     "places", "world", "calls", "trace_main", "trace_coll", "anim_count", "replay_anim", "sfx_start", "audio_slots", "sprite_stream",
-    "render_a2", "far_seams", "objects",
+    "picture", "far_seams", "objects",
 };
 // (atomic: the original's hooks and the mirror's points run on two threads)
 static std::atomic<uint64_t> v2_judge_counts[V2_JS_COUNT];
@@ -66,6 +66,7 @@ void v2_judge_fault_at_top() {
     int block = -1;
     if (due("")) flip("", v2_vm_shadow_ds, 0x10000);
     else if (due("dac")) flip("dac", g_engine.video.dac, sizeof g_engine.video.dac);
+    else if (due("vga")) flip("vga", g_engine.video.vga, sizeof g_engine.video.vga);
     else if (sscanf(fault().what, "block%d", &block) == 1 && block >= 0 && block < V2_DOS_BLOCKS && due(fault().what)) {
         uint16_t seg = 0; uint32_t bytes = 0;
         uint8_t* const p = const_cast<uint8_t*>(v2_dos_block(g_game, block, &seg, &bytes));

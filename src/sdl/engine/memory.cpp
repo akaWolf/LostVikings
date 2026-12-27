@@ -655,14 +655,6 @@ uint16_t v2_para_advance_10e85(uint16_t es_in, uint16_t di_in) {
     return (uint16_t)(es_in + (di_in >> 4) + 1);
 }
 
-// Accessor for shadow DS — used by v2 renderer when V2_RENDER_FROM_SHADOW is enabled.
-// (Test mode's: its verification and the translated original's hooks take the image by it.)
-#ifndef V2_ONLY
-uint8_t* v2_vm_get_shadow_ds() {
-    return v2_vm_shadow_ds;
-}
-#endif
-
 // Accessor for real DS pointer (orig m2c DS) — used by headless dump etc.
 uint8_t* v2_vm_get_real_ds() {
     return v2_vm_real_ds_ptr;

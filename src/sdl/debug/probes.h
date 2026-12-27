@@ -13,26 +13,15 @@ struct V2LvxEntry;   // an LVX slot's record (v2_lvx.h)
 // The command-queue log's entry of the original's side (the ADD word_2A66F sites).
 void v2_cmdq_log_orig(int cmd, uint16_t wr_before, int step);
 
-// The ring of one object's draw decisions on both sides — the traced object's index (env
-// V2_OBJTRACE_DI; 0xFFFF = off) and a record.
-extern int v2_objtrace_di;
-void v2_objtrace(const char* tag, int a, int b, int c, int d);
 // The flip ring's dump at exit: page flips and sub_10130 entries.
 void v2_flipring_dump(void);
 // The hardware watchpoint of the writer hunts (Linux; no-ops elsewhere): arm it on a byte, drain its samples.
 void v2_hw_wp_arm(uint8_t* ptr, const char* label);
 void v2_hw_wp_drain();
 
-// Ring: per-sub-frame trace of one object's draw decisions on BOTH
-// sides. Writers: orig sub_1dd9c head (gate path), orig type-2 renderer entry,
-// v2 draw_sprites layers. Dumped on the first hard events (event-based).
-struct V2ObjTrace { uint32_t seq; char tag[12]; int16_t a, b, c, d; };
-
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
-extern V2ObjTrace v2_objtrace_ring[256];
-extern uint32_t v2_objtrace_n;
 void v2_pixwatch_stage(const char* stage);
 void v2_trace_object_env_init();
 bool v2_chunk_trace_on();   // V2_CHUNK_TRACE names a file: the readers' loads are noted
@@ -134,10 +123,6 @@ void v2_probe_input_read(GameState& g, uint16_t ax, uint16_t prev, uint16_t new_
 void v2_probe_lvx_scroll_limits(GameState& g, uint16_t fl, const V2LvxEntry* lx, uint16_t width, uint16_t height);   // V2_LVX_TRACE: the scroll limits of a level
 void v2_probe_173c7_dims(GameState& g, uint16_t cols);   // sub_173c7: the map dimensions of every tile level
 void v2_probe_173c7_gscopy(uint16_t di_dest);   // sub_173c7: where the GS copy lands
-void v2_probe_scroll_mark_left(void);   // V2_VGAPARITY: a mark before the scroll mover (first 200)
-void v2_probe_scroll_mark_right(void);   // V2_VGAPARITY: a mark before the scroll mover (first 200)
-void v2_probe_scroll_mark_top(void);   // V2_VGAPARITY: a mark before the scroll mover (first 200)
-void v2_probe_scroll_mark_bottom(void);   // V2_VGAPARITY: a mark before the scroll mover (first 200)
 
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_load.cpp — out of engine/level.cpp: the picture chunks, the sprite banks, sub_12ce4
@@ -167,7 +152,6 @@ void v2_probe_vik_slots(GameState& g);   // V2_VIK_DBG=1 (every 16 frames) / 2 (
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_video.cpp — out of engine/video.cpp and engine/vm_anim.cpp: the parity marks, the flip and frame traces, the sprite loads
 // ---------------------------------------------------------------------------------------------------------------------
-void v2_probe_tile_row_base(GameState& g, uint16_t bx_fs, uint16_t di_vga);   // V2_VGAPARITY: sub_16dc1's row base and FS words (one line per 25 rows, first 12)
 void v2_probe_dirty_rect(int16_t cx_x, int16_t dx_y, int16_t si_off, int16_t bp_w, int16_t ax_h, int16_t dx_skip);   // sub_1CD7D: a rectangle whose FS offset is 5580h..5590h (first five)
 void v2_probe_glyph_cell(GameState& g, uint16_t bx, uint16_t di);   // V2_DILOG: the glyph flush's cell offsets of buffer rows 2-3 (first 30)
 void v2_probe_render_count(void);   // the render pass: the active sprites, the viewport and the scroll words (first five passes, then every 120th)

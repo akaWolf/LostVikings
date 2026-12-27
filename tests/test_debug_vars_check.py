@@ -298,7 +298,7 @@ class TreeTest(unittest.TestCase):
         files = {f: dv.without_comments(dv.read(f)) for f in dv.scanned_files()}
         rows = dv.table_rows(files[dv.TABLE])
         names = [r[0] for r in rows]
-        self.assertGreaterEqual(len(rows), 150)
+        self.assertGreaterEqual(len(rows), 100)
         for name in ('V2_DSHASH', 'V2_FLIP_DUMP', 'FNSELFTEST', 'HEADLESS_KEEP_GOING', 'V2_FAST_VSYNC'):
             self.assertIn(name, names)
         by = {r[0]: r for r in rows}

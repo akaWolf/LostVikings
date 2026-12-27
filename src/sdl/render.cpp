@@ -39,82 +39,6 @@ struct myDrawInfoS* myDrawInfo = nullptr;   // the layout: render.h
 void v2_fntest_alloc_drawinfo(void) {
     if (!myDrawInfo) myDrawInfo = (myDrawInfoS *)calloc(1, sizeof(myDrawInfoS));
 }
-// Class-C pixel probe: snapshot the orig VISIBLE page (drawBuffer at the
-// current flip offset — same mapping headless_dump uses for its PPMs).
-// Returns 0 if the buffer isn't available or the page window would overrun.
-//
-// CRTC unfold: drawBuffer models VGA Mode X memory expanded ×4
-// (byte_addr*4 + plane), and the real CRT scans each screen row from
-// myOffset + y*0x56 — CRTC offset reg 0x13 = 0x2B words = 86 bytes/row
-// (init table ds:0x89DC, sub_16807). One screen row therefore spans 344
-// drawBuffer bytes, of which 320 are visible; myPixelOffset is the
-// attribute-controller pixel pan (0..3 px, value/2 — seg000 sub_1797b).
-// The old linear-320 read sheared every frame by 24 px/row: all "class 2/3"
-// A2 diffs (stars, password screen, scroll) were artifacts of that shear.
-// A2 page snapshot: the sensor runs on the v2 game-loop thread
-// AFTER the orig thread signals V2_PHASE_RENDER3, but orig keeps going and
-// executes the NEXT frame's sub-frame-1 sub_16775 (myOffset advances to the
-// next page of the 3-page rotation) before v2 finishes comparing. On frames
-// where adjacent pages differ (flame animation phases, transitions, scroll)
-// the sensor then unfolded the WRONG page — every residual R1/R2 diff class
-// matched the previous rotation page exactly (V2-ALT-PAGE proof). Snapshot
-// the whole unfolded page in the ORIG thread right after the 3rd-sub-frame
-// sub_16775 (eip 0xD8), where myOffset is exactly this frame's page.
-static uint8_t v2_a2_page_snap[320 * 176];
-static int     v2_a2_page_snap_valid = 0;
-// crtc_offset/pixel_pan come from the sub_16775 body locals (the freshly
-// computed sub-frame-3 CRTC start + x pan). myDrawInfo->myOffset must NOT be
-// used here: it is the retrace-latch published by sub_1797b (render callback)
-// and stably carries the SUB-2 value — the measured +1-row panorama skew.
-void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixel_pan) {
-    if (!myDrawInfo) return;
-    // Traced-object band probe: checksum the object's 32-row band
-    // on ALL THREE REAL pages via their y_high subtables — tells whether the
-    // orig background-role page carries the sprite pixels (the letter classes).
-    {
-        int tdi = v2_objtrace_di;
-        if (dsb && tdi != 0xFFFF) {
-            {
-                int16_t oy = ld16s(dsb + (uint16_t)(tdi + OBJ_SPRITE_Y));
-                int sums[3] = {0, 0, 0};
-                static const uint16_t pgs[3] = {0, 0x34, 0x68};
-                for (int p = 0; p < 3; p++) {
-                    for (int y = oy; y < oy + 32; y++) {
-                        uint16_t yh = ld16u(dsb + (uint16_t)(LUT_PAGE_ROW + pgs[p] + (uint16_t)((y >> 3) * 2)));
-                        uint32_t rowaddr = (uint32_t)yh + (uint32_t)(y & 7) * 0x56u + 8u;
-                        uint32_t base = rowaddr * 4u;
-                        if (base + 320 > sizeof(myDrawInfo->drawBuffer)) continue;
-                        for (int x = 0; x < 320; x += 4) sums[p] += myDrawInfo->drawBuffer[base + x];
-                    }
-                }
-                v2_objtrace("o:pg", (int16_t)sums[0], (int16_t)sums[1], (int16_t)sums[2], oy);
-            }
-        }
-    }
-    for (uint32_t y = 0; y < 176; y++) {
-        uint32_t base = (crtc_offset + y * 0x56u) * 4u + pixel_pan;
-        if (base + 320 > sizeof(myDrawInfo->drawBuffer)) { v2_a2_page_snap_valid = 0; return; }
-        memcpy(v2_a2_page_snap + y * 320, myDrawInfo->drawBuffer + base, 320);
-    }
-    v2_a2_page_snap_valid = 1;
-}
-int v2_fetch_orig_page(uint8_t* out, uint32_t count) {
-    if (!myDrawInfo) return 0;
-    uint32_t rows = count / 320;
-    if (rows * 320 != count) return 0;
-    // Prefer the phase-synchronized snapshot; fall back to a live unfold
-    // (crash dumps / callers outside the frame loop).
-    if (v2_a2_page_snap_valid && count <= sizeof(v2_a2_page_snap)) {
-        memcpy(out, v2_a2_page_snap, count);
-        return 1;
-    }
-    for (uint32_t y = 0; y < rows; y++) {
-        uint32_t base = (myDrawInfo->myOffset + y * 0x56u) * 4u + myDrawInfo->myPixelOffset;
-        if (base + 320 > sizeof(myDrawInfo->drawBuffer)) return 0;
-        memcpy(out + y * 320, myDrawInfo->drawBuffer + base, 320);
-    }
-    return 1;
-}
 // Class-C palette probe: snapshot the orig-DAC shadow (drawPalette, kept in
 // sync by the setPalette mirrors at every OUT 3C8/3C9 site) as flat RGB.
 void v2_fetch_orig_dac(uint8_t* rgb768) {
@@ -443,7 +367,7 @@ void updateDraw()
       if (f) {
         fprintf(f, "P5\n320 176\n255\n");
         // Extract 320x176 from planar drawBuffer — CRTC unfold, pitch 0x56
-        // bytes/row (see v2_fetch_orig_page comment).
+        // bytes/row.
         for (int y = 0; y < 176; y++) {
           uint32_t row = ((myDrawInfo->myOffset + y * 0x56u) * 4u + myDrawInfo->myPixelOffset);
           for (int x = 0; x < 320; x++) {

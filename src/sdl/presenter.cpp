@@ -1223,8 +1223,7 @@ void v2_presenter_iteration(void)
 #ifndef HEADLESS
       updateDraw_v2();             // читает только stableBuffer
 #else
-      // Headless dummy video — pure presenter blit skipped (the
-      // stableBuffer snapshot above still runs: it feeds the A2 extraction).
+      // No window: the frame is prepared above as for one, and is not shown.
 #endif
       // Frame counter in the window title (updated every ~10 frames) — handy
       // when recording replays: the number matches the .inp frame column.

@@ -71,13 +71,6 @@ const Var k_vars[] = {
       "GATE-11BA5: the inputs of the original's sub_11ba5 gate while an input edge is up (40 lines at most)" },
     { "V2_12352_LOG", "", test,
       "the original's sub_12352: every input read with its key words, and the level and edge words it publishes" },
-    { "V2_A2_DUMP", "", test,
-      "at the first frame with hard differences: both frames as PGM and the raw VGA memory (<dumps>/v2_a2_*), the "
-      "pixel-pair histogram and the Y-shift autodetect" },
-    { "V2_A2_DUMP_HARD", "<n>", test,
-      "with V2_A2_DUMP: the first frame with exactly n hard differences is the one dumped" },
-    { "V2_A2_DUMP_HARD_MIN", "<n>", test,
-      "with V2_A2_DUMP: the first frame with n hard differences or more is the one dumped" },
     { "V2_AILNAT_SELFTEST", "", test,
       "at the driver's boot the native sequencer's self-test runs against the interpreted driver "
       "(tests/ailnat_selftest.sh)" },
@@ -169,8 +162,6 @@ const Var k_vars[] = {
     { "V2_GS_ROUNDTRIP", "1", all,
       "every frame the shadow DS goes through the typed game state and back and must come out byte-identical; a "
       "headless build ends the run on a break" },
-    { "V2_HARD_OBJDUMP", "", test,
-      "at the first 8 frames with hard differences: the object-trace ring and the object table of both sides" },
     { "V2_INPUT_LOG", "1", all,
       "INPUT at every read of the input words: held, edges, previous, what fed them, and the active viking's "
       "position" },
@@ -194,9 +185,6 @@ const Var k_vars[] = {
       "the palette cycle's forensics (LADDER lines): requests, the palette path of each vsync, publishes, the "
       "enable mask, rotations, the gate table 93BC, the pixels and the DAC of indices 0x75..0x78" },
     { "V2_LATCH_MARGIN_MS", "<ms>", all, "pins the margin of the presenter's vsync latch" },
-    { "V2_LINCMP", "", test,
-      "the linear composition buffer against the shadow-VGA page of the same flip, map rows 0..175: one line per "
-      "differing flip, V2-LINCMP-SUMMARY at exit" },
     { "V2_LOAD_STATE", "<file>", game, "the game starts from that state snapshot" },
     { "V2_LOG", "<name>[,<name>...]", all,
       "the channels of the log that are written (--log-channels lists them): the named ones alone; -<name> leaves "
@@ -225,16 +213,10 @@ const Var k_vars[] = {
       "set: the tile pass without the readout of the background page (the map pass alone); 2: without the page's "
       "words too (the map's tiles alone)" },
     { "V2_NO_PRESENT_VSYNC", "1", all, "the renderer without present vsync: the free-running 15 ms presenter" },
-    { "V2_OBJTRACE_DI", "<slot>", all,
-      "the object slot the per-object diagnostics follow: the trace ring, the page watch, the compare's per-object "
-      "lines" },
     { "V2_OPL_TRACE", "<file>", all,
       "every OPL register write as `<tick> <chip> <reg> <value>`: the sound's verification channel" },
     { "V2_PAGELIST_TRACE", "<hex slot>", all,
       "the page-list records of one object slot: draws, bakes and the slot's sprite fields (V2-PL)" },
-    { "V2_PAGELOG", "", test,
-      "the page roles, the CRTC offset and the scroll of each compared frame while the map is scrolled (50 lines at "
-      "most)" },
     { "V2_PARALLAX", "0", all, "no parallax layers, whatever the option says" },
     { "V2_PC_DUMP", "<file>", all,
       "the unique (template chunk, pc, opcode) triples executed, rewritten at every 32 new ones: the ground truth "
@@ -272,15 +254,6 @@ const Var k_vars[] = {
       "characters op D3 verifies" },
     { "V2_RAWTRACE", "<lo>[,<hi>]", test,
       "every write of the original to the VGA memory in game frames lo..hi, as binary records in /tmp/rawtrace.bin" },
-    { "V2_RBUF_CMP", "", test,
-      "the render buffer without the glyph layer against the original's frame, beside the full compare" },
-    { "V2_RENDER_ALT_PAGE", "", test,
-      "the original's other pages against the same mirror frame: a page-selection lag or a render divergence (40 "
-      "lines at most)" },
-    { "V2_RENDER_DIFF_DUMP", "1 or multi", th,
-      "set to anything: at a render divergence <dumps>/v2_rdiff_orig.ppm and v2_rdiff_v2.ppm with the commonest "
-      "colour pairs; multi: a pair of pictures for each of the first 6 divergent frames too" },
-    { "V2_RENDER_DIFF_DUMP_AT", "<n>", th, "the divergence event V2_RENDER_DIFF_DUMP takes (the first)" },
     { "V2_SAVE_STATE", "<file>", all,
       "the full state snapshot at the run's end; with V2_LOAD_STATE, right after the load (a byte round trip)" },
     { "V2_SC55_TRACE", "<text>", all, "the SC-55 world's diagnostics: boot, UART, ring" },
@@ -349,12 +322,6 @@ const Var k_vars[] = {
       "the debug save of v2_save_<slot>.state requested at that tick (slot 1 by default)" },
     { "V2_UI_TRACE", "", all,
       "every controller event and what became of it (V2-PAD-EV) and the menu's handling of it" },
-    { "V2_VGAPARITY", "", all,
-      "VGAPARITY: the byte parity of the shadow VGA against the original's VGA memory at every compared frame, and "
-      "the marks of the mirror's tile rows and scroll movers" },
-    { "V2_VGAPARITY_DUMP", "<n>", all,
-      "once the shadow VGA differs from the original's in n covered bytes or more, the differing addresses go to "
-      "<dumps>/v2_vga_diffs.txt; 0 rewrites the file at every check" },
     { "V2_VGAW_TRAP", "<addr>", all,
       "the writers of one shadow-VGA byte address, with return addresses: VGAW-TRAP (first 12 writes) and SPAN-TRAP "
       "(first 40 span copies over it)" },

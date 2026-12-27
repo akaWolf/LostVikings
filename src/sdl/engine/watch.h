@@ -102,6 +102,10 @@ V2_WATCH(void v2_watch_coll_step_end(GameState& g, uint16_t obj, uint8_t opcode,
 // ---------------------------------------------------------------------------------------------------------------------
 // The picture and the sound
 // ---------------------------------------------------------------------------------------------------------------------
+// A flip is published (engine/video.cpp v2_page_flip_16775, v2_render_funcs.cpp v2_swap_render_buf): the page of the VGA it
+// shows, 176 rows of 320 pixels, and the engine's own composition of the same moment, which is the picture the game presents.
+V2_WATCH(void v2_watch_flip(GameState& g, const uint8_t* page, const uint8_t* composed))
+
 // The strip bytes a sprite's type handler is about to paint from (engine/video.cpp v2_sprite_strips): the n bytes
 // from seg:start, as gathered for the sub-sprite slot.
 V2_WATCH(void v2_watch_sprite_strips(int16_t slot, uint16_t seg, uint16_t start, uint32_t n, const uint8_t* strips))

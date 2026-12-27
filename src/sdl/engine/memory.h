@@ -8,14 +8,6 @@
 // Shadow of DS segment (animation table + globals): the full 64KB DS segment.
 constexpr uint32_t V2_VM_SHADOW_SIZE = 0x10000;
 
-// V2 VM shadow DS — 64KB copy of DS segment, written by v2 VM opcodes.
-// Used by v2 renderer when V2_RENDER_FROM_SHADOW is defined.
-// Test mode's: the image of the game's state, which the verification compares with the original's DS. The game
-// build has no image — its state is the fields (g_game, v2_gamestate.h).
-#ifndef V2_ONLY
-uint8_t* v2_vm_get_shadow_ds();
-#endif
-
 // Real DS pointer (nullptr in V2_ONLY / before first frame) — gate for
 // real-vs-shadow diagnostic compares.
 uint8_t* v2_vm_get_real_ds();

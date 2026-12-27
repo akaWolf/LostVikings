@@ -118,10 +118,8 @@ int headless_check_exit(void) {
     if (g_engine.game_frame >= g_headless_max_frames) {
         v2_log(Log::Main, "HEADLESS: max-frames=%d reached, exiting cleanly\n",
                 g_headless_max_frames);
-        // Final reports (the listeners of v2_watch_final_reports) +
-        // render-diff summary (non-critical render divergences accumulated).
+        // Final reports (the listeners of v2_watch_final_reports)
         v2_watch_final_reports();
-        headless_dump_render_diff_summary();
         v2_flipring_dump();  // probe
         headless_golden_dump();
 #ifndef V2_ONLY

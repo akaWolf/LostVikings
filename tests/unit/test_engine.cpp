@@ -125,7 +125,7 @@ UNIT_TEST(engine_a_new_engines_frame_pages_and_video_start_empty) {
     CHECK_EQ(p.cell_epoch[2][32767], 0u);
     const V2Video& v = *w.parts.video;
     CHECK_EQ(v.crtc, 0u); CHECK_EQ(v.pan, 0); CHECK(!v.bg_writer);
-    CHECK_EQ(v.vga[65536 * 4 - 1], 0); CHECK_EQ(v.cov[65536 * 4 - 1], 0); CHECK_EQ(v.dac[767], 0);
+    CHECK_EQ(v.vga[65536 * 4 - 1], 0); CHECK_EQ(v.dac[767], 0);
 }
 
 UNIT_TEST(engine_a_pass_paints_the_engine_of_the_state_its_thread_renders) {
@@ -143,11 +143,10 @@ UNIT_TEST(engine_a_pass_paints_the_engine_of_the_state_its_thread_renders) {
     v2_page_tile_set(0x34, 0x0102, 0xBEEF);             // the tile word of a cell of the page of role 34h
     v2_tls_state = nullptr;
     const V2Video& v = *w.parts.video;
-    for (uint32_t i = 0; i < 12; i++) { CHECK_EQ(v.vga[at + i], val); CHECK_EQ(v.cov[at + i], 1); CHECK_EQ(v.bg[at + i], val); }
-    CHECK_EQ(v.cov[at + 12], 0);                        // the fill ends there
+    for (uint32_t i = 0; i < 12; i++) { CHECK_EQ(v.vga[at + i], val); CHECK_EQ(v.bg[at + i], val); }
+    CHECK_EQ(v.vga[at + 12], 0);                        // the fill ends there
     CHECK_EQ(v.vga[0x2000u * 4u + 1], (uint8_t)(games_px ^ 0x5C));
-    CHECK_EQ(v.cov[0x2000u * 4u + 1], 1);
-    CHECK_EQ(v.cov[0x2000u * 4u + 0], 0);               // the plane beside it is not written
+    CHECK_EQ(v.vga[0x2000u * 4u + 0], 0);               // the plane beside it is not written
     CHECK_EQ(g_engine.video.vga[at + 2], games_vga);    // the game's shadow VGA is what it was
     CHECK_EQ(g_engine.video.bg[at + 2], games_bg);
     CHECK_EQ(g_engine.video.vga[0x2000u * 4u + 1], games_px);

@@ -1,5 +1,5 @@
 // probes_video.cpp — the probes taken out of the video functions (engine/video.cpp) and of the anim commands that
-// feed them (engine/vm_anim.cpp): the tile row mover's marks of the shadow-VGA parity runs (V2_VGAPARITY), a dirty
+// feed them (engine/vm_anim.cpp): a dirty
 // rectangle of sub_1CD7D, the glyph flush's cell addresses (V2_DILOG), the render pass's sprite count, the frame
 // checksum and the flip trace of the cross-build compares (V2_FRAMESUM, V2_FLIPTRACE), the page list at a flip
 // (V2_PAGELIST_TRACE), the sprite loads of anim command 14h.
@@ -20,22 +20,6 @@
 #include "v2_gamestate.h"
 #include "v2_obj_view.h"
 #include "v2_render_funcs.h"
-
-// sub_16dc1 (a row of tiles to the DRAW page): the row base is read.
-void v2_probe_tile_row_base(GameState& g, uint16_t bx_fs, uint16_t di_vga) {
-    static const bool on = dbg::is_set("V2_VGAPARITY");
-    if (on) {
-        static int _t1 = 0;
-        static int _tcall = 0; _tcall++;
-        if ((_tcall % 25) == 1 && _t1 < 12) { _t1++;   // 1 line per 11439-mirror invocation (25 rows)
-            v2_log(Log::Probe, "16DC1-MIR bx=%04X di(930B)=%04X fs[bx]=%04X fs[bx+2]=%04X fsseg=%04X 2581=%u\n",
-                bx_fs, di_vga,
-                bx_fs < V2_FS_SHADOW_SIZE-1 ? ld16u(g.eng.mem.fs + bx_fs) : 0xEEEE,
-                bx_fs < V2_FS_SHADOW_SIZE-3 ? ld16u(g.eng.mem.fs + bx_fs + 2) : 0xEEEE,
-                g.seg_fs(), (unsigned)g.scroll_row());
-        }
-    }
-}
 
 // sub_1CD7D (the dirty flags of a rectangle): the skip and the word offset are computed.
 void v2_probe_dirty_rect(int16_t cx_x, int16_t dx_y, int16_t si_off, int16_t bp_w, int16_t ax_h, int16_t dx_skip) {

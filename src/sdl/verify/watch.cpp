@@ -14,7 +14,7 @@
 #include "verify/ds_verify.h"
 #include "verify/judge.h"
 #include "verify/meet.h"
-#include "verify/render_compare.h"
+#include "verify/picture.h"
 #include "verify/sfx_audit.h"
 #include "verify/vm_trace.h"
 #include "verify/world.h"
@@ -45,7 +45,6 @@ void v2_verify_place(V2Place at) {
     v2_vm_coll_trace_compare();
     v2_verify_anim_count(at);
     v2_audit_compare();
-    if (at == V2_AT_RENDER3) v2_verify_render_buf(g_engine.game_frame);     // the frame's last picture, pixel by pixel
     v2_verify_world(at);
     if (at == V2_AT_FRAME) v2_verify_far_seams();
 }
@@ -65,6 +64,11 @@ void v2_verify_frame_begin(V2FrameBeginPoint at) {
         v2_verify_audio_slots_symmetry(v2_vm_real_ds_ptr, v2_vm_shadow_ds, g_engine.game_frame);
         break;
     }
+}
+
+// A flip: the picture the game composes against the page that is shown.
+void v2_watch_flip(GameState& g, const uint8_t* page, const uint8_t* composed) {
+    if (!v2_fntest_running) v2_verify_picture(g, page, composed);
 }
 
 // The strip bytes a sprite's type handler is about to paint from: against the original's memory at the same

@@ -1,6 +1,5 @@
 // probes_camera.cpp — the probes taken out of the camera and scroll functions (engine/camera.cpp): the LVX trace of
-// the scroll limits (V2_LVX_TRACE), the level's FS build of sub_173c7, and the four scroll movers' marks of the
-// shadow-VGA parity runs (V2_VGAPARITY, the first 200 each).
+// the scroll limits (V2_LVX_TRACE) and the level's FS build of sub_173c7.
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -34,28 +33,4 @@ void v2_probe_173c7_dims(GameState& g, uint16_t cols) {
 void v2_probe_173c7_gscopy(uint16_t di_dest) {
     v2_log(Log::Probe, "V2-173C7-GSCOPY: di_dest=%04X (0x78 words → %04X..%04X)\n",
             di_dest, di_dest, di_dest + 0x78*2);
-}
-
-// sub_16661: the scroll tracker is about to call its mover (the mark names the mover's address).
-void v2_probe_scroll_mark_left(void) {
-    static const bool on = dbg::is_set("V2_VGAPARITY");
-    if (on) { static int _c=0; if(_c<200){_c++; v2_log(Log::Probe, "V16E75 f%d\n", g_engine.game_frame);} }
-}
-
-// sub_16661: the scroll tracker is about to call its mover (the mark names the mover's address).
-void v2_probe_scroll_mark_right(void) {
-    static const bool on = dbg::is_set("V2_VGAPARITY");
-    if (on) { static int _c=0; if(_c<200){_c++; v2_log(Log::Probe, "V16F5F f%d\n", g_engine.game_frame);} }
-}
-
-// sub_16661: the scroll tracker is about to call its mover (the mark names the mover's address).
-void v2_probe_scroll_mark_top(void) {
-    static const bool on = dbg::is_set("V2_VGAPARITY");
-    if (on) { static int _c=0; if(_c<200){_c++; v2_log(Log::Probe, "V17049 f%d\n", g_engine.game_frame);} }
-}
-
-// sub_16661: the scroll tracker is about to call its mover (the mark names the mover's address).
-void v2_probe_scroll_mark_bottom(void) {
-    static const bool on = dbg::is_set("V2_VGAPARITY");
-    if (on) { static int _c=0; if(_c<200){_c++; v2_log(Log::Probe, "V170B9 f%d\n", g_engine.game_frame);} }
 }

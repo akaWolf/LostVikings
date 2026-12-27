@@ -406,18 +406,13 @@ void v2_vga_sprite16_type4(const uint8_t* g0, uint16_t di0, int pan, int hflip, 
 void v2_vga_sprite32_type2(const uint8_t* g0, uint16_t di0, int pan, int hflip, uint8_t mask_and, int rows, uint16_t skip_tail);
 void v2_vga_copy_span(uint16_t dst, uint16_t src, uint16_t nbytes);
 void v2_vga_fill_span(uint16_t dst, uint32_t nbytes, uint8_t val);
-// The visible 320x176 window of the shadow VGA, unfolded like the real CRTC does (the pair of v2_fetch_orig_page):
+// The visible 320x176 window of the shadow VGA, unfolded like the real CRTC does:
 // rows from the CRTC start of the last flip, pitch 0x56, linear = (crtc + y * 0x56) * 4 + pan.
 int v2_vga_fetch_page(uint8_t* out, uint32_t count);
 
 // the CRTC readout of a shadow-VGA plane (v2_vga_bg_readout's addressing: byte crtc + y * 0x56 +
 // ((pan + x) >> 2), plane (pan + x) & 3, the 64K wrap) into columns 0..319 of a buffer of stride fbw
 void v2_vga_readout(uint8_t* buf, int fbw, int rows, const uint8_t* plane, uint32_t crtc, uint8_t pan, bool par_on);
-// The parity check against the real drawBuffer, covered bytes only (env V2_VGAPARITY, called from the verify):
-// returns the number of differing bytes and logs the first few; v2_vga_parity_hud = those in the HUD region
-// (addr < 0x1600).
-int v2_vga_parity_check(const uint8_t* real_drawbuffer, int log_limit);
-extern int v2_vga_parity_hud;
 
 // The DAC published to the presenter: at the frame's swap and at every palette dispatch tick of
 // v2_render_callback — the DOS DAC changes mid-frame, and the presenter shows each phase. Takes
@@ -540,7 +535,6 @@ struct V2Pages {
 
 struct V2Video {
     uint8_t vga[65536 * 4];          // the shadow VGA: linear = vga_byte_addr * 4 + plane
-    uint8_t cov[65536 * 4];          // 1 = written by a migrated v2 writer
     uint8_t bg[65536 * 4];           // the background VGA: the tile layer's plane (above)
     bool    bg_writer;               // true while a background writer paints
     // The CRTC start of the last flip and its pel pan — published by the sub_16775 mirror (the shadow-side formula).

@@ -9,7 +9,7 @@
 #include "engine/memory.h"
 #include "engine/words.h"
 #include "headless/headless_dump.h"
-#include "render.h"            // myDrawInfo: the original's DAC
+#include "render.h"            // myDrawInfo: the original's DAC and VGA
 #include "v2_ail_interp.h"
 #include "v2_callcount.h"
 #include "v2_ds_layout.h"
@@ -97,6 +97,26 @@ void compare_dac(Differences& d) {
     }
 }
 
+// The VGA: its 256 KB — four planes of 64K: the pages, the status band and what lies between them — and the start the CRT
+// controller shows from, as the last flip has set it. (Both buffers: the byte's address * 4 + the plane.)
+void compare_vga(Differences& d) {
+    if (!myDrawInfo) return;
+    const uint8_t* orig = myDrawInfo->drawBuffer;
+    const uint8_t* mine = g_engine.video.vga;
+    static_assert(sizeof myDrawInfo->drawBuffer == sizeof g_engine.video.vga, "one VGA");
+    char text[80];
+    if (memcmp(orig, mine, sizeof g_engine.video.vga) != 0)
+        for (uint32_t i = 0; i < sizeof g_engine.video.vga; i++) {
+            if (orig[i] == mine[i]) continue;
+            snprintf(text, sizeof text, "VGA %04X plane %u original %02X, engine %02X", i >> 2, i & 3, orig[i], mine[i]);
+            d.line(text);
+        }
+    if (v2_orig_crtc_start() != g_engine.video.crtc) {
+        snprintf(text, sizeof text, "the CRT controller's start original %04X, engine %04X", v2_orig_crtc_start(), g_engine.video.crtc);
+        d.line(text);
+    }
+}
+
 // How often each counted procedure was called since the first place (v2_callcount.h): a call that leaves nothing in the
 // memory — a picture, a retrace waited for — is seen here alone.
 void compare_calls(Differences& d) {
@@ -127,6 +147,7 @@ void v2_verify_world(V2Place at) {
     compare_blocks(d);
     v2_ail_interp_unlock();
     compare_dac(d);
+    compare_vga(d);
     compare_calls(d);
     v2_judge_add(V2_JS_WORLD);
     if (d.n == 0) return;

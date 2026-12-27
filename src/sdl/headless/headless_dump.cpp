@@ -19,7 +19,6 @@
 #include "../engine/memory.h"
 #include "../engine/words.h"
 #ifndef V2_ONLY
-#include "../verify/render_compare.h"   // the dirty-lag counters of the pixel compare (test mode)
 #include "../verify/judge.h"             // v2_judge_muted
 #endif
 #include "../v2_render_funcs.h"
@@ -212,31 +211,34 @@ void headless_dump_divergence(const char* source, int frame, const char* detail)
         }
     }
 
-    // 4. PPM dumps — both render buffers (viewport region 320x176).
-    // Orig side CRTC-unfolded (pitch 0x56 bytes/row).
+    // 4. PPM dumps — the page both show (viewport region 320x176), what differs in it, and the engine's composition.
     if (const uint8_t* orig_px = orig_page_unfold()) {
         char p[768];
         snprintf(p, sizeof(p), "%s/orig_buffer.ppm", subdir);
         headless_write_ppm(p, orig_px, 320, 176, myDrawInfo->drawPalette);
     }
+    static uint8_t mine_px[320 * 176];
+    const bool mine = v2_vga_fetch_page(mine_px, sizeof mine_px) != 0;
     {
         char p[768];
-        snprintf(p, sizeof(p), "%s/v2_buffer.ppm", subdir);
         // Use orig palette if available, else null (grayscale)
         const SDL_Color* pal = myDrawInfo ? myDrawInfo->drawPalette : nullptr;
+        if (mine) {
+            snprintf(p, sizeof(p), "%s/v2_buffer.ppm", subdir);
+            headless_write_ppm(p, mine_px, 320, 176, pal);
+        }
+        snprintf(p, sizeof(p), "%s/v2_composed.ppm", subdir);
         headless_write_ppm(p, g_engine.frame.render_buf, 320, 176, pal);
     }
-    if (const uint8_t* orig_px = orig_page_unfold()) {
+    if (const uint8_t* orig_px = mine ? orig_page_unfold() : nullptr) {
         char p[768];
         snprintf(p, sizeof(p), "%s/diff.ppm", subdir);
-        headless_write_diff_ppm(p, orig_px, g_engine.frame.render_buf,
-                                320, 176, myDrawInfo->drawPalette);
+        headless_write_diff_ppm(p, orig_px, mine_px, 320, 176, myDrawInfo->drawPalette);
     }
 
-    // Dump final atexit reports (the listeners of v2_watch_final_reports and the render diff summary) before
+    // Dump final atexit reports (the listeners of v2_watch_final_reports) before
     // _exit bypasses atexit handlers.
     v2_watch_final_reports();
-    headless_dump_render_diff_summary();
 
     // HEADLESS_KEEP_GOING=1 (forensics): dump the FIRST divergence but
     // keep the run alive so later verify channels (per-opcode trace_compare
@@ -270,85 +272,4 @@ void headless_install_sigsegv_handler(void) {
     signal(SIGSEGV, headless_sigsegv_handler);
     signal(SIGBUS,  headless_sigsegv_handler);
     signal(SIGABRT, headless_sigsegv_handler);
-}
-
-// ============================================================================
-// Render-diff logger (non-critical) — accumulates frames with render divergence
-// without exiting. Render divergences are common (rendering differences are
-// often visual cosmetic / known issues vs. game-state divergence which is
-// critical). Summary dumped at clean exit.
-// ============================================================================
-namespace {
-struct RenderDiffEntry {
-    int frame;
-    int viewport_diff;
-    int first_x, first_y;
-    uint32_t orig_hash, v2_hash;
-};
-constexpr int RENDER_DIFF_MAX = 10000;
-RenderDiffEntry g_render_diffs[RENDER_DIFF_MAX];
-std::atomic<int> g_render_diff_count{0};
-FILE* g_render_diff_log = nullptr;
-}
-
-void headless_log_render_diff(int frame, int viewport_diff, int x, int y,
-                               uint32_t orig_hash, uint32_t v2_hash) {
-    int idx = g_render_diff_count.fetch_add(1, std::memory_order_relaxed);
-    if (idx < RENDER_DIFF_MAX) {
-        g_render_diffs[idx] = {frame, viewport_diff, x, y, orig_hash, v2_hash};
-    }
-    // Lazy-open the log file inside dump dir on first call.
-    if (!g_render_diff_log) {
-        if (!g_dump_dir[0]) headless_dump_init(nullptr);
-        char p[768];
-        snprintf(p, sizeof(p), "%s/render_diffs.log", g_dump_dir);
-        g_render_diff_log = fopen(p, "w");
-        if (g_render_diff_log) {
-            fprintf(g_render_diff_log,
-                "# render-diff frames (non-critical, render-layer divergence)\n"
-                "# format: <frame> viewport_diff=<bytes> first@(<x>,<y>) "
-                "orig_hash=<h> v2_hash=<h>\n");
-        }
-    }
-    if (g_render_diff_log) {
-        fprintf(g_render_diff_log,
-            "%d viewport_diff=%d first@(%d,%d) orig_hash=%08X v2_hash=%08X\n",
-            frame, viewport_diff, x, y, orig_hash, v2_hash);
-        fflush(g_render_diff_log);
-    }
-}
-
-void headless_dump_render_diff_summary(void) {
-    // Dirty-lag stats: frames whose only pixel diffs matched
-    // another page of the 3-page rotation (orig dirty channels repaint a
-    // changed object on [obj+0x114D]-counted pages only — the 0x202
-    // sub-sprite channel covers 2 of 3, so one page lags a phase on real
-    // DOS hardware too). These are NOT divergences; kept as a visible count.
-#ifndef V2_ONLY   // the pixel compare is test mode's: the game has no frames to lag behind
-    {
-        if (v2_render_lag_frames)
-            fprintf(stderr, "RENDER-LAG (legit dirty-page lag): frames=%llu px=%llu\n",
-                    (unsigned long long)v2_render_lag_frames,
-                    (unsigned long long)v2_render_lag_px);
-    }
-#endif
-    int n = g_render_diff_count.load(std::memory_order_relaxed);
-    if (n == 0) return;
-    int captured = n < RENDER_DIFF_MAX ? n : RENDER_DIFF_MAX;
-    int first = g_render_diffs[0].frame;
-    int last  = g_render_diffs[captured - 1].frame;
-    fprintf(stderr, "\n========== RENDER DIFF SUMMARY ==========\n");
-    fprintf(stderr, "Total render-diff frames: %d (captured first %d)\n",
-            n, captured);
-    fprintf(stderr, "Frame range: f%d..f%d\n", first, last);
-    if (g_dump_dir[0]) {
-        fprintf(stderr, "Full per-frame log: %s/render_diffs.log\n", g_dump_dir);
-    }
-    fprintf(stderr, "Note: render diffs are NON-CRITICAL (pixel-level only,\n");
-    fprintf(stderr, "      DS state unaffected). Exit not triggered by these.\n");
-    fprintf(stderr, "==========================================\n");
-    if (g_render_diff_log) {
-        fclose(g_render_diff_log);
-        g_render_diff_log = nullptr;
-    }
 }

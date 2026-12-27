@@ -6,7 +6,7 @@
 // harness, v2_fn_test.cpp's ft_world_bind.)
 void v2_fntest_call_sub_12d2c(uint8_t* test_shadow) { GameState w{test_shadow}; v2_flash_timers_12d2c(w); }
 // Unit 72: sub_11b0b DS effects (render is a no-op in the selftest process —
-// the engine's frame.vm_in_frame=false gates v2_draw_hud_portrait; pixels are covered by A2).
+// the engine's frame.vm_in_frame=false gates v2_draw_hud_portrait; the pixels are the judge's, verify/picture.cpp).
 void v2_fntest_call_sub_11b0b(uint8_t* test_shadow) {
     GameState w{test_shadow};
     v2_portrait_sync_11b0b(w);
