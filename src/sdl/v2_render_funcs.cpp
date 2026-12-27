@@ -22,7 +22,6 @@
 #include "app/parallax.h"
 #include "debug/probes.h"
 #include "engine/camera.h"
-#include "engine/ds_hash.h"   // the verify skip set of the V2_DSHASH=2 diagnostic
 #include "engine/engine.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
@@ -373,22 +372,15 @@ void v2_swap_render_buf(GameState& g) {
         if (on >= 1) {
             uint32_t h = 2166136261u;
             if (on == 1) for (uint32_t i = 0; i < 0x10000u; i++) { h ^= g.byte(i); h *= 16777619u; }
-            // V2_DSHASH=2: the hash leaves out what legitimately differs between the test build
-            // (segments and sound handles from the DOS world) and the game build (its own): the
-            // set of the hash (engine/ds_hash.cpp) plus the DosMemAlloc segment
-            // values wherever they are stored — the registry 2E5D..2E7C, the sound base 992C, the
-            // anim chunk far-pointer segments 128D (11 words), the object columns OBJ_SPRITE_SEG
-            // 094D..0A4C, OBJ_SUB_SRC_SEG 0B4D..0C4C and OBJ_CODE_SEG 1355..137C — the AIL
-            // sequence state table 9950..9C90 (the driver's own records behind the handles).
+            // V2_DSHASH=2: the hash leaves out the words of the sound driver, 98E4h..A377h — its descriptor, the words of its
+            // calls, the five records of its sequences: the game's driver ticks on the audio device's clock, test mode's by
+            // the frame. (With V2_AIL_FRAME_TICKS=1 the game's does as well, and the two builds agree in all of the 64K.)
             if (on == 2) {
                 // V2_DSHASH_MASK=a-b,c-d (hex) adds ranges to leave out without a rebuild.
                 static uint8_t* mask = nullptr;
                 if (!mask) {
                     mask = (uint8_t*)calloc(0x10000u, 1);
-                    static const uint16_t rng[][2] = { {0x094D, 0x0A4C}, {0x0B4D, 0x0C4C}, {0x128D, 0x12A2}, {0x1355, 0x137C},
-                                                       {0x2E5D, 0x2E7C}, {0x992C, 0x992D}, {0x9950, 0x9C90} };
-                    for (uint32_t i = 0; i < 0x10000u; i++) if (v2_ds_hash_skip(i)) mask[i] = 1;
-                    for (const auto& r : rng) for (uint32_t i = r[0]; i <= r[1]; i++) mask[i] = 1;
+                    for (uint32_t i = 0x98E4; i <= 0xA377; i++) mask[i] = 1;
                     if (const char* ml = dbg::var("V2_DSHASH_MASK")) {
                         for (const char* p = ml; *p; ) {
                             char* e; long a = strtol(p, &e, 16); if (e == p) break; long b = a;

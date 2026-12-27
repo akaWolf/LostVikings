@@ -114,8 +114,8 @@ const Var k_vars[] = {
     { "V2_DRAIN_LOG", "", all,
       "LOOPTICK at every tick of a blocking loop, and every input event the recorder applies (DRAIN lines)" },
     { "V2_DSHASH", "1 or 2", all,
-      "one V2-DSHASH line per publish: the game frame, the publish counter and the FNV-1a hash of the shadow DS; 2 "
-      "leaves out what differs between the test build and the game by design" },
+      "one V2-DSHASH line per publish: the game frame, the publish counter and the FNV-1a hash of the DS; 2 leaves out "
+      "the sound driver's words, which the game ticks on the audio device's clock" },
     { "V2_DSHASH_DUMP", "<dir>", all,
       "with V2_DSHASH: the whole shadow DS as <dir>/ds_f<frame>_n<publish>.bin at the first publish and at every "
       "publish of the frames of V2_DSHASH_FRAMES" },

@@ -10,8 +10,7 @@
 //
 // Semantics are bit-identical to the old v2_vm.cpp bodies: same 131
 // polynomial, same dword order, same skip set (byte-granular bitmap built
-// from the same ranges; the dword-step hash tests the dword's FIRST byte,
-// exactly as v2_ds_hash_skip did).
+// from the same ranges; the dword-step hash tests the dword's FIRST byte).
 #pragma once
 #include <stdint.h>
 
@@ -20,10 +19,6 @@ struct V2hRange { uint16_t start, end; };   // end inclusive
 // Build the skip bitmap + the dword-grid non-skip interval list. Called once
 // (idempotent) from engine/ds_hash.cpp with the v2_ds_skip_ranges table.
 void v2h_skip_build(const V2hRange* rs, int n);
-
-// Byte-granular skip predicate (the old v2_ds_hash_skip semantics; also used
-// by the byte/word-step verify loops).
-bool v2h_ds_skip(uint32_t i);
 
 // Full-DS hash honoring the skip set (the old v2_ds_hash).
 uint32_t v2h_ds_hash(const uint8_t* ds);

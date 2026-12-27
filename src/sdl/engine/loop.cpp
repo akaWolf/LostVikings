@@ -100,18 +100,9 @@ void v2_vsync_wait_10130(GameState& g) {
     }
     while ((int16_t)g.vsync_count() >= 1) {
         if (need_quit) return;
-        // Native AIL: the DOS INT8 kept firing during vsync waits - every
-        // blocking loop in the game funnels through here (fades, transitions,
-        // level loads), so pumping per wait iteration keeps the sequencer fed
-        // instead of building tick debt that would burst-replay afterwards
-        // (user-audible: notes held long / swallowed around transitions).
-        // V2_ONLY only: in test mode ticks come solely with the clock's steps
-        // (the frame's top, a turn of a blocking loop), where both worlds stand,
-        // so both observe identical tick counts at every mirrored chain call
-        // (deterministic frame pacing).
-#ifdef V2_ONLY
-        v2_ail_pump(g);
-#endif
+        // (The sound driver ticks on through this wait: by the audio thread, on the device's clock. Where its ticks come
+        // by frames — test mode, a lockstep, V2_AIL_FRAME_TICKS=1 — they come with the steps of the port's clock alone, the
+        // frame's top and a turn of a blocking loop, and not in here: one schedule in every build.)
         v2_host_retrace_wait(g);      // the display's pace (engine/host.h)
         v2_render_callback(g);        // mirrors orig sub_10130 → sub_1797b call
     }

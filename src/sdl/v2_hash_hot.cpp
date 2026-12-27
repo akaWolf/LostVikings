@@ -37,10 +37,6 @@ void v2h_skip_build(const V2hRange* rs, int n) {
     g_ready = true;
 }
 
-bool v2h_ds_skip(uint32_t i) {
-    return i < 0x10000 ? g_skip_bm[i] : false;
-}
-
 // 4-lane ILP polynomial (user-approved change, 2026-08-14): the single
 // h=h*131+w chain serializes on the multiply latency. Four independent
 // accumulators over interleaved words + a final 131-combine keep the same

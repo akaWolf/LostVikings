@@ -1,4 +1,4 @@
-// ds_hash.cpp — the hash of a DS image by which two games are compared, and the words it passes over (ds_hash.h).
+// ds_hash.cpp — the hash of a DS image by which the players of a lockstep are compared, and the words it passes over (ds_hash.h).
 #include <cstdint>
 #include <cstddef>
 #include "engine/ds_hash.h"
@@ -30,10 +30,6 @@ static inline void v2_ds_skip_ensure() {
     }
     v2h_skip_build(rs, (int)(sizeof(rs) / sizeof(rs[0])));
     built = true;
-}
-bool v2_ds_hash_skip(uint32_t i) {
-    v2_ds_skip_ensure();
-    return v2h_ds_skip(i);
 }
 uint32_t v2_ds_hash(const uint8_t* ds) {
     v2_ds_skip_ensure();

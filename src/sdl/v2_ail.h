@@ -74,7 +74,7 @@ void v2_ail_seq_set_volume(GameState& g, uint16_t handle, uint16_t pct);
 // the timer tick — one fn67 of the game's driver, on every live instance of it under one lock
 void v2_ail_tick();
 // The game thread's pump of a world's ticks, called where the original's timer interrupt would have fired between
-// two of the game's steps (the frame's begin, a turn of the retrace wait, an iteration of a blocking loop): the
+// two of the game's steps (the frame's begin, an iteration of a blocking loop): the
 // audible world's goes to the chip's module (v2_nopl_pump — the frame mode's ticks; the real-time mode ticks on the
 // audio thread), another world's ticks are accrued here by its engine's frame counter, the frame mode's schedule.
 void v2_ail_pump(GameState& g);
