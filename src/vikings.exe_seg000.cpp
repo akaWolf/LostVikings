@@ -17220,19 +17220,6 @@ sub_177bb:
  // synthetic DS. Keep the pre-B1 unit behavior: no-op RETN.
  if (v2_fntest_running) { J(RETN(0)); }
 
- // Task #85: caller backtrace to find what fires this in orig (esp. for seqs missing in v2).
-#ifdef __linux__
- { 
-   if (g_engine.game_frame >= 1165 && g_engine.game_frame <= 1200 || g_engine.game_frame >= 1525 && g_engine.game_frame <= 1555) {
-     void* bt[10]; int n = backtrace(bt, 10);
-     char** syms = backtrace_symbols(bt, n);
-     fprintf(stderr, "ORIG-177BB-CALL[f%d]: ax=%x bx=%x ds:0x42=obj%02X — backtrace:\n",
-             g_engine.game_frame, (int)ax, (int)bx, (int)*(dw*)(raddr(ds,0x42)));
-     for (int i = 0; i < n && i < 6; i++) fprintf(stderr, "  #%d %s\n", i, syms[i]);
-     free(syms);
-   }
- }
-#endif
 	// 17329
  printf("AIL %x\n", chunk_sizes[(*(dw*)(raddr(ds,0x2E6D))) << 4]);
  // #79: the legacy SDL SFX stub (play_xmidi + deterministic-handle slot
