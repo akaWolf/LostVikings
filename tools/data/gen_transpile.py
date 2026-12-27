@@ -1102,10 +1102,10 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         L.append('  do {')
         L.append('      ObjRef _sub{vm, _si};')
         if or_flags:
-            L.append('      _sub.spr_flags((uint16_t)(_sub.spr_flags() | 0x4000));')
+            L.append('      _sub.spr_flags((uint16_t)(_sub.spr_flags() | SPRF_HIDDEN));')
             L.append('      _sub.spr_dirty((uint16_t)(_sub.spr_dirty() | 0x0200));')
         else:
-            L.append('      _sub.spr_flags((uint16_t)(_sub.spr_flags() & 0x9FFF));')
+            L.append('      _sub.spr_flags((uint16_t)(_sub.spr_flags() & ~SPRF_UNSEEN));')
             L.append('      _sub.spr_dirty(2);')
         L.append('      _si += 2;')
         L.append('  } while ((int16_t)_si < (int16_t)_cx); }')

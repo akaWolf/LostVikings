@@ -265,7 +265,7 @@ static bool v2_slot_alloc_13d68(GameState& g, uint16_t si) {
 // out-of-pool di values, so hoisting would diverge.
 static void v2_slot_init_13dd6(GameState& g, uint16_t si) {
     ObjMem self{g, si};
-    uint16_t ax = (uint16_t)(((self.flags() & 0xCE) << 3) | 0x8000);
+    uint16_t ax = (uint16_t)(((self.flags() & 0xCE) << 3) | SPRF_ACTIVE);   // OBJF_HFLIP / OBJF_VFLIP and the colours, three places up
     uint16_t cx = self.sub_end();
     uint16_t di = self.sub_slot();
     do {

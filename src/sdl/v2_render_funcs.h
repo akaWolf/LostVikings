@@ -175,7 +175,7 @@ struct V2DrawCmd {
     uint16_t seg, off;  // sprite data segment / 1-based offset
     uint16_t strips;    // [slot+0xC4D] (type 2: strips per plane)
     uint8_t  late;      // 0 = early layer, 1 = late layer
-    uint8_t  type;      // flags & 7
+    uint8_t  type;      // flags & SPRF_TYPE
     uint8_t  mand;      // the handler's column-clip mask ANDed into every strip mask (0xFF = no clip;
                         // the 1379/138B (type 2) and 0E92/0E9A (type 4) table byte of the draw's side)
     uint8_t  clip_top;  // strips (type 2: rows, type 4: 2-row units) the handler skipped at the top

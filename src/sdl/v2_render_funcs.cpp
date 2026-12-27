@@ -1392,10 +1392,10 @@ static void v2_raster_sprite(uint8_t* buf, const SpriteDraw& draw) {
         num_strips = 8; rows_per_strip = 2; bytes_per_row = 4;
     } else return;   // types 0,3,5,6,7: cs:0x0000, no renderer
 
-    // Horizontal flip: bit 9 (0x200) of flags. All three type renderers
+    // Horizontal flip: SPRF_HFLIP. All three type renderers
     // (seg003_648_proc, sub_1d3b2, loc_1d8a8) check this flag and branch to
     // mirrored rendering paths.
-    bool hflip = (flags & 0x200) != 0;
+    bool hflip = (flags & SPRF_HFLIP) != 0;
 
     // Coarse bounds check — sprite pixel size. (Display lane only; the
     // byte-exact page channel is the shadow VGA in engine/video.cpp.)
@@ -1512,7 +1512,7 @@ static void v2_draw_sprite_obj(uint8_t* buf, const GameState& g,
                                int viewport_x, int viewport_y, int obj, int late) {
     V2Pages& pages = g.eng.pages;
     uint16_t flags = g.obj_at((uint16_t)obj).spr_flags();
-    int type = flags & 7;
+    int type = flags & SPRF_TYPE;
     // debug: V2_SPR_TRACE=<from>-<to> — every sprite draw of the game-frame range with its
     // pass (early = the sub_1de05 point, late = the sub_1dd9c repaint), in draw order
     { static int tr = -1; static int f0 = 0, f1 = -1;
@@ -2141,7 +2141,7 @@ static void v2_page_list_bake(uint16_t page, const GameState& g) {
         { static int lines = 0; static const bool ws = dbg::is_one("V2_PL_WINGSTALE");
           if (ws && g.eng.view_w > 0x140 && wing_vis && c.slot <= 0xFE && lines < 200) {
               const int sfl = (int)g.obj_at((uint16_t)(c.slot)).spr_flags();
-              if (!(sfl & 0x8000) && g.obj_at((uint16_t)(c.slot)).spr_dirty_hib() == 0) {
+              if (!(sfl & SPRF_ACTIVE) && g.obj_at((uint16_t)(c.slot)).spr_dirty_hib() == 0) {
                   lines++;
                   v2_log(Log::Render, "V2-PLWS f%d page=%02X slot=%02X type=%d xy=(%d,%d) off=%04X epoch=%u alive=%d wing_vis=%d cells=%dx%d ds_fl=%04X 114D=%02X newest=%d win=[%d..%d)x[%d..%d) view=[%d..%d)x[%d..%d) view_w=%d\n",
                           g.eng.game_frame, page, c.slot, (int)c.type, c.x, c.y, c.off, c.epoch, alive, wing_vis, ncols, nrows, sfl,
@@ -2417,8 +2417,8 @@ void v2_strip_record(const GameState& g) {
     const int W = g.eng.view_w, H = g.eng.view_h, R = 64;
     for (int obj = 0xFE; obj >= 0; obj -= 2) {
         const uint16_t flags = g.obj_at((uint16_t)obj).spr_flags();
-        if (!(flags & 0x8000) || (flags & 0x6000)) continue;
-        const int type = flags & 7;
+        if (!(flags & SPRF_ACTIVE) || (flags & SPRF_UNSEEN)) continue;
+        const int type = flags & SPRF_TYPE;
         if (type != 1 && type != 2 && type != 4) continue;
         const uint16_t seg = g.obj_at((uint16_t)obj).spr_seg();
         if (!seg) continue;
@@ -2498,8 +2498,8 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
         if (only_obj >= 0 && obj != only_obj) continue;
         uint16_t flags = g.obj_at((uint16_t)obj).spr_flags();
 
-        // Must be active (bit 15) with bits 13-14 clear
-        if (!(flags & 0x8000) || (flags & 0x6000)) continue;
+        // In use, and neither the blink nor a script hides it
+        if (!(flags & SPRF_ACTIVE) || (flags & SPRF_UNSEEN)) continue;
 
         // Stage 5.1 tail: sprite-usage trace (offline PNG slicing map).
         {
@@ -2508,7 +2508,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
                 _sts = (e && *e) ? 1 : 0; if (_sts) _st = fopen(e, "a"); }
             if (_sts && _st) {
                 uint16_t t_off = g.obj_at((uint16_t)obj).spr_off();
-                int t_type = flags & 7;
+                int t_type = flags & SPRF_TYPE;
                 uint16_t t_strips = g.obj_at((uint16_t)obj).spr_strips();
                 fprintf(_st, "S %04X %d %u\n", t_off, t_type, t_strips);
             }
@@ -2520,7 +2520,7 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
         if (obj == v2_objtrace_di) {
             uint16_t t_seg = g.obj_at((uint16_t)obj).spr_seg();
             uint16_t t_off = g.obj_at((uint16_t)obj).spr_off();
-            int t_type = flags & 7;
+            int t_type = flags & SPRF_TYPE;
             int t_sz = (t_type == 1) ? 72 : (t_type == 4) ? 288
                        : 4 * (int)g.obj_at((uint16_t)obj).spr_strips() * 9;
             if (t_sz < 1) t_sz = 1;

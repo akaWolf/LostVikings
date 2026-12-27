@@ -157,7 +157,7 @@ static void v2_viking_cycle_12e84(GameState& g) {
     }
     if (si_v >= 0) {
         uint16_t di_v = g.obj_at((uint16_t)si_v).sub_slot();
-        g.obj_at((uint16_t)(di_v)).spr_flags((uint16_t)(g.obj_at((uint16_t)(di_v)).spr_flags() & (0xDFFF)));
+        g.obj_at((uint16_t)(di_v)).spr_flags((uint16_t)(g.obj_at((uint16_t)(di_v)).spr_flags() & (uint16_t)~SPRF_BLINK));
         g.obj_at(di_v).spr_dirty_lob((uint8_t)(2));
         g.active_viking((uint16_t)si_v);
         g.scroll_delta_x(5);
@@ -412,7 +412,7 @@ void v2_viking_blink_10813(GameState& g) {
             if (p_anim >= 0) {
                 uint16_t p_di = g.obj_at(prev).sub_slot();
                 ObjMem psub{g, p_di};        // previous viking's sub-sprite slot
-                psub.spr_flags(psub.spr_flags() & 0xDFFF);
+                psub.spr_flags(psub.spr_flags() & (uint16_t)~SPRF_BLINK);
                 psub.spr_dirty(2); // word write
             }
         }
@@ -434,14 +434,14 @@ void v2_viking_blink_10813(GameState& g) {
             uint16_t sub_di = g.obj_at(di).sub_slot();
             ObjMem sub{g, sub_di};                          // hidden sub-sprite slot
             v2_probe_blink_hide(g, sub_di);
-            sub.spr_flags(sub.spr_flags() | 0x2000);
+            sub.spr_flags(sub.spr_flags() | SPRF_BLINK);
             sub.spr_dirty(0x200);
         } else {
             // Bit 1 clear: show sprite
             uint16_t sub_di = g.obj_at(di).sub_slot();
             ObjMem sub{g, sub_di};                          // shown sub-sprite slot
             v2_probe_blink_show(g, sub_di);
-            sub.spr_flags(sub.spr_flags() & 0xDFFF);
+            sub.spr_flags(sub.spr_flags() & (uint16_t)~SPRF_BLINK);
             sub.spr_dirty(2);
         }
     }

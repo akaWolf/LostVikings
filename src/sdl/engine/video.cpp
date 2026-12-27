@@ -951,7 +951,7 @@ static void v2_draw_type1_1ce78(GameState& g, int16_t slot) {
         ? ld16u(v2_m2c_base + (uint32_t)0x0E25 * 16 + 0x3D) : 0;
     uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g) : nullptr;
     if (sp) {
-        int hflip = (g.obj_at((uint16_t)slot).spr_flags() & 0x200) ? 1 : 0;
+        int hflip = (g.obj_at((uint16_t)slot).spr_flags() & SPRF_HFLIP) ? 1 : 0;
         // engine mask sits at [si-1]; [84D] is the 1-based data
         // offset (si), so the strip stream starts at si-1: 4 plane passes of 2 strips, 9 bytes each.
         v2_vga_sprite8(v2_sprite_strips(g, slot, spr_seg, (uint16_t)(spr_off + cs3d - 1), 72), di_vga, pan, hflip, 0xFF);
@@ -1042,7 +1042,7 @@ static void v2_draw_type2_1d8a8(GameState& g, int16_t slot) {
         uint16_t spr_seg = g.obj_at((uint16_t)slot).spr_seg();
         uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g) : nullptr;
         if (sp && (int16_t)rows > 0) {
-            int hflip = (g.obj_at((uint16_t)slot).spr_flags() & 0x200) ? 1 : 0; // 37582
+            int hflip = (g.obj_at((uint16_t)slot).spr_flags() & SPRF_HFLIP) ? 1 : 0; // 37582
             // normal engine: AND word_1C830, 0xFF (low byte);
             // hflip variant: SHR word_1C830, 8 (high byte holds the
             // mirrored clip mask — the 1379/138B LUT words carry both).
@@ -1129,7 +1129,7 @@ static void v2_draw_type4_1d3b2(GameState& g, int16_t slot) {
         uint16_t spr_seg = g.obj_at((uint16_t)slot).spr_seg();
         uint8_t* sp = spr_seg ? v2_resolve_segment(spr_seg, g) : nullptr;
         if (sp && (int16_t)units > 0) {
-            int hflip = (g.obj_at((uint16_t)slot).spr_flags() & 0x200) ? 1 : 0; // 37060
+            int hflip = (g.obj_at((uint16_t)slot).spr_flags() & SPRF_HFLIP) ? 1 : 0; // 37060
             uint8_t mand = hflip ? (uint8_t)(col_mask >> 8) : (uint8_t)(col_mask & 0xFF);
             g.eng.draw_clip.drawn = 1; g.eng.draw_clip.mand = mand; g.eng.draw_clip.clip_top = (uint8_t)clip_top; g.eng.draw_clip.clip_bot = (uint8_t)clip_bot;   // the page lists (units)
             // 4 plane passes of `units` strips, skip_tail between the passes
@@ -1160,8 +1160,8 @@ void v2_late_sprites_1dd9c(GameState& g) {
     v2_late_list_begin();   // the display list: this pass's late set, reported as it is decided (v2_render_funcs.h)
     for (int16_t slot = 0xFE; slot >= 0; slot -= 2) {              // 37999/38032-38033
         uint16_t flags = g.obj_at((uint16_t)slot).spr_flags();
-        if (!(flags & 0x8000)) continue;                           // 38002-38003 not active
-        if (flags & 0x6000) continue;                              // 38004-38005 priority skip
+        if (!(flags & SPRF_ACTIVE)) continue;                      // 38002-38003 not active
+        if (flags & SPRF_UNSEEN) continue;                         // 38004-38005 hidden, by the blink or by a script
 
         bool force_render = (g.sprite_force_b() != 0);             // 38006-38007 test ds:9568h
         bool mode_pending = (g.obj_at((uint16_t)slot).spr_dirty_lob() != 0);  // 38008-38009 test [di+114Dh]
@@ -1177,7 +1177,7 @@ void v2_late_sprites_1dd9c(GameState& g) {
 
         // loc_1DDD2 (orig 38021-38024): dispatch cs:[(flags&7)*2 + 15CBh].
         {
-            uint16_t sprite_type = g.obj_at((uint16_t)slot).spr_flags() & 7;
+            uint16_t sprite_type = g.obj_at((uint16_t)slot).spr_flags() & SPRF_TYPE;
             uint16_t handler = 0;
             if (v2_m2c_base)
                 handler = ld16u(v2_m2c_base + (uint32_t)0x0E25 * 16
@@ -1648,14 +1648,14 @@ void v2_page_rotate_165aa(GameState& g) {
         // Do NOT clear it here — it must persist until sub_1DD9C reads it.
 }
 
-// sub_166e8 (seg000 eips 0x66e8..0x670f): mark active non-prio sprites dirty
+// sub_166e8 (seg000 eips 0x66e8..0x670f): mark the sprites that are drawn dirty
 // when their X is right of the viewport left edge (fresh column scrolled in).
 // Descending slot walk di=0xFE..0 (SUB di,2 / JNS).
 void v2_mark_dirty_left_166e8(GameState& g) {
     uint16_t dx_vp = g.viewport_x();                 // 0x66eb dx=[44]
     for (int16_t di = 0xFE; di >= 0; di -= 2) {                       // 0x66e8 / 0x670a
-        if (!(g.obj_at((uint16_t)di).spr_flags() & 0x8000)) continue;  // 0x66ef
-        if (g.obj_at((uint16_t)di).spr_flags() & 0x6000) continue;  // 0x66f7
+        if (!(g.obj_at((uint16_t)di).spr_flags() & SPRF_ACTIVE)) continue;  // 0x66ef
+        if (g.obj_at((uint16_t)di).spr_flags() & SPRF_UNSEEN) continue;  // 0x66f7
         if ((int16_t)dx_vp >= (int16_t)g.obj_at((uint16_t)di).spr_x()) continue; // 0x66ff JGE
         g.obj_at((uint16_t)di).spr_dirty_lob((uint8_t)(2));                           // 0x6705 byte
     }
@@ -1664,8 +1664,8 @@ void v2_mark_dirty_left_166e8(GameState& g) {
 void v2_mark_dirty_right_16710(GameState& g) {
     uint16_t dx_vp = g.viewport_x() + (uint16_t)(g.eng.view_w - 0x1F);   // 0x6713/0x6717 (0x121 = W - 0x1F)
     for (int16_t di = 0xFE; di >= 0; di -= 2) {
-        if (!(g.obj_at((uint16_t)di).spr_flags() & 0x8000)) continue;
-        if (g.obj_at((uint16_t)di).spr_flags() & 0x6000) continue;
+        if (!(g.obj_at((uint16_t)di).spr_flags() & SPRF_ACTIVE)) continue;
+        if (g.obj_at((uint16_t)di).spr_flags() & SPRF_UNSEEN) continue;
         if ((int16_t)dx_vp <= (int16_t)g.word((uint16_t)(di + OBJ_SPRITE_Y - 0x100))) continue; // 0x672b JLE, [di+64D]
         g.obj_at((uint16_t)di).spr_dirty_lob((uint8_t)(2));                               // 0x6731
     }
@@ -1675,8 +1675,8 @@ void v2_mark_dirty_right_16710(GameState& g) {
 void v2_mark_dirty_top_16694(GameState& g) {
     uint16_t dx_vp = g.viewport_y();                 // 0x6697 dx=[46]
     for (int16_t di = 0xFE; di >= 0; di -= 2) {
-        if (!(g.obj_at((uint16_t)di).spr_flags() & 0x8000)) continue;
-        if (g.obj_at((uint16_t)di).spr_flags() & 0x6000) continue;
+        if (!(g.obj_at((uint16_t)di).spr_flags() & SPRF_ACTIVE)) continue;
+        if (g.obj_at((uint16_t)di).spr_flags() & SPRF_UNSEEN) continue;
         if ((int16_t)dx_vp >= (int16_t)g.obj_at((uint16_t)di).spr_y()) continue; // 0x66ab JGE
         g.obj_at((uint16_t)di).spr_dirty_lob((uint8_t)(2));                           // 0x66b1
     }
@@ -1684,8 +1684,8 @@ void v2_mark_dirty_top_16694(GameState& g) {
 void v2_mark_dirty_bottom_166bc(GameState& g) {
     uint16_t dx_vp = g.viewport_y() + 0x91;          // 0x66bf/0x66c3
     for (int16_t di = 0xFE; di >= 0; di -= 2) {
-        if (!(g.obj_at((uint16_t)di).spr_flags() & 0x8000)) continue;
-        if (g.obj_at((uint16_t)di).spr_flags() & 0x6000) continue;
+        if (!(g.obj_at((uint16_t)di).spr_flags() & SPRF_ACTIVE)) continue;
+        if (g.obj_at((uint16_t)di).spr_flags() & SPRF_UNSEEN) continue;
         if ((int16_t)dx_vp <= (int16_t)g.obj_at((uint16_t)di).spr_y()) continue; // 0x66db JLE
         g.obj_at((uint16_t)di).spr_dirty_lob((uint8_t)(2));                           // 0x66dd
     }

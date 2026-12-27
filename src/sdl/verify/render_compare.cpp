@@ -355,7 +355,7 @@ void v2_verify_render_buf(int frame) {
             for (int obj = 0; obj <= 0xFE; obj += 2) {
                 uint16_t sf = ld16u(sh + obj + OBJ_SPRITE_FLAGS);
                 uint16_t rf = rl ? ld16u(rl + obj + OBJ_SPRITE_FLAGS) : 0;
-                if (!(sf & 0x8000) && !(rf & 0x8000)) continue;
+                if (!(sf & SPRF_ACTIVE) && !(rf & SPRF_ACTIVE)) continue;
                 fprintf(stderr, "  obj=%02X sh[fl=%04X xy=(%d,%d) spr=%04X:%04X sz=%04X rd=%04X pc=%04X]"
                         " rl[fl=%04X xy=(%d,%d) spr=%04X:%04X sz=%04X rd=%04X pc=%04X]%s\n",
                         obj, sf,

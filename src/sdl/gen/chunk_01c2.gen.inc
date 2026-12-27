@@ -14468,7 +14468,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
           uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.spr_flags((uint16_t)(_sub.spr_flags() & 0x9FFF));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() & ~SPRF_UNSEEN));
               _sub.spr_dirty(2);
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
@@ -14521,7 +14521,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
           uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.spr_flags((uint16_t)(_sub.spr_flags() | 0x4000));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() | SPRF_HIDDEN));
               _sub.spr_dirty((uint16_t)(_sub.spr_dirty() | 0x0200));
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
@@ -14600,7 +14600,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
           uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.spr_flags((uint16_t)(_sub.spr_flags() & 0x9FFF));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() & ~SPRF_UNSEEN));
               _sub.spr_dirty(2);
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
@@ -14653,7 +14653,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
           uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.spr_flags((uint16_t)(_sub.spr_flags() | 0x4000));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() | SPRF_HIDDEN));
               _sub.spr_dirty((uint16_t)(_sub.spr_dirty() | 0x0200));
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
@@ -14732,7 +14732,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
           uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.spr_flags((uint16_t)(_sub.spr_flags() & 0x9FFF));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() & ~SPRF_UNSEEN));
               _sub.spr_dirty(2);
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
@@ -14785,7 +14785,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p2(V2VM& vm) {
           uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.spr_flags((uint16_t)(_sub.spr_flags() | 0x4000));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() | SPRF_HIDDEN));
               _sub.spr_dirty((uint16_t)(_sub.spr_dirty() | 0x0200));
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
@@ -43555,7 +43555,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p7(V2VM& vm) {
           uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.spr_flags((uint16_t)(_sub.spr_flags() & 0x9FFF));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() & ~SPRF_UNSEEN));
               _sub.spr_dirty(2);
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }
@@ -51232,7 +51232,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c2_p9(V2VM& vm) {
           uint16_t _si = _self.sub_slot();
           do {
               ObjRef _sub{vm, _si};
-              _sub.spr_flags((uint16_t)(_sub.spr_flags() | 0x4000));
+              _sub.spr_flags((uint16_t)(_sub.spr_flags() | SPRF_HIDDEN));
               _sub.spr_dirty((uint16_t)(_sub.spr_dirty() | 0x0200));
               _si += 2;
           } while ((int16_t)_si < (int16_t)_cx); }

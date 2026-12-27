@@ -253,7 +253,7 @@ void v2_cmd_loop_1086f(GameState& g) {
     // Per-iter prelude: clear blink on viking sprite (orig eip 0x879..0x887)
     const uint16_t si_v = g.active_viking();                                          // mov si, word_288A2
     const ObjMem sprite{g, g.obj_at(si_v).sub_slot()};                               // mov di, [si+1A85h]
-    sprite.spr_flags((uint16_t)(sprite.spr_flags() & 0xDFFF));  // and word ptr [di+44Dh], 0DFFFh
+    sprite.spr_flags((uint16_t)(sprite.spr_flags() & (uint16_t)~SPRF_BLINK));  // and word ptr [di+44Dh], 0DFFFh
     sprite.spr_dirty_lob(2);                                                     // mov byte ptr [di+114Dh], 2
 
     uint16_t cmd_type = g.word((uint16_t)(bx_read + DS_CMD_BUF));

@@ -170,10 +170,10 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 int16_t off = ld16s(vm.es + anim_bx); anim_bx += 2;
                 uint16_t x = (uint16_t)(dx_base + off);
                 sub.spr_x(x);
-                if (!(sub.spr_flags() & 0x1000)) {
+                if (!(sub.spr_flags() & SPRF_X_PLACED)) {
                     sub.spr_cur_x(x);
                     sub.spr_old_x(x);
-                    sub.spr_flags(sub.spr_flags() | 0x1000);
+                    sub.spr_flags(sub.spr_flags() | SPRF_X_PLACED);
                 }
                 sub.spr_dirty(0x202);
                 si += 2;
@@ -193,7 +193,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                         ObjRef sd{vm, d};   // sub-sprite view (cursor d)
                         uint16_t ax_flip = dx2 - sd.spr_x() - sd.spr_strips();
                         sd.spr_x(ax_flip);
-                        sd.spr_flags(sd.spr_flags() | 0x200); // OR, not XOR!
+                        sd.spr_flags(sd.spr_flags() | SPRF_HFLIP); // OR, not XOR!
                         sd.spr_dirty(0x202);
                         d += 2;
                     } while ((int16_t)d < (int16_t)cx_end);
@@ -218,10 +218,10 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 int16_t off = ld16s(vm.es + anim_bx); anim_bx += 2;
                 uint16_t y = (uint16_t)(dx_base + off);
                 sub.spr_y(y);
-                if (!(sub.spr_flags() & 0x800)) {
+                if (!(sub.spr_flags() & SPRF_Y_PLACED)) {
                     sub.spr_cur_y(y);
                     sub.spr_old_y(y);
-                    sub.spr_flags(sub.spr_flags() | 0x800);
+                    sub.spr_flags(sub.spr_flags() | SPRF_Y_PLACED);
                 }
                 sub.spr_dirty(0x202);
                 si += 2;
@@ -241,7 +241,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                         ObjRef sd{vm, d};   // sub-sprite view (cursor d)
                         uint16_t ay = dx2 - sd.spr_y() - sd.spr_strips();
                         sd.spr_y(ay);
-                        sd.spr_flags(sd.spr_flags() | 0x400);
+                        sd.spr_flags(sd.spr_flags() | SPRF_VFLIP);
                         sd.spr_dirty(0x202);
                         d += 2;
                     } while ((int16_t)d < (int16_t)cx_end);
@@ -437,7 +437,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             uint8_t* dst_base = v2_resolve_segment(dst_seg, vm.g);
             if (!dst_base) return true;
             V2FarCursor dst(dst_seg, dst_off, true, vm.g);                        // es:di of the STOSBs (34FC mov di,[si+84Dh] / dec di)
-            uint8_t flags = (0x70 & (uint8_t)subs.spr_flags()) | 0x80;
+            uint8_t flags = (SPRF_COLOURS & (uint8_t)subs.spr_flags()) | 0x80;
             v2_probe_134dc_dest(vm, si_s, spr_idx, dst_seg, dst_off, dst_base);   // the first 30 loads landing near 2000h of the GS tile data
 
             // Decompress 128 strips
@@ -480,7 +480,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             return true;
         }
 
-        case 0x3288: { // [12] loc_13288: Set palette/layer bits (4-6) in sub-sprite flags.
+        case 0x3288: { // [12] loc_13288: Set the colours (SPRF_COLOURS) of sub-sprites.
             // Original: di = cmd*2 from dispatch loop (MOV di, es:[bx]; AND di, 0xFF; SHL di, 1).
             // Masked path: TEST [di+54Dh], dx is a GATE on one fixed sub-sprite (di from dispatch).
             //   If gate passes: read byte, set bits on current si. Loop si through all sub-sprites.
@@ -498,8 +498,8 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                     ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
                     if (vm.obj_at(di_dispatch).spr_class() & dx) {   // 0x54D: sub-sprite class mask (the dispatch gate)
                         uint8_t val = vm.es[anim_bx++];
-                        uint16_t bits = ((uint16_t)val << 3) & 0x70;
-                        sub.spr_flags((sub.spr_flags() & 0xFF8F) | bits);
+                        uint16_t bits = ((uint16_t)val << 3) & SPRF_COLOURS;
+                        sub.spr_flags((sub.spr_flags() & (uint16_t)~SPRF_COLOURS) | bits);
                     }
                     si += 2;
                 } while ((int16_t)si < (int16_t)end);
@@ -508,8 +508,8 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 do {                                          // loc_132BA
                     ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
                     uint8_t val = vm.es[anim_bx++];
-                    uint16_t bits = ((uint16_t)val << 3) & 0x70;
-                    sub.spr_flags((sub.spr_flags() & 0xFF8F) | bits);
+                    uint16_t bits = ((uint16_t)val << 3) & SPRF_COLOURS;
+                    sub.spr_flags((sub.spr_flags() & (uint16_t)~SPRF_COLOURS) | bits);
                     si += 2;
                 } while ((int16_t)si < (int16_t)end);
             }
@@ -549,7 +549,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                     ObjRef sub{vm, di_s};
                     if (sub.spr_class() & mask_v) {   // 0x54D: class mask
                         sub.spr_strips(ax_height);
-                        sub.spr_flags((sub.spr_flags() & 0xFFF8) | type_val);
+                        sub.spr_flags((sub.spr_flags() & (uint16_t)~SPRF_TYPE) | type_val);
                         sub.spr_dirty(0x202);
                         if (reset_data) {
                             uint16_t d = sub.spr_src_base() + 1;   // 0x0A4D: sprite source base
@@ -572,7 +572,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                         sub.spr_seg(sub.spr_src_seg());   // 0x0B4D: sprite source seg
                     }
                     sub.spr_strips(ax_height);
-                    sub.spr_flags((sub.spr_flags() & 0xFFF8) | type_val);
+                    sub.spr_flags((sub.spr_flags() & (uint16_t)~SPRF_TYPE) | type_val);
                     sub.spr_dirty(0x202);
                     di_s += 2;
                 } while ((int16_t)di_s < (int16_t)end_di);
@@ -584,7 +584,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
         case 0x3485: // [17] XOR flags 0x400
         case 0x348A: { // [18] XOR flags 0x600
             // Shared handler: ax = 0x200/0x400/0x600 depending on entry
-            uint16_t xor_val = (handler == 0x3480) ? 0x200 : (handler == 0x3485) ? 0x400 : 0x600;
+            uint16_t xor_val = (handler == 0x3480) ? SPRF_HFLIP : (handler == 0x3485) ? SPRF_VFLIP : (SPRF_HFLIP | SPRF_VFLIP);
             uint16_t si_f = vm.ds_read(DS_ANIM_SLOT);
             uint16_t mask_f = vm.ds_read(DS_ANIM_SUB_MASK);
             uint16_t end_f = vm.ds_read(DS_ANIM_SLOT_END);
@@ -700,7 +700,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 do {                                          // loc_133AE
                     ObjRef sub{vm, si_o};
                     if (sub.spr_class() & mask_o) {   // 0x54D: class mask
-                        sub.spr_flags(sub.spr_flags() | 0x4000);
+                        sub.spr_flags(sub.spr_flags() | SPRF_HIDDEN);
                         sub.spr_dirty_hib(2);
                     }
                     si_o += 2;
@@ -708,7 +708,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             } else {
                 do {                                          // loc_133C9
                     ObjRef sub{vm, si_o};
-                    sub.spr_flags(sub.spr_flags() | 0x4000);
+                    sub.spr_flags(sub.spr_flags() | SPRF_HIDDEN);
                     sub.spr_dirty_hib(2);
                     si_o += 2;
                 } while ((int16_t)si_o < (int16_t)end_o);
@@ -726,7 +726,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
                 do {                                          // loc_133ED
                     ObjRef sub{vm, si_a};
                     if (sub.spr_class() & mask_a) {   // 0x54D: class mask
-                        sub.spr_flags(sub.spr_flags() & 0x9FFF);
+                        sub.spr_flags(sub.spr_flags() & (uint16_t)~SPRF_UNSEEN);
                         sub.spr_dirty(2);
                     }
                     si_a += 2;
@@ -734,7 +734,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             } else {
                 do {                                          // loc_13409
                     ObjRef sub{vm, si_a};
-                    sub.spr_flags(sub.spr_flags() & 0x9FFF);
+                    sub.spr_flags(sub.spr_flags() & (uint16_t)~SPRF_UNSEEN);
                     sub.spr_dirty(2);
                     si_a += 2;
                 } while ((int16_t)si_a < (int16_t)end_a);

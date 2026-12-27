@@ -1357,7 +1357,7 @@ void v2_run_pause_entry(GameState& g) {
     {
         uint16_t di = g.active_viking();                  // word_288A2
         uint16_t sprite_di = g.obj_at(di).sub_slot();
-        g.obj_at((uint16_t)(sprite_di)).spr_flags((uint16_t)(g.obj_at((uint16_t)(sprite_di)).spr_flags() & (0xDFFF)));          // clear bit 13
+        g.obj_at((uint16_t)(sprite_di)).spr_flags((uint16_t)(g.obj_at((uint16_t)(sprite_di)).spr_flags() & (uint16_t)~SPRF_BLINK));          // clear bit 13
         g.obj_at((uint16_t)(sprite_di)).spr_dirty(2);                // sprite mode = 2
     }
     // Mirror orig pause-entry render block (eip 0x1bdd..0x1c00) — full set:

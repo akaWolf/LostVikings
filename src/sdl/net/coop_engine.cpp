@@ -369,7 +369,7 @@ void v2_coop_cycle(GameState& g) {
         if (found < 0) continue;
         if (k == 0) {
             uint16_t di_v = g.obj_at((uint16_t)found).sub_slot();
-            g.obj_at(di_v).spr_flags((uint16_t)(g.obj_at(di_v).spr_flags() & 0xDFFF));
+            g.obj_at(di_v).spr_flags((uint16_t)(g.obj_at(di_v).spr_flags() & (uint16_t)~SPRF_BLINK));
             g.obj_at(di_v).spr_dirty_lob((uint8_t)2);
             g.active_viking((uint16_t)found);
             g.scroll_delta_x(5);
@@ -407,7 +407,7 @@ void v2_viking_select(GameState& g) {
         if (!v2_coop_free(g.eng.coop, target, k)) continue;                                     // held by another player
         if (k == 0) {
             const uint16_t di_v = g.obj_at(target).sub_slot();
-            g.obj_at(di_v).spr_flags((uint16_t)(g.obj_at(di_v).spr_flags() & 0xDFFF));
+            g.obj_at(di_v).spr_flags((uint16_t)(g.obj_at(di_v).spr_flags() & (uint16_t)~SPRF_BLINK));
             g.obj_at(di_v).spr_dirty_lob((uint8_t)2);
             g.active_viking(target);
             g.scroll_delta_x(5);
@@ -505,7 +505,7 @@ void v2_coop_blink(GameState& g) {
         if (p.active != p.blink_prev) {
             if (p.blink_prev < 6 && (int16_t)g.obj_at(p.blink_prev).anim_idx() >= 0) {
                 ObjMem ps{g, g.obj_at(p.blink_prev).sub_slot()};
-                ps.spr_flags(ps.spr_flags() & 0xDFFF);
+                ps.spr_flags(ps.spr_flags() & (uint16_t)~SPRF_BLINK);
                 ps.spr_dirty(2);
             }
             p.blink_prev = p.active;
@@ -516,10 +516,10 @@ void v2_coop_blink(GameState& g) {
             ObjMem sub{g, g.obj_at(p.active).sub_slot()};
             if (p.blink_cnt & 2) {
                 p.blink_cnt--;
-                sub.spr_flags(sub.spr_flags() | 0x2000);
+                sub.spr_flags(sub.spr_flags() | SPRF_BLINK);
                 sub.spr_dirty(0x200);
             } else {
-                sub.spr_flags(sub.spr_flags() & 0xDFFF);
+                sub.spr_flags(sub.spr_flags() & (uint16_t)~SPRF_BLINK);
                 sub.spr_dirty(2);
             }
         }

@@ -110,7 +110,7 @@ void v2_a2_snapshot_page(const uint8_t* dsb, uint32_t crtc_offset, uint32_t pixe
                     }
                 }
                 uint16_t ofl = ld16u(dsb + (uint16_t)(tdi + OBJ_SPRITE_FLAGS));
-                if (wp_armed == 0 && (ofl & 0x8000) && oy > 0) {
+                if (wp_armed == 0 && (ofl & SPRF_ACTIVE) && oy > 0) {
                     int16_t ox = ld16s(dsb + (uint16_t)(tdi + OBJ_SPRITE_X));
                     int y = oy + 8, x = ox + 8;
                     uint16_t yh = ld16u(dsb + (uint16_t)(LUT_PAGE_ROW + 0x34 + (uint16_t)((y >> 3) * 2)));

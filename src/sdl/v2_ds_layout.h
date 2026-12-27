@@ -88,7 +88,7 @@ constexpr uint16_t DS_SPRITE_RES_BASE= 0x12ED; // sprite resource table: sprite 
 // ---------------------------------------------------------------------------
 // Object table columns (ds:[obj + COL]; obj = slot*2)
 // ---------------------------------------------------------------------------
-constexpr uint16_t OBJ_SPRITE_FLAGS  = 0x044D; // bit15 active, 13-14 prio, 9 hflip, 0-2 type
+constexpr uint16_t OBJ_SPRITE_FLAGS  = 0x044D; // the sprite word of a sprite slot (SPRF_* below); 0 with no redraw pending: the slot is free
 constexpr uint16_t OBJ_SPRITE_X      = 0x064D; // sprite world X (sub-sprite slots)
 constexpr uint16_t OBJ_SPRITE_Y      = 0x074D; // sprite world Y
 constexpr uint16_t OBJ_SPRITE_OFF    = 0x084D; // sprite data offset (1-based)
@@ -523,6 +523,20 @@ constexpr uint16_t DS_SCRATCH_28            = 0x0028; // byte_28508: game-state 
 // collision probes look the other way, and sub_13dd6 puts the bit, three places higher, into the sprite word.
 constexpr uint16_t OBJF_HFLIP = 0x0040;
 constexpr uint16_t OBJF_VFLIP = 0x0080;
+
+// OBJ_SPRITE_FLAGS, the word of a sprite slot. sub_13DD6 makes it when it hands the slots out: the slot in use, the
+// object's two mirror bits and the three bits of its colours. Every place of the original that reads or writes the
+// word is one of those named here, but for bit 3: sub_13674 sets it with type 2, nothing tests it.
+constexpr uint16_t SPRF_TYPE     = 0x0007;  // the painter (sub_1DD9C): 1, 2 and 4 have one, the others paint nothing
+constexpr uint16_t SPRF_COLOURS  = 0x0070;  // the picture's sixteen colours: sub_134DC unpacks its nibbles with 80h and these bits over them
+constexpr uint16_t SPRF_HFLIP    = 0x0200;  // the painters draw the picture mirrored
+constexpr uint16_t SPRF_VFLIP    = 0x0400;  // kept beside it for the other mirror; no painter looks at it
+constexpr uint16_t SPRF_Y_PLACED = 0x0800;  // an animation command has set the slot's Y before (sub_1323D): the first time
+constexpr uint16_t SPRF_X_PLACED = 0x1000;  // ... its X (sub_131F1); the drawn and the last position take it as well
+constexpr uint16_t SPRF_BLINK    = 0x2000;  // not drawn: the dark half of the blink of the viking switched to (sub_10753)
+constexpr uint16_t SPRF_HIDDEN   = 0x4000;  // not drawn: a script's word (opcode 3Fh, animation command 18h)
+constexpr uint16_t SPRF_ACTIVE   = 0x8000;  // the slot is in use
+constexpr uint16_t SPRF_UNSEEN   = SPRF_BLINK | SPRF_HIDDEN;   // tested together by whoever draws, cleared together by opcode 40h and animation command 19h
 
 // DS_GAME_MODE_AC: with the sign bit set sub_12d72 works on the key queue at ds:2191. 8000h — a demo: the
 // transition path of sub_116E3 sets it and loads the keys' chunk at ds:2193, and the queue is played. 8001h

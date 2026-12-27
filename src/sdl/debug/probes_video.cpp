@@ -72,7 +72,7 @@ void v2_probe_render_count(void) {
         int active = 0;
         for (int di = 0xFE; di >= 0; di -= 2) {
             uint16_t f = g_game.obj_at((uint16_t)di).spr_flags();
-            if (f & 0x8000) active++;
+            if (f & SPRF_ACTIVE) active++;
         }
         v2_log_out(Log::Probe, "V2-RENDER[%d]: lvl=%d spr=%d vp=(%d,%d) scr=(%d,%d)\n",
                dbg_cnt, g_engine.current_level, active,

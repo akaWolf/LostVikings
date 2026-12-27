@@ -204,7 +204,7 @@ void v2_vm_hflip_body_136a0(V2VM& vm, uint16_t si) {
             ObjRef sub{vm, di};
             sub.spr_x(
                     (uint16_t)(dx2 - sub.spr_x() - sub.spr_strips()));
-            sub.spr_flags(sub.spr_flags() ^ 0x200);  // XOR [di+44Dh], 200h
+            sub.spr_flags(sub.spr_flags() ^ SPRF_HFLIP);  // XOR [di+44Dh], 200h
             sub.spr_dirty(0x202);                                // [di+114Dh] = 202h
             di += 2;
         } while ((int16_t)di < (int16_t)cx);                          // CMP di,cx / JL
@@ -237,7 +237,7 @@ void v2_vm_vflip_body_13757(V2VM& vm, uint16_t si) {
             sub.spr_y(
                         (uint16_t)(dx2 - sub.spr_y()
                                        - sub.spr_strips()));
-            sub.spr_flags(sub.spr_flags() ^ 0x400);  // XOR [di+44Dh], 400h
+            sub.spr_flags(sub.spr_flags() ^ SPRF_VFLIP);  // XOR [di+44Dh], 400h
             sub.spr_dirty(0x202);                                // [di+114Dh] = 202h
             di += 2;
         } while ((int16_t)di < (int16_t)cx);                          // CMP di,cx / JL
@@ -493,7 +493,7 @@ void v2_vm_op_3F_sprites_hide(V2VM& vm) {
     uint16_t si = self.sub_slot();
     do {
         ObjRef sub{vm, si};                              // sub-sprite slot (cursor)
-        sub.spr_flags(sub.spr_flags() | 0x4000);
+        sub.spr_flags(sub.spr_flags() | SPRF_HIDDEN);
         // OR byte at [si+0x114E] with 2 — high byte of word at 0x114D
         sub.spr_dirty(sub.spr_dirty() | 0x0200);
         si += 2;
@@ -508,7 +508,7 @@ void v2_vm_op_40_sprites_show(V2VM& vm) {
     uint16_t si = self.sub_slot();
     do {
         ObjRef sub{vm, si};                              // sub-sprite slot (cursor)
-        sub.spr_flags(sub.spr_flags() & 0x9FFF);
+        sub.spr_flags(sub.spr_flags() & (uint16_t)~SPRF_UNSEEN);
         sub.spr_dirty(2);
         si += 2;
     } while ((int16_t)si < (int16_t)cx);                 // CMP si,cx / JL
