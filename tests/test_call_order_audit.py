@@ -73,15 +73,15 @@ class CallOrderAuditTest(unittest.TestCase):
         self.assertEqual(orig['sub_1434c'][-1], 'sub_10e35')        # loc_143eb: the menu's Quit
 
     def test_quit_to_dos_mirror_calls_the_chain(self):
-        # the port's quit to DOS: the archive close, sub_1686f, sub_1292f (16546 and 1754c have no
+        # the port's quit to DOS: sub_1754c, the archive close, sub_1686f, sub_1292f (16546 has no
         # mirror call — whitelisted by exact snapshot, as the fatal exit's)
         raw = audit.v2_raw_bodies()
-        self.assertEqual(audit.flatten('v2_quit_to_dos_10e35', raw), ['sub_1686f', 'sub_1292f'])
+        self.assertEqual(audit.flatten('v2_quit_to_dos_10e35', raw), ['sub_1754c', 'sub_1686f', 'sub_1292f'])
 
     def test_whitelist_snapshots_load(self):
         wl = audit.load_whitelist()
         self.assertEqual(wl[('sub_10dba', 'v2_fatal_10dba')][2],
-                         (['sub_16546', 'sub_1754c', 'sub_1686f', 'sub_1292f'], ['sub_1686f', 'sub_1292f']))
+                         (['sub_16546', 'sub_1754c', 'sub_1686f', 'sub_1292f'], ['sub_1754c', 'sub_1686f', 'sub_1292f']))
 
     def test_whitelist_snapshot_only_matches_reviewed_sequences(self):
         original = ['sub_16546', 'sub_1754c', 'sub_1686f', 'sub_1292f']

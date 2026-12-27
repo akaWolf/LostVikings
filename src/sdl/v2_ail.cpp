@@ -555,6 +555,22 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
 }
 
 // ---------------------------------------------------------------------------
+// shutdown — sub_1C22E (seg002 075E..07C2, AIL_shutdown) with its two words, the far address of a sign-off text, 0. Of the
+// sixteen handles each that has a driver behind it — the game has one — gives its timer back (sub_1C35E) and, if the driver
+// was initialised, gets the driver's function 68h with the caller's two words (sub_1C6D0): its sequences stopped and
+// released, the chip reset. Then every timer is released (sub_1C3A7), the PIT at its old rate. The port's timer is the
+// world's tick rate: at 0 no tick comes any more.
+// ---------------------------------------------------------------------------
+void v2_ail_shutdown_1c22e(GameState& g) {
+    V2SoundWorld& w = g.eng.sound;
+    if (!w.booted) return;                                               // the sound is off: no driver behind any handle
+    w.tick_hz = 0.0;
+    if (w.audible) v2_nopl_set_tick_hz(0.0);
+    const uint16_t a[3] = { rdw(g, DS_98E6_DRV), 0, 0 };
+    sh_call(w, 0x68, a, 3);
+}
+
+// ---------------------------------------------------------------------------
 // sub_17512 replica (seg000 7512h-7549h): scan the timbre bank for {patch=[9940], bank=[993E]} — six-byte entries
 // from es:0000, es = [2E6F]: the patch byte, the bank byte, the timbre's offset word. Records [9930] = the bank
 // segment, [992E] = the offset word. The scan has no end mark of its own: it walks while di <= 3F82h (JG, signed),

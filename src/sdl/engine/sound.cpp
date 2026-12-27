@@ -442,6 +442,12 @@ void v2_ail_init_17561(GameState& g) {
     // locret_17678: return (success)
 }
 
+// sub_1754C (seg000 754C..7560): the end of the sound driver. The quit to DOS calls it (0E38) and the fatal exit (0DC3).
+void v2_ail_exit_1754c(GameState& g) {
+    if (g.ail_init_done() == 0) return;     // 754C test word ptr ds:0A39Ah, 0FFFFh / 7552 jz: its start was never reached
+    v2_ail_shutdown_1c22e(g);                     // 7554 push 0 / 7556 push 0 / 7558 call far ptr sub_1C22E / 755D add sp, 4
+}
+
 // sub_1775d: load music track if changed. DS write: ds:0x25AF.
 // Mirror of seg000:15959-15980 (eip 0x775d-0x7790). Decompresses new music chunk
 // into es:di = ds:0x2E6B:0 via sub_10982 (that segment lies in the sound arena: v2's far model has it there).

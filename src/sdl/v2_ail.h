@@ -47,6 +47,9 @@ extern int v2_fntest_running;
 // (engine/sound.cpp v2_ail_init_17561); 1 once a world's driver is up
 int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size, uint16_t ds_val, uint32_t blob_size, uint32_t bank_size);
 int v2_ail_booted(const GameState& g);
+// the library's end — sub_1C22E(0, 0), called by sub_1754C (engine/sound.cpp v2_ail_exit_1754c): no tick comes any more, and
+// the driver's function 68h stops its sequences and resets the chip
+void v2_ail_shutdown_1c22e(GameState& g);
 
 // music / sequence start — the exact sub_176bd tail. si selects the slot family: 0 = music, 2/4/6/8 = the SFX
 // slots. Returns the driver handle (0xFFFF on failure).

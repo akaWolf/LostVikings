@@ -16,6 +16,7 @@ bool v2_snes_lane(const GameState& g);   // the console's sound lane hears this 
 void v2_music_start_178d6_v2(GameState& g);
 void v2_audio_tick_108c8(GameState& g);   // sub_108c8 (seg000): Sound state toggle + cleanup.
 void v2_ail_init_17561(GameState& g);   // sub_17561: AIL sound driver init.
+void v2_ail_exit_1754c(GameState& g);   // sub_1754C: its end, at the quit to DOS and at the fatal exit
 void v2_music_dispatch(GameState& g, uint16_t type_byte_offset);
 namespace fx {
 int play_sfx(GameState& g, uint16_t seq, uint16_t obj);
