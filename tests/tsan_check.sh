@@ -19,8 +19,8 @@
 #             Skipped without a content pack that has the language banks.
 #   mt32    — the canon replay's first MT32_FRAMES frames (default 1500) with SOUND = MT-32 chosen in the options: the
 #             game's MT-32 driver runs as a second instance on the audio thread, fed with the calls the game
-#             thread makes to the audible driver (src/sdl/v2_mt32.h). It is built when the audible driver boots
-#             — at the first music — from the game's DS as it stands then, and the game thread goes on storing
+#             thread makes to the audible driver (src/sdl/v2_mt32.h). It is built once the audible driver is up
+#             — from the program's start on — with the game's DS as it stood then, and the game thread goes on storing
 #             into that DS meanwhile. No ROM is needed: without one the instance still runs, unheard.
 # A scene fails on any ThreadSanitizer report (the racing places are listed), or when the run did not end by
 # itself with status 0; the locale scene also when the languages were not switched.

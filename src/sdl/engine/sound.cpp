@@ -77,6 +77,18 @@ static uint8_t* v2_resolve_snd_seg(const GameState& g, uint16_t seg, uint32_t* o
 // muted reservation. Both modes use deterministic handle so orig (real) and v2
 // (muted) reserve slots with matching handles → ds:0x990C matches in shadow.
 // v2 music play — native driver chain (fn97 register + timbres + fnAA).
+// DS paragraph for the fn97 state far pointer. In V2_ONLY the whole
+// pipeline runs with ds_val=0 (no m2c world), but the driver treats a
+// ZERO state segment as "slot free" (fn67 scan: cmp [slot.seg],0 →
+// skip) — registrations pile up and the scan walks off the slot
+// table. Use the REAL data-segment paragraph of the ported EXE:
+// seg004 sits at m2c::m+0x19F00 (_data.cpp) → paragraph 0x19F0.
+static uint16_t v2_ail_state_seg() { return v2_current_ds_val ? v2_current_ds_val : 0x19F0; }
+// the size of the sound chunk loaded at a segment; 0 = none
+static uint32_t v2_sound_chunk_size(const GameState& g, uint16_t seg) {
+    const auto it = g.eng.sound.chunk_sizes.find(seg);
+    return it != g.eng.sound.chunk_sizes.end() ? it->second : 0u;
+}
 static void v2_music_play_176bd_v2(GameState& g, uint16_t bx_seg) {
     // unit-world symmetry with the orig-side fntest RETN gate
     if (v2_fntest_running) return;
@@ -89,24 +101,10 @@ static void v2_music_play_176bd_v2(GameState& g, uint16_t bx_seg) {
     // sites use ax=0, si=0 (verified: sub_178d6 eip 0x78E1-0x78EB and the
     // sub_17561 GM site both pass ax=0, si=0).
     if (v2_ail_native_on()) {
-        // DS paragraph for the fn97 state far pointer. In V2_ONLY the whole
-        // pipeline runs with ds_val=0 (no m2c world), but the driver treats a
-        // ZERO state segment as "slot free" (fn67 scan: cmp [slot.seg],0 →
-        // skip) — registrations pile up and the scan walks off the slot
-        // table. Use the REAL data-segment paragraph of the ported EXE:
-        // seg004 sits at m2c::m+0x19F00 (_data.cpp) → paragraph 0x19F0.
-        uint16_t ail_ds = v2_current_ds_val ? v2_current_ds_val : 0x19F0;
-        uint16_t snd_base = g.seg_sound_base();
-        uint32_t blob_size = 0, bank_size = 0;
-        {   auto it = g.eng.sound.chunk_sizes.find(snd_base);
-            if (it != g.eng.sound.chunk_sizes.end()) blob_size = it->second;
-            uint16_t bank_seg = g.seg_sound3();
-            auto ib = g.eng.sound.chunk_sizes.find(bank_seg);
-            if (ib != g.eng.sound.chunk_sizes.end()) bank_size = ib->second; }
+        const uint16_t ail_ds = v2_ail_state_seg();
         v2_log(Log::Ail, "V2-AIL-MUSIC-PLAY: bx_seg=%04X ds_val=%04X blob=%u bank=%u\n",
-                bx_seg, ail_ds, blob_size, bank_size);
-        if (v2_ail_boot(g, g.eng.mem.sound, V2_SOUND_SHADOW_SIZE,
-                        ail_ds, blob_size, bank_size)) {
+                bx_seg, ail_ds, v2_sound_chunk_size(g, g.seg_sound_base()), v2_sound_chunk_size(g, g.seg_sound3()));
+        if (v2_ail_booted(g)) {
             // NO stop before the start. The orig sub_176bd tail registers a
             // new sequence directly (eip 0x76BD+: pushf/cli/fn97 — no stop
             // call); the stop that precedes a restart comes from the
@@ -378,20 +376,15 @@ uint32_t v2_snd_read_chunk(uint16_t cid, uint8_t* dest, uint32_t max) {
     return v2_chunk_read_private(cid, dest, max);
 }
 
-// sub_17561: AIL sound driver init — its DS side, at the original's place in the startup.
+// sub_17561: AIL sound driver init, at the original's place in the startup.
 // Original: the driver chain through the far stubs of seg002 — sub_1C1EA (the library's start), sub_1C537
 // (install the driver image at [992C]:[992A]), sub_1C5EF (fn64: the description table), sub_1C615 (fn65: detect),
 // sub_1C61B (fn66: the timer), sub_1C76F (fn99: the timbre cache's size), sub_1C775 (fn9A: the cache).
-// The port runs that chain on its own driver — the same image, interpreted or as its native port — in
-// v2_ail_boot (v2_ail.cpp), and not here: the first music start calls it (v2_music_play_176bd_v2), and it stores
-// the driver's own answers into the words below ([98E6], [98E8] / [98EA], [9942], [9934] / [9932], [A39A]).
-// Until then these words hold what this function puts there: the flags, the cache's size as the driver of the
-// game's configuration reports it, the cache block's segment in the order of the original's allocations.
+// The port runs that chain on its own driver — the same image, interpreted or as its native port: v2_ail_boot
+// (v2_ail.cpp), which stores the driver's answers into the words of the DS the original stores them into ([98E6],
+// [98E8] / [98EA], [9942], [9934] / [9932], [A39A]).
 void v2_ail_init_17561(GameState& g) {
     // sub_17561: AIL sound driver init. Verified with seg000 lines 17057-17149.
-    // The DS writes of the path the port's configuration takes, in the original's order; the driver's calls
-    // are v2_ail_boot's (see above).
-
     // 1. ds:A39Ah = 0 (entry)
     g.ail_init_done(0);
     // 2. ds:A378h = 0
@@ -410,35 +403,24 @@ void v2_ail_init_17561(GameState& g) {
         return;
     }
 
-    // Sound enabled path (loc_17581):
-    // 5. sub_1C537(ds:992C, ds:992A) → ds:98E6 = the driver's handle: stored by v2_ail_boot (0, the one driver).
+    // Sound enabled path (loc_17581), 5..13: v2_ail_boot's —
+    // 5. sub_1C537(ds:992C, ds:992A) → ds:98E6 = the driver's handle (0, the one driver).
     // 6. If handle == 0xFFFF → failure (loc_17679: both mute words = 8000h, the message at DS:2E05 — "Unable
     //    to initialize sound card.  Defaulting to no sound..." —, a wait of 7D0h, then loc_17693). The port's
-    //    driver is the image the archive holds — its install does not fail; the exit is v2_ail_boot's, for the
-    //    one failure its chain can meet (8 below).
-
+    //    driver is the image the archive holds — its install does not fail; the exit is there for the one
+    //    failure the chain can meet (8 below).
     // 7. sub_1C5EF(handle) → ds:98EA = dx, ds:98E8 = ax: the far address of the driver's description table.
-    //    v2_ail_boot stores the driver's; until then the segment word holds FFFFh.
-    g.sound_field_8ea(0xFFFF);
-
     // 8. sub_1C615 (fn65, the device's detection with the four configuration words [86BA]..[86C0]) → ax;
-    //    0 → failure (loc_17679, as at 6). v2_ail_boot makes the call and takes that exit when the driver
-    //    answers 0; the port's chip answers the detection.
-
+    //    0 → failure (loc_17679, as at 6). The port's chip answers the detection.
+    //    sub_1C61B (fn66, the timer) with four words of the description table.
     // 9. sub_1C76F(handle) → ds:9942 = ax, the timbre cache's size: E00h is what the Sound Blaster Pro FM
-    //    driver answers (fn99) — v2_ail_boot stores the driver's answer again at the boot.
-    g.sound_field_942(0x0E00);
-
+    //    driver answers (fn99).
     // 10. ds:A39A = 1
-    g.ail_init_done(1);
-
-    // 11. sub_10D96(bx=0xE00, ax=0) → DosMemAlloc → ds:9934 = segment
-    g.xmi_buf_ptr(v2_alloc_recorded_10d9f(g, 0xE1));
-    v2_far_allocated(g.eng.mem, V2_DOS_CACHE, g.xmi_buf_ptr(), 0xE1);   // (engine/memory.h: where the block came to lie)
-    // 12. ds:9932 = 0
-    g.sound_init_932(0);
-
-    // 13. CALLF sub_1C775 (fn9A: the cache block handed to the driver) — v2_ail_boot's.
+    // 11. sub_10D96(bx=0xE00, ax=0) → DosMemAlloc → ds:9934 = segment; 12. ds:9932 = 0
+    // 13. CALLF sub_1C775 (fn9A: the cache block handed to the driver)
+    if (!v2_ail_boot(g, g.eng.mem.sound, V2_SOUND_SHADOW_SIZE, v2_ail_state_seg(),
+                     v2_sound_chunk_size(g, g.seg_sound_base()), v2_sound_chunk_size(g, g.seg_sound3())))
+        return;                                                            // loc_17679: the words are its
 
     // 14. If ds:86B6h == 8 → ds:A378 = 1
     if (g.sound_card() == 8) {

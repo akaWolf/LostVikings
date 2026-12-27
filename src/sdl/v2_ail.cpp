@@ -131,7 +131,7 @@ static uint16_t v2_ailnat_dispatch(uint16_t fn, const uint16_t* a, int argc) {
     case 0xBA: v2_ailnat_fnBA_send_cv_msg_27e6(a[1], a[2], a[3]); return 0;
     case 0xBB: v2_ailnat_fnBB_send_sysex_msg_280a(); return 0;
     case 0xBC: v2_ailnat_fnBC_write_display_280f(); return 0;
-    case 0xBD: v2_ailnat_fnBD_install_callback_37ae(a[1], a[2], v2_ail_interp_drv_para()); return 0;
+    case 0xBD: v2_ailnat_fnBD_install_callback_37ae(a[1], a[2], v2_ailnat_self_seg()); return 0;
     case 0xBE: v2_ailnat_fnBE_cancel_callback_37d4(); return 0;
     case 0xBF: return v2_ailnat_fnBF_lock_channel_3e20();
     case 0xC0: v2_ailnat_fnC0_map_seq_channel_3b10(a[1], a[2], a[3]); return 0;
@@ -168,9 +168,10 @@ static constexpr uint16_t DS_992C_SND  = 0x992C;  // sound window base segment
 static constexpr uint16_t DS_A378_BUSY = 0xA378;  // async-install busy flag
 static constexpr uint16_t DS_A39A_INIT = 0xA39A;  // sound-init done flag
 
-// The timbre cache fn9A hands to the driver is the world's own (v2_ail.h V2SoundWorld::cache, which says where
-// the original has it), mapped at a fake paragraph above 640K.
-static constexpr uint16_t CACHE_PARA = 0xEC00;
+// The timbre cache fn9A hands to the driver is the world's own (v2_ail.h V2SoundWorld::cache), mapped at the segment of
+// the block sub_10D96 has from DOS for it. A state image written before the driver was started where the original starts it
+// names the cache by a paragraph above 640K, in the DS and in the driver's memory: it is mapped there as well.
+static constexpr uint16_t OLD_IMAGE_CACHE_PARA = 0xEC00;
 uint8_t* v2_ail_cache_data(uint32_t* size) { if (size) *size = (uint32_t)sizeof(g_engine.sound.cache); return g_engine.sound.cache; }
 uint8_t* v2_ail_cache_of(const GameState& g) { return g.eng.sound.cache; }
 // (Whether a world's driver is up and its tick rate are the world's booted and tick_hz.)
@@ -347,7 +348,9 @@ static uint16_t v2_ail_pit_callback() { return 0x7FFF; }
 #endif
 
 // ---------------------------------------------------------------------------
-// boot — exact sub_17561 tail over the interpreter
+// boot — sub_17561, 7581h..7633h, over the port's driver: called by the mirror of that procedure at its place in the
+// startup (v2_ail_init_17561, engine/sound.cpp). 1: the driver is up; 0: it is not, and the mute words are set as
+// the original's exit loc_17679 sets them when the device is not there.
 // ---------------------------------------------------------------------------
 int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
                            uint16_t ds_val, uint32_t blob_size, uint32_t bank_size) {
@@ -383,8 +386,8 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
         v2_ailnat_set_io(dry_out, dry_in);
         v2_ailnat_map_segment(snd_base, snd, snd_size);
         v2_ailnat_map_state(ds_val, g);
-        v2_ailnat_map_segment(CACHE_PARA, w.cache, sizeof(w.cache));
-        v2_ailnat_set_self_seg(v2_ail_interp_drv_para());
+        v2_ailnat_map_segment(OLD_IMAGE_CACHE_PARA, w.cache, sizeof(w.cache));
+        v2_ailnat_set_self_seg(snd_base);
         v2_ailnat_use(was);
         v2_ail_interp_unlock();
     } else {
@@ -409,29 +412,29 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
 #endif
     v2_ail_interp_map_segment(snd_base, snd, snd_size);       // whole sound arena
     v2_ail_interp_map_state(ds_val, g);                       // the game DS (state blocks!): the state itself
-    v2_ail_interp_map_segment(CACHE_PARA, w.cache, sizeof(w.cache));
+    v2_ail_interp_map_segment(OLD_IMAGE_CACHE_PARA, w.cache, sizeof(w.cache));
+    // The driver runs at the head of the sound arena, where the original has it: the segment it stores as its own.
+    if (!v2_ailnat_mode()) v2_ail_interp_set_code_para(snd_base);
 #ifndef HEADLESS
     // UX stage 11: the MT-32 world — the paragraphs the game's pointers use (bank [2E6F], SFX set [2E6D], track [2E6B])
     v2_mt32_publish(g, ds_val, snd, snd_base, snd_size, bank_seg, rdw(g, 0x2E6D), rdw(g, 0x2E6B));
 #endif
     if (v2_ailnat_mode()) {
         // Native surface boots on the same world: same blob image, the same
-        // audible io hooks, the identical segment map, and the interp's fake
-        // blob paragraph as the self-segment so DS cells stay byte-equal.
+        // audible io hooks, the identical segment map, and the blob's segment
+        // as its own — the original's, so the DS cells are byte-equal.
         v2_ailnat_load(snd, blob_size);
         v2_ailnat_set_io(v2_nopl_sbpro_out, v2_nopl_sbpro_in);
         v2_ailnat_map_segment(snd_base, snd, snd_size);
         v2_ailnat_map_state(ds_val, g);
-        v2_ailnat_map_segment(CACHE_PARA, w.cache, sizeof(w.cache));
-        v2_ailnat_set_self_seg(v2_ail_interp_drv_para());
+        v2_ailnat_map_segment(OLD_IMAGE_CACHE_PARA, w.cache, sizeof(w.cache));
+        v2_ailnat_set_self_seg(snd_base);
         v2_log(Log::Ail, "V2-AILNAT: native sequencer surface armed\n");
     }
     }   // (the audible world)
 
     // --- sub_17561 tail, DS effects included --------------------------------
-    // (eip 0x7561 [A39A] = 0 and 0x7567 [A378] = 0 are the function's entry: v2_ail_init_17561 stored them at
-    // the startup, the original's place — and [A378] may hold 1 since (763D, the [86B6] == 8 case), which the
-    // timbre loop of the music start this boot runs in tests.)
+    // (eip 0x7561 [A39A] = 0 and 0x7567 [A378] = 0 are the function's entry: v2_ail_init_17561.)
     // sub_1c537 install: returns the driver id; single-blob model → 0.
     wrw(g, DS_98E6_DRV, 0);                      // eip 0x7591
     uint16_t drv = 0;
@@ -507,9 +510,23 @@ int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size,
     }
     // cache alloc (sub_10d96) → [9934]:[9932]; fn9A(drv, off, seg, size)
     if (cache_size != 0) {
-        wrw(g, DS_9934_SEG, CACHE_PARA);            // eip 0x7615
+        const uint16_t paragraphs = (uint16_t)((cache_size >> 4) + 1);   // 0D96 shr bx, 4 / inc bx
+        const uint16_t cache_seg = v2_alloc_recorded_10d9f(g, paragraphs);
+        v2_far_allocated(g.eng.mem, V2_DOS_CACHE, cache_seg, paragraphs);   // (engine/memory.h: where the block came to lie)
+        v2_ail_interp_lock();
+        if (w.audible) {
+            v2_ail_interp_use(0);
+            v2_ail_interp_map_segment(cache_seg, w.cache, sizeof(w.cache));
+            if (v2_ailnat_mode()) v2_ailnat_map_segment(cache_seg, w.cache, sizeof(w.cache));
+        } else {
+            V2NatWorld* const was = v2_ailnat_use(w.nat);
+            v2_ailnat_map_segment(cache_seg, w.cache, sizeof(w.cache));
+            v2_ailnat_use(was);
+        }
+        v2_ail_interp_unlock();
+        wrw(g, DS_9934_SEG, cache_seg);             // eip 0x7615
         wrw(g, DS_9932_OFF, 0);                     // eip 0x7618
-        uint16_t a[4] = { drv, 0, CACHE_PARA, cache_size };
+        uint16_t a[4] = { drv, 0, cache_seg, cache_size };
         sh_call(w, 0x9A, a, 4);
     }
     // (orig eip 0x7636: the [86B6]==8 case and, with [86B8]==3, the MT-32's timbre sequence — chunk 215h loaded

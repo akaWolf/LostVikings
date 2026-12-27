@@ -1430,6 +1430,7 @@ void v2_ailnat_send_midi_message_2629(uint16_t status, uint16_t d1, uint16_t d2)
 // (The code segment the blob records as its own — fn64 stores cs at device_name_s, cs:0xD1, and returns the
 // descriptor DDT as cs:0xC7 — is the instance's self_seg, V2NatWorld above.)
 void v2_ailnat_set_self_seg(uint16_t seg) { g_natw->self_seg = seg; }
+uint16_t v2_ailnat_self_seg(void) { return g_natw->self_seg; }
 uint16_t v2_ailnat_last_dx(void) { return g_natw->last_dx; }
 
 // 1383 set_IO_parms: the adapter's I/O addresses from the io base ([bp+6]): the Sound Blaster Pro's mixer chip at

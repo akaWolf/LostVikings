@@ -110,15 +110,15 @@ public:
     bool trace = false;          // V2_AIL_TRACE=1 — per-instruction log
     int  fault = 0;              // non-zero: interpreter hit something unmodeled
     char fault_msg[128] = {0};
-    // Code paragraph the blob RUNS at. Shadow instance keeps the fake
-    // DRV_PARA + drv_copy arena (its world never dereferences the value).
-    // The REAL instance sets this to the game's actual blob segment ([992C])
+    // Code paragraph the blob RUNS at: the fake DRV_PARA + drv_copy arena for
+    // an instance of the port's own (the sink's, the MT-32's).
+    // The two worlds' instances set this to the game's actual blob segment ([992C])
     // so code fetches AND intra-blob data (the fn64 descriptor, the fn65
     // config writes, the cs:0x2957 callback cell) all resolve through the
     // flat DOS-arena mapping — the ORIGINAL m2c code then reads the very
     // same bytes (LES bx,[98E8] with dx=cs=real segment), which is what the
     // former SDL init stubs used to fake. drv_copy stays a dead placeholder
-    // for the real instance.
+    // for these two.
     uint16_t code_para = DRV_PARA;
 
     // ------------------------------------------------------------------ setup
@@ -884,8 +884,8 @@ uint16_t v2_ail_interp_peek(uint16_t off) {
     return g_ail.rd16(g_ail.code_para, off);
 }
 
-// Run the blob at its REAL paragraph (flat-arena resolve for code and
-// intra-blob data) instead of the fake DRV_PARA copy. Real instance only.
+// Run the blob at its REAL paragraph (resolved in the world's own memory for
+// code and intra-blob data) instead of the fake DRV_PARA copy.
 void v2_ail_interp_set_code_para(uint16_t para) {
     g_ail.code_para = para;
 }
@@ -895,16 +895,18 @@ void v2_ail_interp_set_code_para(uint16_t para) {
 uint16_t v2_ail_interp_last_dx() { return g_ail.r.dx; }
 
 // stage 6.1 w3: unit-check surface for the native sequencer port.
-// Raw pointer to the CURRENT instance's blob image (code+live data) and
-// swappable IO hooks so the unit judge can capture the OUT stream.
+// Raw pointer to the CURRENT instance's blob image (code+live data), where
+// it runs, and swappable IO hooks so the unit judge can capture the OUT stream.
 uint8_t* v2_ail_interp_data_raw(uint32_t* size_out) {
     if (size_out) *size_out = g_ail.drv_size;
-    return g_ail.drv;
+    if (!g_ail.drv) return nullptr;
+    const V2StateView* st = nullptr; uint16_t at = 0;
+    return g_ail.mem(g_ail.code_para, 0, 1, &st, &at);
 }
-// The shadow instance's fake blob paragraph — the native-port unit judge
-// plants far fixtures (timbre records) inside the same 64K arena so both
+// The paragraph it runs at — the native-port unit judge
+// plants far fixtures (timbre records) inside the same 64K so both
 // executors resolve identical bytes.
-uint16_t v2_ail_interp_drv_para() { return AilInterp::DRV_PARA; }
+uint16_t v2_ail_interp_drv_para() { return g_ail.code_para; }
 
 void v2_ail_interp_set_io_hooks(void (*o)(uint16_t, uint8_t),
                                            uint8_t (*i)(uint16_t)) {

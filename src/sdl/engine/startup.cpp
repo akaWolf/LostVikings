@@ -457,7 +457,7 @@ void v2_startup(GameState& g) {
     v2_dos_init_12948(g);   // PRNG seed
     v2_open_data_dat_12989(g);   // DATA.DAT open + header
     v2_alloc_segments_12ab8(g);   // segment alloc + chunk decompress (level tables)
-    v2_ail_init_17561(g);   // AIL sound init: the DS side (the driver's chain runs at the first music start — v2_ail_boot)
+    v2_ail_init_17561(g);   // AIL sound init: the driver is up from here on (v2_ail_boot)
     v2_vga_modex_init_167ff(g);   // VGA Mode X: the DS flags (the port sets no video mode)
     v2_game_state_init_12ca3(g);   // game state clear
     v2_start_level_set_108b8(g);   // starting level + health

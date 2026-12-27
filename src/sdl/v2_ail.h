@@ -16,10 +16,8 @@ struct V2SoundWorld {
     bool audible = false;                        // the game's own world
     bool booted = false;                         // the driver is up: sub_17561's tail has run on this world
     double tick_hz = 0.0;                        // the driver's tick rate: two per refresh (v2_timing.h); 0 before the boot
-    // The timbre cache fn9A hands to the driver. Original: sub_10d96(0, 0xE00) →
-    // a DOS allocation recorded in [9934]:[9932]. Our cache lives in a private
-    // arena mapped at a fake paragraph above 640K (no collision with real
-    // game segments, see v2_ail_interp service paragraphs).
+    // The timbre cache fn9A hands to the driver: the block sub_10D96 has from DOS for the size fn99 answers (E00h: the
+    // Sound Blaster Pro FM's), recorded in [9934]:[9932] — the last of the original's allocations (engine/memory.h).
     // UX stage 8 tails: the cache is part of the state image (the "AILC" block) —
     // without it a loaded state (or a joining lockstep client) runs the sound
     // driver on another timbre cache than the world it copies and the driver's DS
@@ -45,7 +43,8 @@ int v2_ail_native_on();
 // The unit-world marker: set by v2_fn_test.cpp (absent in V2_ONLY builds).
 extern int v2_fntest_running;
 
-// boot — the exact sub_17561 tail over the driver; 1 once a world's driver is up
+// boot — sub_17561's calls of the driver (7581h..7633h), at the procedure's place in the startup
+// (engine/sound.cpp v2_ail_init_17561); 1 once a world's driver is up
 int v2_ail_boot(GameState& g, uint8_t* snd, uint32_t snd_size, uint16_t ds_val, uint32_t blob_size, uint32_t bank_size);
 int v2_ail_booted(const GameState& g);
 

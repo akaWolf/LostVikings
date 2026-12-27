@@ -388,7 +388,7 @@ namespace {
 // ---------------------------------------------------------------------------
 // Base of the tick clock: samples already played when the driver booted.
 // Without it the sequencer would owe ticks for all the audio time that
-// passed before the first music start and slam through them at once.
+// passed before the driver's start and slam through them at once.
 uint64_t g_base_samples = 0;
 
 // The real-time schedule: tick n at g_base_samples + n * samples per tick — the audio

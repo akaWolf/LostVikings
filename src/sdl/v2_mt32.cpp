@@ -463,15 +463,14 @@ void build(uint32_t rate) {
     g_munt_mode = munt_mode();
     if (g_munt_mode && !g_synth_open) g_toast.store(munt_open(rate) ? 1 : 2, std::memory_order_release);   // without ROMs the driver still runs (the dump); the mix falls through to the OPL. Already open: v2_mt32_prepare did it before the game booted
     else { snprintf(g_status, sizeof g_status, "MT-32 world -> SC-55"); g_toast.store(0, std::memory_order_release); }
-    // the boot chain: the transcript, always. The audible driver of this build boots
-    // lazily, inside the first music play (v2_music_play_176bd_v2 -> v2_ail_boot), so a
-    // ring armed from the start (v2_mt32_prepare) holds the first scene's stop-all and
-    // its track load AHEAD of fn64 — while the game booted its driver (and, with the
-    // MT-32, registered the 0x215 preload in slot 0) at program start, before any scene:
-    // that stop-all (FM handle FFFF, nothing registered there in the FM world) is what
-    // released the preload, and the track load came after the preload had used the
-    // buffer. Replaying the transcript first restores the game's order; the ring's own
-    // copy of the chain (fn64 .. fn9A, or fn99 answering 0) is skipped in the pump.
+    // the boot chain: the transcript, always. The audible driver boots at the program's
+    // start (v2_ail_init_17561 -> v2_ail_boot), as the game's does, which with the MT-32
+    // registers the 0x215 preload in slot 0 there, before any scene: the first scene's
+    // stop-all (FM handle FFFF, nothing registered there in the FM world) is what
+    // releases the preload, and its track load comes after the preload has used the
+    // buffer. A ring armed from the start (v2_mt32_prepare) holds the chain at its head,
+    // a world that is switched on later has only the transcript — replayed here either
+    // way; the ring's own copy (fn64 .. fn9A, or fn99 answering 0) is skipped in the pump.
     if (!g_init_done) { v2_log(Log::Mt32, "V2-MT32: the driver boot chain was not seen yet — waiting\n"); return; }
     for (int i = 0; i < g_init_n; i++) run_call(g_init[i]);
     g_skip_boot_copy = true; g_in_boot_copy = false;
@@ -580,8 +579,7 @@ namespace {
 // ARMED now — every event from the game's first scene on is in the ring (its
 // stop-all, its track load, the driver calls), build() replays the boot chain
 // from the transcript ahead of them (the game's order: the driver boots at
-// program start, the audible driver of this build lazily at the first music
-// play) and the instance runs in step with the audible driver: the module
+// program start) and the instance runs in step with the audible driver: the module
 // plays the first note itself, nothing to resume, the OPL is never heard.
 // Armed at the first game frame instead
 // (v2_mt32_service), the world came up after the logo track had started: the
