@@ -347,11 +347,7 @@ static bool v2_sprite_res_lookup_12f82(GameState& g, uint16_t chunk_id, uint16_t
 // spawn scratch (ds:34/36/38/374/6C/6E/42/3E0/3E2). CF=1 when the sprite
 // resource lookup (sub_12f82) fails; the caller (sub_13809) then frees the slot.
 static bool v2_obj_template_init_13e52(GameState& g, uint16_t si, uint16_t bx) {
-    // v2-only resolve guard: orig es=ds:2E67 is always mapped; outside verify
-    // v2 needs the shadow animdata snapshot before templates can be read
-    // (v2_resolve_segment maps the segment word onto it).
-    if (!v2_replay_verify_active && !g.eng.mem.animdata_valid) return true;
-    uint8_t* aes = v2_resolve_segment(g.seg_anim(), g); // 0x3e52 mov es, ds:2E67h
+    const V2Seg es(g, g.seg_anim());                    // 0x3e52 mov es, ds:2E67h
     ObjMem obj{g, si};   // spawned object slot view
     obj.anim_idx(g.scratch_34());            // 0x3e56 [si+16ED] = ds:34
     obj.anim_sub(g.scratch_36());            // 0x3e5d [si+16C5] = ds:36
@@ -359,29 +355,29 @@ static bool v2_obj_template_init_13e52(GameState& g, uint16_t si, uint16_t bx) {
     obj.spawn_pool(g.spawn_pool_sel());      // 0x3e6b [si+169D] = ds:374
     g.spawn_pool_sel(0);                              // 0x3e72 ds:374 = 0
     uint16_t sprite_base = 0;
-    if (v2_sprite_res_lookup_12f82(g, ld16u(aes + bx), &sprite_base)) {
+    if (v2_sprite_res_lookup_12f82(g, es.word(bx), &sprite_base)) {
         // the level loads no such sprite bank: the object never spawns (sub_13809 frees the slot
         // on this CF) — reported for the content checks; ds:34/36 still hold the class and the
         // spawn index sub_13809 staged (v2_content_miss_report, debug/probes.cpp)
-        v2_content_miss_report("V2-SPAWN-FAIL", g, g.scratch_34(), ld16u(aes + bx), g.scratch_36());
+        v2_content_miss_report("V2-SPAWN-FAIL", g, g.scratch_34(), es.word(bx), g.scratch_36());
         return true;                                                   // 0x3e7e JC -> RETN (CF=1)
     }
     obj.sprite_base(sprite_base);                             // loc_13e81 [si+1855] = ax
     // 0x3e85: orig reads WORD es:[bx+2]; TEST ax,80h and AND ax,7Fh only see
     // the low byte, so a byte read is bit-identical.
-    uint8_t ss_byte = aes[(uint16_t)(bx + 2)];
+    uint8_t ss_byte = es.byte((uint16_t)(bx + 2));
     if (ss_byte & 0x80) g.spawn_pool_sel((uint16_t)(g.spawn_pool_sel() + 2)); // 0x3e8e ds:374 += 2
     obj.sub_count((uint16_t)(ss_byte & 0x7F));                // loc_13e93 [si+1AD5]
-    obj.pc((uint16_t)(ld16u(aes + (uint16_t)(bx + 3)) + 3)); // 0x3e9a [si+132D]
+    obj.pc((uint16_t)(es.word((uint16_t)(bx + 3)) + 3)); // 0x3e9a [si+132D]
     obj.code_seg(g.seg_anim());                        // 0x3ea5 [si+1355] = ds:2E67
-    obj.res_handle(ld16u(aes + (uint16_t)(bx + 7)));   // 0x3eac [si+15AD]
-    obj.width((uint16_t)aes[(uint16_t)(bx + 9)]);            // 0x3eb4 ah=0; al=es:[bx+9]
-    obj.height((uint16_t)aes[(uint16_t)(bx + 0xA)]);          // 0x3ebe (ah still 0)
-    obj.res_cost(ld16u(aes + (uint16_t)(bx + 0xB))); // 0x3ec6 [si+15D5]
-    obj.state_idx(ld16u(aes + (uint16_t)(bx + 0xD))); // 0x3ece [si+15FD]
-    obj.class_bits(ld16u(aes + (uint16_t)(bx + 0xF))); // 0x3ed6 [si+1625]
-    obj.vel_x_max(ld16u(aes + (uint16_t)(bx + 0x11)));// 0x3ede [si+178D]
-    obj.vel_y_max(ld16u(aes + (uint16_t)(bx + 0x13)));// 0x3ee6 [si+17B5]
+    obj.res_handle(es.word((uint16_t)(bx + 7)));   // 0x3eac [si+15AD]
+    obj.width((uint16_t)es.byte((uint16_t)(bx + 9)));            // 0x3eb4 ah=0; al=es:[bx+9]
+    obj.height((uint16_t)es.byte((uint16_t)(bx + 0xA)));          // 0x3ebe (ah still 0)
+    obj.res_cost(es.word((uint16_t)(bx + 0xB))); // 0x3ec6 [si+15D5]
+    obj.state_idx(es.word((uint16_t)(bx + 0xD))); // 0x3ece [si+15FD]
+    obj.class_bits(es.word((uint16_t)(bx + 0xF))); // 0x3ed6 [si+1625]
+    obj.vel_x_max(es.word((uint16_t)(bx + 0x11)));// 0x3ede [si+178D]
+    obj.vel_y_max(es.word((uint16_t)(bx + 0x13)));// 0x3ee6 [si+17B5]
     uint16_t pos_x = g.text_col();                                     // 0x3eee ax = ds:6C
     obj.world_x(pos_x);                                       //        [si+173D] = ax
     obj.x_prev(pos_x);                                       //        [si+13A5] = ax

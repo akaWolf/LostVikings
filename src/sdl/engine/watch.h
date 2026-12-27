@@ -65,7 +65,7 @@ V2_WATCH(void v2_watch_vm_object_begin(GameState& g, uint16_t obj, int slot))
 V2_WATCH_R(V2WatchStep, v2_watch_vm_step_begin(GameState& g, uint16_t obj))
 V2_WATCH(void v2_watch_vm_step_end(const V2WatchStep& before, GameState& g, uint16_t obj, int slot, uint8_t opcode,
                                    uint16_t pc_before, uint16_t pc_after, uint16_t acc_before, uint16_t acc_after,
-                                   const uint8_t* es))
+                                   uint16_t es))
 
 // The collision VM (engine/vm_collision.cpp v2_run_collision_vm): one instruction — before it runs, and after;
 // what a listener took before it travels to the end in V2WatchCollStep.

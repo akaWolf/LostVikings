@@ -12,6 +12,7 @@
 #include "debug/probes.h"
 #include "debug/vars.h"
 #include "engine/engine.h"
+#include "engine/fntest.h"   // a script's segment given by its bytes (v2_fntest_seg_at)
 #include "engine/loop.h"
 #include "engine/memory.h"
 #include "engine/sound.h"
@@ -611,7 +612,7 @@ void v2_vm_replay_anim_cmd(uint8_t* ds_before, uint8_t* ds_after, uint8_t* es_pt
     GameState replay{anim_replay_shadow};
     V2VM vm{replay};
     // The VM runs on a state over the full 64 KB copy (not the 0x1C00 snapshot): its reads reach any address
-    vm.es = es_ptr;
+    vm.es = v2_fntest_seg_at(replay, es_ptr);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = obj_idx;
     vm.slot = obj_idx / 2;

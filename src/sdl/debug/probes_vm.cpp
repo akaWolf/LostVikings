@@ -162,7 +162,7 @@ void v2_probe_anim_frame_entry(V2VM& vm, uint16_t anim_bx, uint16_t di) {
             anim_debug = true;
             v2_log_out(Log::Probe, "V2-VM: anim frame entry: obj=%d anim_bx=0x%04X first_byte=0x%02X timer(0x78)=0x%04X timer_saved(OBJ_ANIM_TIMER)=0x%04X\n",
                    vm.obj, anim_bx, first_byte, vm.ds_read(DS_ANIM_TIMER), vm.obj_at(di).anim_timer());
-            v2_log_out(Log::Probe, "  es=%p code_seg=0x%04X\n", (void*)vm.es,
+            v2_log_out(Log::Probe, "  es=%p code_seg=0x%04X\n", (void*)vm.es.base,
                    vm.obj_at(di).code_seg());
         }
     }

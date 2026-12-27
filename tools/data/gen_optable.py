@@ -6,7 +6,7 @@ vm_collision.cpp, the semantic source of truth for all 216 VM opcodes (the
 table itself is in vm_ops.cpp) — and emits tools/data/optable_draft.json:
   op -> { handler, comment, pc_adds (fixed operand widths seen),
           pc_sets (jump-class writes to pc), exits (vm.running=false),
-          operand_reads (vm.es+vm.pc fetches) }
+          operand_reads (fetches of a word at the script's cursor: vm.es.word(vm.pc)) }
 
 This is a DRAFT for the disassembler: simple fixed-length ops are fully
 described by pc_adds; jump/variable ops get hand-written entries in the
@@ -71,7 +71,7 @@ def main():
             'pc_adds': sorted(set(int(x) for x in re.findall(r'vm\.pc\s*\+=\s*(\d+)', b))),
             'pc_sets': len(re.findall(r'vm\.pc\s*=\s*[^+=]', b)),
             'exits': ('vm.running = false' in b),
-            'operand_reads': len(re.findall(r'vm\.es\s*\+\s*vm\.pc', b)),
+            'operand_reads': len(re.findall(r'vm\.es\.word\((?:\(uint16_t\)\()?vm\.pc', b)),
             'do_jump': len(re.findall(r'v2_vm_do_jump\(vm\)', b)),
             'do_call_jump': len(re.findall(r'v2_vm_do_call_jump\(vm\)', b)),
             # operand fetches advance pc INSIDE these helpers/methods —

@@ -58,7 +58,7 @@ static void v2_vm_op_01_nop(V2VM& vm) {
 
 // 0x03: Jump — read word, set as new PC
 static void v2_vm_op_03_goto(V2VM& vm) {
-    vm.pc = ld16u(vm.es + vm.pc);
+    vm.pc = vm.es.word(vm.pc);
 }
 // Channels 6/7 at sites whose stack top (after the POP of the site's return
 // word) is a DATA word (the PUSHed mode) or a register-history-dependent
@@ -385,14 +385,14 @@ uint16_t v2_vm_dispatch_30c98(V2VM& vm, uint8_t mode,
 // sub_142cf: simple jump — pc = es:[pc]
 void v2_vm_do_jump(V2VM& vm) {
     v2_probe_es_jump(vm);                   // the first five jumps read at C000h and above
-    vm.pc = ld16u(vm.es + vm.pc);
+    vm.pc = vm.es.word(vm.pc);
 }
 
 // sub_142c1: ADD bx,2; si=ds:0x42; [si+0x137D]=bx; SUB bx,2; bx=es:[bx]
 void v2_vm_do_call_jump(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     vm.obj_at(si).alt_pc(vm.pc + 2);  // save alt_pc to shadow DS
-    vm.pc = ld16u(vm.es + vm.pc);   // jump
+    vm.pc = vm.es.word(vm.pc);   // jump
 }
 
 // sub_15403 helper: reads 2 bytes (two INC bx), pattern B (ds:0x42, NO 0x1995).

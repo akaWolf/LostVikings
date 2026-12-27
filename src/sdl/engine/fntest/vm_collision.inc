@@ -138,7 +138,7 @@ int v2_fntest_call_sub_1603e(uint8_t* test_shadow, uint16_t filter, uint16_t di)
 int32_t v2_fntest_call_sub_158f5(uint8_t* test_shadow, uint16_t filter, uint16_t di) {
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = test_shadow;
+    vm.es = v2_fntest_seg_at(w, test_shadow);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = di;
     FtOnOriginal on_original;
@@ -171,7 +171,7 @@ static int v2_fntest_coll_check_common(uint8_t* test_shadow, uint16_t pc, bool d
     FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = v2_resolve_segment(0x4000 /*FT_VM_TESTSEG*/, w);
+    vm.es = V2Seg(w, 0x4000 /*FT_VM_TESTSEG*/);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = v2gs(test_shadow).cur_obj();
     vm.pc = pc; vm.running = true; vm.carry = false;
@@ -196,7 +196,7 @@ int32_t v2_fntest_call_sub_15788(uint8_t* test_shadow, uint16_t pc) {
     FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = v2_resolve_segment(0x4000, w);
+    vm.es = V2Seg(w, 0x4000);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = v2gs(test_shadow).cur_obj();
     vm.pc = pc; vm.running = true; vm.carry = false;
@@ -223,7 +223,7 @@ int v2_fntest_call_sub_1584e(uint8_t* test_shadow, uint16_t pc) {
     FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = v2_resolve_segment(0x4000 /*FT_VM_TESTSEG*/, w);
+    vm.es = V2Seg(w, 0x4000 /*FT_VM_TESTSEG*/);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = v2gs(test_shadow).cur_obj();
     vm.pc = pc; vm.running = true; vm.carry = false;
@@ -239,7 +239,7 @@ int v2_fntest_call_sub_157eb(uint8_t* test_shadow, uint16_t pc) {
     FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = v2_resolve_segment(0x4000 /*FT_VM_TESTSEG*/, w);
+    vm.es = V2Seg(w, 0x4000 /*FT_VM_TESTSEG*/);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = v2gs(test_shadow).cur_obj();
     vm.pc = pc; vm.running = true; vm.carry = false;
@@ -287,7 +287,7 @@ int v2_fntest_call_search(uint8_t* test_shadow, int which,
                                      uint16_t filter, uint16_t obj) {
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = test_shadow;
+    vm.es = v2_fntest_seg_at(w, test_shadow);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = obj; vm.pc = 0; vm.running = true; vm.carry = false;
     vm.slot = obj / 2;
@@ -320,7 +320,7 @@ int32_t v2_fntest_call_scan(uint8_t* test_shadow, int which,
                                        uint16_t filter, uint16_t obj) {
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = test_shadow;
+    vm.es = v2_fntest_seg_at(w, test_shadow);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = obj; vm.pc = 0; vm.running = true; vm.carry = false;
     vm.slot = obj / 2;

@@ -570,7 +570,7 @@ V2WatchStep v2_watch_vm_step_begin(GameState& g, uint16_t obj) {
 // The instruction has run (the interpreter's loop and the executors' G_POST).
 void v2_watch_vm_step_end(const V2WatchStep& before, GameState& g, uint16_t obj, int slot, uint8_t opcode,
                           uint16_t pc_before, uint16_t pc_after, uint16_t acc_before, uint16_t acc_after,
-                          const uint8_t* es) {
+                          uint16_t es) {
     // Record trace entry for ALL opcodes — used by trace_compare to find first
     // divergence between orig and v2. Heavy: 64KB memcpy + 4 hashes per opcode
     // (~1600 ops/frame ≈ 100MB+hash work/frame). Skipped in V2_ONLY where orig
@@ -589,8 +589,7 @@ void v2_watch_vm_step_end(const V2WatchStep& before, GameState& g, uint16_t obj,
         v2_vm_trace[slot][cnt].pc_after = pc_after;
         v2_vm_trace[slot][cnt].acc_before = acc_before;
         v2_vm_trace[slot][cnt].acc_after = acc_after;
-        // Compute es segment value from vm.es pointer
-        v2_vm_trace[slot][cnt].es_seg = (uint16_t)((es - v2_m2c_base) >> 4);
+        v2_vm_trace[slot][cnt].es_seg = es;
         cnt++;
     }
 }

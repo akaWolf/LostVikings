@@ -74,8 +74,8 @@ static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
                 printf("V2-VM: BAD anim cmd 0x%02X (cs:0x%04X) at bx=0x%04X obj=%d di=%d\n",
                        cmd, handler, bx_before, vm.obj, di);
                 printf("  es=%p cs_base=%p es-cs_base=0x%lX\n",
-                       (void*)vm.es, (void*)vm.cs_base,
-                       vm.es ? (long)(vm.es - vm.cs_base) : -1);
+                       (void*)vm.es.base, (void*)vm.cs_base,
+                       vm.es.base ? (long)(vm.es.base - vm.cs_base) : -1);
                 printf("  ds:[di+OBJ_ANIM_PC]=0x%04X ds:[di+OBJ_CODE_SEG]=0x%04X ds:0x78=0x%04X ds:[di+OBJ_ANIM_TIMER]=0x%04X\n",
                        vm.obj_at(di).anim_pc(), vm.obj_at(di).code_seg(),
                        vm.ds_read(DS_ANIM_TIMER), vm.obj_at(di).anim_timer());
@@ -120,12 +120,12 @@ static void v2_vm_run_anim_frame(V2VM& vm, uint16_t& anim_bx) {
 bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t cmd) {
     switch (handler) {
         case 0x34D3: // [3] sub_134d3: JUMP — bx = es:[bx]
-            anim_bx = ld16u(vm.es + anim_bx);
+            anim_bx = vm.es.word(anim_bx);
             return true;
 
         case 0x34CA: // [5] sub_134ca: LOOP START — save bx+2, jump
             vm.ds_write(DS_ANIM_CONT, anim_bx + 2);
-            anim_bx = ld16u(vm.es + anim_bx);
+            anim_bx = vm.es.word(anim_bx);
             return true;
 
         case 0x34D7: // [6] sub_134d7: LOOP BACK — bx = ds:0x7A
@@ -144,7 +144,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             //   fall-through to sub_177bb → play SFX
             // This was a stub — orig fires SFX from animation (e.g., dinosaur
             // bite seq=0x50, mouth seq=0x26). Without this, v2 silently drops anim sounds.
-            uint16_t ax_word = ld16u(vm.es + anim_bx);
+            uint16_t ax_word = vm.es.word(anim_bx);
             anim_bx += 2;
             uint16_t seq = ax_word & 0xFF;
             if (vm.ds_read(DS_SFX_MUTE) == 0) {  // mute check (mirror sub_177bb)
@@ -167,7 +167,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             uint16_t end_si = vm.ds_read(DS_ANIM_SLOT_END);
             do {
                 ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
-                int16_t off = ld16s(vm.es + anim_bx); anim_bx += 2;
+                int16_t off = (int16_t)vm.es.word(anim_bx); anim_bx += 2;
                 uint16_t x = (uint16_t)(dx_base + off);
                 sub.spr_x(x);
                 if (!(sub.spr_flags() & SPRF_X_PLACED)) {
@@ -215,7 +215,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             uint16_t end_si = vm.ds_read(DS_ANIM_SLOT_END);
             do {
                 ObjRef sub{vm, si};   // sub-sprite slot view (cursor si)
-                int16_t off = ld16s(vm.es + anim_bx); anim_bx += 2;
+                int16_t off = (int16_t)vm.es.word(anim_bx); anim_bx += 2;
                 uint16_t y = (uint16_t)(dx_base + off);
                 sub.spr_y(y);
                 if (!(sub.spr_flags() & SPRF_Y_PLACED)) {
@@ -432,10 +432,8 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             uint16_t dst_off = subs.spr_off() - 1;
             [[maybe_unused]] uint32_t dst_abs = ((uint32_t)dst_seg << 4) + dst_off;
 
-            // Resolve destination to correct shadow buffer via v2_resolve_segment.
             // dst_seg may be the sprite segment (0x2E73) OR another segment (gs_tiledata etc.)
-            uint8_t* dst_base = v2_resolve_segment(dst_seg, vm.g);
-            if (!dst_base) return true;
+            const uint8_t* dst_base = V2Seg(vm.g, dst_seg).base;                  // (for the probe below)
             V2FarCursor dst(dst_seg, dst_off, true, vm.g);                        // es:di of the STOSBs (34FC mov di,[si+84Dh] / dec di)
             uint8_t flags = (SPRF_COLOURS & (uint8_t)subs.spr_flags()) | 0x80;
             v2_probe_134dc_dest(vm, si_s, spr_idx, dst_seg, dst_off, dst_base);   // the first 30 loads landing near 2000h of the GS tile data
@@ -646,7 +644,7 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
         case 0x356E: { // [23] loc_1356e: Sprite resource lookup. 2 bytes consumed.
             // Search resource table, set sprite data pointers for all sub-sprites.
             uint16_t si_r = vm.ds_read(DS_ANIM_SLOT);
-            uint16_t res_id = ld16u(vm.es + anim_bx); anim_bx += 2;
+            uint16_t res_id = vm.es.word(anim_bx); anim_bx += 2;
             // Search ds:[di+0x124D] table (same as sub_12F82 but different base)
             uint16_t di_r = 0;
             for (; di_r < 0x40; di_r += 2) {

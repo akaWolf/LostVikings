@@ -8,7 +8,7 @@ int32_t v2_fntest_call_getter(uint8_t* test_shadow, uint16_t pc, uint16_t ax_mod
     FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = v2_resolve_segment(0x4000, w);
+    vm.es = V2Seg(w, 0x4000);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = v2gs(test_shadow).cur_obj();
     vm.pc = pc; vm.running = true;
@@ -26,7 +26,7 @@ int32_t v2_fntest_call_setter(uint8_t* test_shadow, uint16_t pc, uint16_t value,
     FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = v2_resolve_segment(0x4000, w);
+    vm.es = V2Seg(w, 0x4000);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = v2gs(test_shadow).cur_obj();
     vm.pc = pc; vm.running = true;
@@ -41,7 +41,7 @@ static int32_t v2_fntest_bittest_common(uint8_t* test_shadow, uint16_t pc, int w
     FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = v2_resolve_segment(0x4000 /*FT_VM_TESTSEG*/, w);
+    vm.es = V2Seg(w, 0x4000 /*FT_VM_TESTSEG*/);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = v2gs(test_shadow).cur_obj();
     vm.pc = pc; vm.running = true;
@@ -67,7 +67,7 @@ void v2_fntest_call_ch_getter(int ch, uint8_t* test_shadow,
                                          uint16_t* out_val, uint16_t* out_pc) {
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = v2_m2c_base ? v2_m2c_base + (uint32_t)testseg * 16 : test_shadow;
+    vm.es = v2_fntest_seg_at(w, v2_m2c_base ? v2_m2c_base + (uint32_t)testseg * 16 : test_shadow);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = 6; vm.pc = pc; vm.running = true; vm.carry = false; vm.slot = 3;
     uint16_t v = 0;
@@ -83,7 +83,7 @@ void v2_fntest_call_ch_getter(int ch, uint8_t* test_shadow,
 uint16_t v2_fntest_call_rng_12312(uint8_t* test_shadow) {
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = test_shadow;
+    vm.es = v2_fntest_seg_at(w, test_shadow);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = 6; vm.pc = 0; vm.running = true; vm.slot = 3;
     uint16_t v = v2_vm_read_random(vm);

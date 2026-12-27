@@ -387,8 +387,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
         uint16_t bx_anim = anim_idx * 0x15;
         uint16_t anim_seg = g.seg_anim();
         es_seg = anim_seg;
-        uint8_t* anim_es = v2_resolve_segment(anim_seg, g);
-        uint16_t new_pc = ld16u(anim_es + bx_anim + 3);
+        uint16_t new_pc = V2Seg(g, anim_seg).word((uint16_t)(bx_anim + 3));   // 4296 mov es, ds:2E67h / 429A mov ax, es:[bx+3]
         g.obj_at((uint16_t)(obj_idx)).pc(new_pc);
     }
 
@@ -396,7 +395,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
     uint16_t init_pc = g.obj_at(obj_idx).pc();
 
     V2VM vm{g};                                                // the scripts run on the state this function was handed: every read and store goes through it
-    vm.es = v2_resolve_segment(es_seg, g);
+    vm.es = V2Seg(g, es_seg);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr; // seg000 CS base
     vm.obj = obj_idx;
     vm.slot = slot;
@@ -481,7 +480,7 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx) {
         // The instruction has run: test mode records its trace entry here — for ALL opcodes, used by
         // trace_compare to find first divergence between orig and v2 — and the per-slot ring.
         v2_watch_vm_step_end(step_watch, g, obj_idx, vm.slot, opcode, pc_before, vm.pc,
-                             acc_before, vm.acc, vm.es);
+                             acc_before, vm.acc, vm.es.seg);
     }
     g.eng.vm_di_track = vm.di_track;   // persist exit di for the next object
 }

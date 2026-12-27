@@ -22,6 +22,11 @@ struct FtOnOriginal {
     FtOnOriginal();
     ~FtOnOriginal();
 };
+struct GameState;
+struct V2Seg;
+// A script's segment that is no segment of the case: `bytes` and the 64K from there on, with the sixteen behind them —
+// the case's own DS image, or a zone of the original's memory.
+V2Seg v2_fntest_seg_at(const GameState& w, uint8_t* bytes);
 extern bool v2_fntest_far_keep;
 void v2_fntest_far_undo();
 

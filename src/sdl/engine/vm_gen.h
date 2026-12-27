@@ -65,7 +65,7 @@ extern int v2_anim_trace_idx;
 struct V2VM {
     GameState& g;         // The state the scripts run on: every operand read and store of the VM goes through it
     V2Acc acc;            // The accumulator: that state's word at ds:[8Ah]
-    uint8_t* es = nullptr;      // Current code segment pointer
+    V2Seg es;             // The code segment: an instruction's bytes at es:[pc], wherever the offset falls (engine/memory.h)
     uint8_t* cs_base = nullptr; // CS segment base (seg000 = m2c_base + 0x1A20)
     uint16_t obj = 0;     // Current object index
     uint16_t pc = 0;      // Bytecode pointer
@@ -99,7 +99,7 @@ struct V2VM {
 
     // Bytecode read helpers
     uint8_t  read_u8()  { uint8_t  v = es[pc]; pc += 1; return v; }
-    uint16_t read_u16() { uint16_t v = ld16u(es + pc); pc += 2; return v; }
+    uint16_t read_u16() { uint16_t v = es.word(pc); pc += 2; return v; }
 
     // DS read: the state's word at an address (at FFFFh its high byte is the one behind the segment, as the
     // original's read takes it)
@@ -176,7 +176,7 @@ bool v2_gen_anim_1c6_entry(V2VM& vm, uint16_t& anim_bx);
           vm.pc = (uint16_t)((PC) + 1); \
           vm.si_track = (uint16_t)((OP) << 1);
 #define G_POST(PC, OP) \
-          v2_watch_vm_step_end(_ws, vm.g, vm.obj, vm.slot, (OP), _pcb, vm.pc, _accb, vm.acc, vm.es); \
+          v2_watch_vm_step_end(_ws, vm.g, vm.obj, vm.slot, (OP), _pcb, vm.pc, _accb, vm.acc, vm.es.seg); \
           if (vm.obj == v2_trace_object) v2_probe_obj_trace(vm, (OP), _pcb, _accb); \
           if (!vm.running) return true; }
 #endif // V2_GENCODE

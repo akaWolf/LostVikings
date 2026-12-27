@@ -148,7 +148,7 @@ bool v2_vm_obj_search_right_15df2(V2VM& vm, uint16_t filter_si, uint16_t obj_di)
     vm.ds_write(DS_OBJ_COUNT, saved_372);
     // off_30C8E dispatch
     if (off_c8e_idx == 0) {
-        if (vm.carry) { uint16_t target = ld16u(vm.es + vm.pc); vm.pc = target; }
+        if (vm.carry) { uint16_t target = vm.es.word(vm.pc); vm.pc = target; }
         else { vm.pc += 2; }
     } else {
         if (vm.carry) { vm.pc += 2; }
@@ -167,7 +167,7 @@ void v2_vm_op_C0_j_scan_c0(V2VM& vm) {
     vm.di_track = di;
     vm.carry = v2_vm_obj_search_down_15fbe(vm, filter, di);
     vm.ds_write(DS_OBJ_COUNT, saved);
-    if (vm.carry) { uint16_t t = ld16u(vm.es + vm.pc); vm.pc = t; } else { vm.pc += 2; }
+    if (vm.carry) { uint16_t t = vm.es.word(vm.pc); vm.pc = t; } else { vm.pc += 2; }
 }
 
 // 0xC3 (sub_15160): vikings-only sub_15fb1 (Y_start-1) + off_30C8E[2]. 1 byte.
@@ -216,7 +216,7 @@ void v2_vm_op_C1_j_scan_x_vik_fwd(V2VM& vm) {
         vm.carry = v2_vm_obj_search_left_15de5(vm, filter, di);
     }
     vm.ds_write(DS_OBJ_COUNT, saved);
-    if (vm.carry) { uint16_t t = ld16u(vm.es + vm.pc); vm.pc = t; } else { vm.pc += 2; }
+    if (vm.carry) { uint16_t t = vm.es.word(vm.pc); vm.pc = t; } else { vm.pc += 2; }
 }
 
 // 0xC5 (sub_151f6): vikings-only flip-aware X obj search + off_30C8E[2]. 1 byte.
@@ -1426,9 +1426,9 @@ void v2_vm_op_3C_call_1584e_coll_down(V2VM& vm) {
 // On match: bx = jump target, stores matched obj. On no match: bx += 4 (3 params + 1 extra).
 void v2_vm_search_2c_core(V2VM& vm, uint16_t filter_idx, uint16_t jump_target);
 void v2_vm_op_2C_search_vik_up(V2VM& vm) {
-    uint16_t ax_word = ld16u(vm.es + vm.pc); vm.pc += 1;
+    uint16_t ax_word = vm.es.word(vm.pc); vm.pc += 1;
     uint16_t filter_idx = ax_word & 0xFF;
-    uint16_t jump_target = ld16u(vm.es + vm.pc); vm.pc += 2;
+    uint16_t jump_target = vm.es.word(vm.pc); vm.pc += 2;
     v2_vm_search_2c_core(vm, filter_idx, jump_target);
 }
 void v2_vm_search_2c_core(V2VM& vm, uint16_t filter_idx, uint16_t jump_target) {
@@ -1484,9 +1484,9 @@ void v2_vm_search_2c_core(V2VM& vm, uint16_t filter_idx, uint16_t jump_target) {
 // Verified with seg000 lines 14143-14201.
 void v2_vm_search_35_core(V2VM& vm, uint16_t filter_idx, uint16_t jump_target);
 void v2_vm_op_35_search_all_up(V2VM& vm) {
-    uint16_t ax_word = ld16u(vm.es + vm.pc); vm.pc += 1;
+    uint16_t ax_word = vm.es.word(vm.pc); vm.pc += 1;
     uint16_t filter_idx = ax_word & 0xFF;
-    uint16_t jump_target = ld16u(vm.es + vm.pc); vm.pc += 2;
+    uint16_t jump_target = vm.es.word(vm.pc); vm.pc += 2;
     v2_vm_search_35_core(vm, filter_idx, jump_target);
 }
 void v2_vm_search_35_core(V2VM& vm, uint16_t filter_idx, uint16_t jump_target) {
@@ -1762,7 +1762,7 @@ void v2_vm_op_BF_j_scan_up_vik(V2VM& vm) {
     vm.carry = v2_vm_obj_search_up_15fb1(vm, filter, di);
     vm.ds_write(DS_OBJ_COUNT, saved);
     // off_30C8E[0]: carry → jump, !carry → skip 2
-    if (vm.carry) { uint16_t t = ld16u(vm.es + vm.pc); vm.pc = t; } else { vm.pc += 2; }
+    if (vm.carry) { uint16_t t = vm.es.word(vm.pc); vm.pc = t; } else { vm.pc += 2; }
 }
 
 // 0x36 (sub_15e8a): Search objects for collision match starting from ds:0x3B0.
@@ -2225,7 +2225,7 @@ void v2_vm_op_38_call_156c0_coll(V2VM& vm) {
 // 4. Dispatch off_30C8E[0]
 void v2_vm_op_49_j_probe_at(V2VM& vm) {
     // Read mode byte (1 byte consumed)
-    uint16_t word = ld16u(vm.es + vm.pc);
+    uint16_t word = vm.es.word(vm.pc);
     vm.pc += 1;
     uint8_t mode = (uint8_t)(word & 0xFF);
 
@@ -2264,7 +2264,7 @@ void v2_vm_op_49_j_probe_at(V2VM& vm) {
 
 // 0x4A (sub_14fc8): Same as 0x49 but PUSH 2 → off_30C8E[2] dispatch.
 void v2_vm_op_4A_j_probe_at2(V2VM& vm) {
-    uint16_t word = ld16u(vm.es + vm.pc);
+    uint16_t word = vm.es.word(vm.pc);
     vm.pc += 1;
     uint8_t mode = (uint8_t)(word & 0xFF);
     bool ch_intr = false;
@@ -2338,9 +2338,8 @@ static void v2_run_collision_vm(GameState& g, uint16_t obj_si) {
     uint16_t pc = g.obj_at(obj_si).pc();
 
     V2VM vm{g};
-    vm.es = v2_resolve_segment(code_seg, g);
+    vm.es = V2Seg(g, code_seg);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr; // seg000 CS base
-    if (!vm.es) return;
     vm.obj = obj_si; vm.slot = obj_si / 2;
     vm.running = true; vm.carry = false;
     vm.pc = pc;

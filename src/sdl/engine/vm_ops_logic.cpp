@@ -77,7 +77,7 @@ void v2_vm_op_D4_aim(V2VM& vm) {
     vm.ds_write(DS_AIM_SIGN_Y, 0);
     // Orig sub_1531c eips 0x5328-0x532C: MOV ax, es:[bx] (word read), INC bx (1 byte),
     // MOV ds:34h, ax (full word). High byte is lookahead consumed by next opcode/dispatch.
-    uint16_t mode_word = ld16u(vm.es + vm.pc);
+    uint16_t mode_word = vm.es.word(vm.pc);
     vm.pc += 1;
     uint8_t mode = (uint8_t)mode_word;
     vm.ds_write(DS_SCRATCH_34, mode_word);
@@ -326,7 +326,7 @@ void v2_vm_op_12_res_deduct(V2VM& vm) {
 // Reads 3 mode bytes + dispatches, then calls sub_13809 to create a new object.
 void v2_vm_op_14_spawn(V2VM& vm) {
     // Step 1: Read mode1 byte → dual dispatch → X position (ds:0x6C), Y position (ds:0x6E)
-    uint16_t word1 = ld16u(vm.es + vm.pc);
+    uint16_t word1 = vm.es.word(vm.pc);
     vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;
@@ -338,7 +338,7 @@ void v2_vm_op_14_spawn(V2VM& vm) {
     vm.ds_write(DS_TEXT_ROW, y_pos);
 
     // Step 2: Read mode2 byte → dual dispatch → ds:0x374 and ds:0x32 (flags)
-    uint16_t word2 = ld16u(vm.es + vm.pc);
+    uint16_t word2 = vm.es.word(vm.pc);
     vm.pc += 1;
     uint8_t mode2 = (uint8_t)(word2 & 0xFF);
     uint16_t val374 = v2_vm_dispatch_30c98(vm, mode2, 0x4F70, &ch_intr);
@@ -603,7 +603,7 @@ void v2_vm_op_3E_pal_shade_off(V2VM& vm) {
 // Calls sub_141e0 (tile map write) + sub_13fc2 (mark tile dirty, update tracking)
 void v2_vm_op_29_tile_set(V2VM& vm) {
     // Mode byte 1: X/Y via dual dispatch
-    uint16_t word1 = ld16u(vm.es + vm.pc); vm.pc += 1;
+    uint16_t word1 = vm.es.word(vm.pc); vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;
     uint16_t si = v2_vm_dispatch_30c98(vm, mode1, 0x501C, &ch_intr);       // X coord (tile units)
@@ -612,7 +612,7 @@ void v2_vm_op_29_tile_set(V2VM& vm) {
     if (ch_intr) return;   // clean
 
     // Mode byte 2: tile value
-    uint16_t word2 = ld16u(vm.es + vm.pc); vm.pc += 1;
+    uint16_t word2 = vm.es.word(vm.pc); vm.pc += 1;
     uint8_t mode2 = (uint8_t)(word2 & 0xFF);
     uint16_t tile_val = v2_vm_dispatch_30c98(vm, mode2, 0x502B, &ch_intr);
     if (ch_intr) return;   // clean (no live pushes at the 3rd site)
@@ -631,7 +631,7 @@ void v2_vm_op_29_tile_set(V2VM& vm) {
 // DS writes: [obj+1945]=X_delta, [obj+196D]=Y_delta, [obj+141D]=0x100.
 void v2_vm_op_48_vel_to(V2VM& vm) {
     // MOV ax, es:[bx]; INC bx — read mode byte
-    uint16_t word = ld16u(vm.es + vm.pc); vm.pc += 1;
+    uint16_t word = vm.es.word(vm.pc); vm.pc += 1;
     uint8_t mode = (uint8_t)(word & 0xFF);
     // PUSH ax; CALL sub_15473 — dispatch X
     bool ch_intr = false;
@@ -817,7 +817,7 @@ void v2_vm_op_3B_shake_y(V2VM& vm) {
 // Calls sub_141e0 (write) + sub_13fc2 (mark dirty).
 void v2_vm_op_2A_tile_set_lo10(V2VM& vm) {
     // Mode byte 1: X/Y position via dual dispatch
-    uint16_t word1 = ld16u(vm.es + vm.pc); vm.pc += 1;
+    uint16_t word1 = vm.es.word(vm.pc); vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;
     uint16_t x_pos = v2_vm_dispatch_30c98(vm, mode1, 0x507D, &ch_intr);
@@ -827,7 +827,7 @@ void v2_vm_op_2A_tile_set_lo10(V2VM& vm) {
     if (ch_intr) return;   // clean
     vm.ds_write(DS_TEXT_ROW, y_pos);
     // Mode byte 2: tile index via single dispatch
-    uint16_t word2 = ld16u(vm.es + vm.pc); vm.pc += 1;
+    uint16_t word2 = vm.es.word(vm.pc); vm.pc += 1;
     uint8_t mode2 = (uint8_t)(word2 & 0xFF);
     uint16_t tile_val = v2_vm_dispatch_30c98(vm, mode2, 0x508E, &ch_intr);
     if (ch_intr) return;   // clean
@@ -848,7 +848,7 @@ void v2_vm_op_2A_tile_set_lo10(V2VM& vm) {
 // Writes back via sub_141e0. No sub_13fc2 call.
 void v2_vm_op_2B_tile_set_hi6(V2VM& vm) {
     // Mode byte 1: X/Y via dual dispatch
-    uint16_t word1 = ld16u(vm.es + vm.pc); vm.pc += 1;
+    uint16_t word1 = vm.es.word(vm.pc); vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;
     uint16_t x_pos = v2_vm_dispatch_30c98(vm, mode1, 0x503E, &ch_intr);
@@ -858,7 +858,7 @@ void v2_vm_op_2B_tile_set_hi6(V2VM& vm) {
     if (ch_intr) return;   // clean
     vm.ds_write(DS_TEXT_ROW, y_pos);
     // Mode byte 2: tile flags value
-    uint16_t word2 = ld16u(vm.es + vm.pc); vm.pc += 1;
+    uint16_t word2 = vm.es.word(vm.pc); vm.pc += 1;
     uint8_t mode2 = (uint8_t)(word2 & 0xFF);
     uint16_t tile_raw = v2_vm_dispatch_30c98(vm, mode2, 0x504F, &ch_intr);
     if (ch_intr) return;   // clean
@@ -884,7 +884,7 @@ void v2_vm_op_2B_tile_set_hi6(V2VM& vm) {
 // Mode2: write via sub_154bf (X), loc_154bc (Y)
 void v2_vm_op_28_cell8(V2VM& vm) {
     // Read mode1 byte
-    uint16_t word1 = ld16u(vm.es + vm.pc); vm.pc += 1;
+    uint16_t word1 = vm.es.word(vm.pc); vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;
     // Dispatch X: (mode1 & 7) → align to tile
@@ -906,13 +906,13 @@ void v2_vm_op_28_cell8(V2VM& vm) {
 // cleared, 0x01 = the quit to DOS (JMP loc_10E35).
 // All paths end with ADD bx,3.
 void v2_vm_op_13_palette_hud_quit(V2VM& vm) {
-    uint16_t word = ld16u(vm.es + vm.pc);
+    uint16_t word = vm.es.word(vm.pc);
     uint8_t al = (uint8_t)(word & 0xFF);
 
     if (al == 0xD9) {
         // Palette copy: es:[bx+1] is a POINTER (offset in bytecode) to 48 bytes of palette data.
         // Original: MOV si, es:[bx+1]; swap ds/es; REP MOVSD from ds:si to es:8142 (48 bytes)
-        uint16_t src_ptr = ld16u(vm.es + vm.pc + 1); // read pointer value
+        uint16_t src_ptr = vm.es.word((uint16_t)(vm.pc + 1)); // read pointer value
         // UX stage 9 (console finale): the SNES DE writes this dialogue
         // palette to CGRAM row 224 only — Mesen CGRAM at finale frame 4000:
         // row 192 = the head's chunk 0x9A (the crowd's blues 13-15) intact,
@@ -921,11 +921,11 @@ void v2_vm_op_13_palette_hud_quit(V2VM& vm) {
         // spawns). The variant keeps row 192 for the crowd.
         if (!vm.g.eng.console_variant) {
             for (int i = 0; i < 48; i++) {
-                vm.ds_write_b(DS_PAL_SRC_C192 + i, vm.es[src_ptr + i]);
+                vm.ds_write_b(DS_PAL_SRC_C192 + i, vm.es[(uint16_t)(src_ptr + i)]);
             }
         }
         for (int i = 0; i < 48; i++) {
-            vm.ds_write_b(DS_PAL_SRC_C224 + i, vm.es[src_ptr + i]);
+            vm.ds_write_b(DS_PAL_SRC_C224 + i, vm.es[(uint16_t)(src_ptr + i)]);
         }
         // sub_10e99: palette color correction (copies 7F02 → 8202 with shading)
         v2_vm_pal_correct_10e99(vm);
@@ -1244,7 +1244,7 @@ void v2_vm_op_07_hflip_if_clear(V2VM& vm) {
 // Mode2: sub_154bf(ds:0x6C, mode2), sub_154bf(ds:0x6E, mode2 >> 3)
 void v2_vm_op_26_quad(V2VM& vm) {
     // Read mode1 byte
-    uint16_t word1 = ld16u(vm.es + vm.pc);
+    uint16_t word1 = vm.es.word(vm.pc);
     vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
 
@@ -1324,7 +1324,7 @@ void v2_vm_op_5F_and_self(V2VM& vm) {
 // Read mode2: single sub_154bf dispatch with result.
 void v2_vm_op_27_tile_type(V2VM& vm) {
     // sub_14f09: exact replica
-    uint16_t word1 = ld16u(vm.es + vm.pc);
+    uint16_t word1 = vm.es.word(vm.pc);
     vm.pc += 1;
     uint8_t mode1 = (uint8_t)(word1 & 0xFF);
     bool ch_intr = false;

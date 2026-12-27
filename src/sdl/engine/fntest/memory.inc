@@ -23,6 +23,11 @@ void v2_fntest_set_gs_tiledata(const uint8_t* data, uint32_t len) {
     memcpy(g_engine.mem.gs_tiledata, data, len);
 }
 uint8_t* v2_fntest_fs_ptr(void) { return g_engine.mem.fs; }
+V2Seg v2_fntest_seg_at(const GameState& w, uint8_t* bytes) {
+    V2Seg s;
+    s.g = &w; s.base = bytes; s.own = s.held = V2_DS_IMAGE_SIZE;
+    return s;
+}
 bool v2_fntest_far_keep = false;
 void v2_fntest_far_undo() {
     for (size_t i = g_far_undo.size(); i-- > 0; ) *g_far_undo[i].at = g_far_undo[i].was;

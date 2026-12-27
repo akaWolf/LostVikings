@@ -34,7 +34,7 @@ void v2_fntest_call_tile(int which, uint8_t* test_shadow,
                                     uint16_t* out_ax) {
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = test_shadow;
+    vm.es = v2_fntest_seg_at(w, test_shadow);
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
     vm.obj = 6; vm.pc = 0; vm.running = true; vm.carry = false; vm.slot = 3;
     uint16_t r = ax_in;

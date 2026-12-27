@@ -11,7 +11,7 @@ uint16_t v2_fntest_call_sub_13084(uint8_t* test_shadow, uint16_t bx, uint16_t ob
     FtOnOriginal on_original;
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = test_shadow;            // oracle runs with es == ds (script in DS image)
+    vm.es = v2_fntest_seg_at(w, test_shadow);            // oracle runs with es == ds (script in DS image)
     vm.obj = obj;
     uint16_t anim_bx = bx;
     v2_vm_run_anim_frame(vm, anim_bx);
@@ -30,7 +30,7 @@ void v2_fntest_call_sub_135cf(uint8_t* test_shadow, uint16_t di) {
 void v2_fntest_call_anim(uint8_t* test_shadow, uint16_t obj, int which) {
     GameState w{test_shadow};
     V2VM vm{w};
-    vm.es = test_shadow;
+    vm.es = v2_fntest_seg_at(w, test_shadow);
     // anim cmds read constant tables from the CS segment (e.g. cmd 0x15's
     // sprite-type table at cs:0x32D7) — point at real seg000 like the game.
     vm.cs_base = v2_m2c_base ? v2_m2c_base + 0x1A20 : nullptr;
