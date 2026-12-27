@@ -2912,7 +2912,7 @@ loc_1001e:
 	  }
 	}
 	if (myDrawInfo_v2) v2_signal_phase(V2_PHASE_FRAME_BEGIN, ds);
-	{ if (myDrawInfo_v2) v2_record_orig_phase_snap(0); /* FRAME_BEGIN */ }
+	{ if (myDrawInfo_v2) { v2_record_orig_phase_snap(0); /* FRAME_BEGIN */ v2_compare_phase_snap(0, "the frame's begin"); } }	// here: the mirror has run the phase, and the input is not read yet
 cs=0x1a2;eip=0x00001e; 	J(CALL(sub_12352,0));	// 48 call    sub_12352 ;~ 01A2:001E
 	// V2 input snapshot now taken INSIDE sub_12352 (right after OR ax, input_keys)
 cs=0x1a2;eip=0x000021; 	J(CALL(sub_12d72,0));	// 49 call    sub_12D72 ;~ 01A2:0021
@@ -4736,6 +4736,7 @@ cs=0x1a2;eip=0x0010cd; 	X(MOV(word_28872, 0));	// 2286 mov     word_28872, 0 ;~ 
 cs=0x1a2;eip=0x0010d3; 	X(MOV(word_28828, 0));	// 2287 mov     word_28828, 0 ;~ 01A2:10D3
 cs=0x1a2;eip=0x0010d9; 	X(MOV(word_30c14, 0));	// 2288 mov     word_30C14, 0 ;~ 01A2:10D9
 cs=0x1a2;eip=0x0010df; 	X(MOV(word_288a6, 0));	// 2289 mov     word_288A6, 0 ;~ 01A2:10DF
+	v2_int9_drop();	// a key pressed before the clear goes with it (engine/input.h)
 cs=0x1a2;eip=0x0010e5; 	X(MOV(word_30bbe, 0));	// 2290 mov     word_30BBE, 0 ;~ 01A2:10E5
 cs=0x1a2;eip=0x0010eb; 	X(MOV(word_30bbc, 0));	// 2291 mov     word_30BBC, 0 ;~ 01A2:10EB
 cs=0x1a2;eip=0x0010f1; 	X(MOV(word_28896, 0));	// 2292 mov     word_28896, 0 ;~ 01A2:10F1
@@ -6821,6 +6822,7 @@ sub_12352:
 	// first observes it (intra-frame exact record==replay delivery).
 	// (decl is file-scope extern "C" — block-scope extern mangles, the trap)
 	v2_input_tick_12352();
+	v2_int9_take(word_30bbe);	// the live keys of the window since the last read (engine/input.h)
 	{
 
 		uint16_t new_kd = sdl_input_press_edges.exchange(0, std::memory_order_relaxed);

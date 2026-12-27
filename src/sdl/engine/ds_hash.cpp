@@ -26,8 +26,6 @@ const VerifySkip v2_ds_skip_ranges[V2_DS_SKIP_RANGES] = {
     // DOS/BIOS system state (not VM-controlled — host environment)
     {0x86AC, 0x86B0, "DOS INT 24h vector (#94)"},
     {0x86D0, 0x86D0, "BIOS checksum (#95)"},
-    // Input layer — render thread async update mirrors orig INT9 ISR
-    {0x86DC, 0x86DE, "word_30bbc/30bbe input layer (orig INT9 async race)"},
     // {DS_LAST_CHAR,0x028D} skip REMOVED: the letter channel is now a
     // frame-boundary snap (sdl_int9_char_pending), both DS get it at one point.
     // VGA hardware state

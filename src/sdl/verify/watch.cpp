@@ -124,10 +124,7 @@ void v2_verify_frame_begin(V2FrameBeginPoint at) {
 void v2_watch_phase_entry(V2PhaseAt at) {
     switch (at) {
     case V2_AT_PRE_VM:
-        // PSNAP compare: at v2_phase_pre_vm entry, v2 shadow should match orig's
-        // FRAME_BEGIN snapshot (= state right before any pre-VM work).
-        v2_compare_phase_snap(V2_PSNAP_FRAME_BEGIN, "v2_phase_pre_vm");
-        break;
+        break;                      // the FRAME_BEGIN snapshot is compared where it is taken (seg000), in front of the frame's read of the input
     case V2_AT_VM:
         // PSNAP compare: v2 shadow at VM phase entry should match orig PRE_VM_END snap
         // (= both have just finished pre-VM work). Catches divergence in pre-VM.
@@ -521,12 +518,6 @@ void v2_verify_level_loaded_input(GameState& g) {
             }
         }
     }
-}
-
-// An action bit of the keyboard word changed on the shadow DS: the stored phase snapshots follow (render.cpp writes
-// the original's word at the same event).
-void v2_watch_input_bit(uint16_t bit, bool press) {
-    v2_patch_all_snaps_input(bit, press);
 }
 
 // The strip bytes a sprite's type handler is about to paint from: against the original's memory at the same

@@ -8,7 +8,7 @@ struct VerifySkip {
     uint16_t end;       // inclusive
     const char* reason;
 };
-enum { V2_DS_SKIP_RANGES = 8 };
+enum { V2_DS_SKIP_RANGES = 7 };
 extern const VerifySkip v2_ds_skip_ranges[V2_DS_SKIP_RANGES];
 
 // Byte i of the DS lies in the skip set (the hash's dword walk and the byte / word steps of the compares get the

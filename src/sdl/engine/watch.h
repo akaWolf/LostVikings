@@ -113,10 +113,6 @@ V2_WATCH(void v2_watch_sprite_strips(int16_t slot, uint16_t seg, uint16_t start,
 // the sequence number and the object ds:42h names.
 V2_WATCH(void v2_watch_sfx_start(uint16_t seq, uint16_t obj))
 
-// An action bit of the keyboard word 0x86DE (word_30bbe) set or cleared on the shadow DS (v2_shadow_input_or /
-// v2_shadow_input_and_not: the mirror of the original's INT 9 write, called from render.cpp's event handling).
-V2_WATCH(void v2_watch_input_bit(uint16_t bit, bool press))
-
 // ---------------------------------------------------------------------------------------------------------------------
 // What every build has a listener for (debug/watch.cpp): the mirror's own invariants and the debug probes. Where test
 // mode's verification listens at the same point, it is called first.

@@ -68,6 +68,5 @@ enum V2PhaseSnapIdx {
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_phase_diverge_trap(uint8_t* shadow, const char* label, const uint16_t* watch, size_t n, bool* found);
 void v2_invalidate_postvm_snaps();
-void v2_patch_all_snaps_input(uint16_t bit, bool press);
 void v2_compare_phase_snap(int prev_phase_idx, const char* my_phase_name);
 void v2_postvm_check_hash(uint8_t* shadow, const char* label, int idx);

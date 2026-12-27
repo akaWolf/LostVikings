@@ -186,30 +186,6 @@ SDL_PixelFormat *myFormat = NULL;
 std::atomic<uint16_t> input_keys{0};   // render.h
 std::atomic<bool> need_quit{false};   // render.h
 
-// Phase 1: mirror orig DOS INT 9 ISR semantics — render thread updates
-// word_30bbe (ds:0x86DE) DIRECTLY on KEYDOWN/KEYUP via atomic OR/AND.
-// orig sub_12352 line `OR ax, word_30bbe` reads it natively — same memory
-// path as DOS ISR-updated word_30bbe.
-//
-// Shadow DS also updated atomically. Both stay in lockstep.
-// 0x86DE is excluded from v2 verify (input layer, not VM-managed state;
-// orig snapshot vs live shadow can diverge by render thread timing — this
-// is hardware-async input, conceptually analogous to BIOS keyboard buffer).
-#ifndef V2_ONLY
-static inline void m2c_input_or(uint16_t bit) {
-    if (!bit) return;
-    __atomic_or_fetch(&word_30bbe, bit, __ATOMIC_RELAXED);
-    v2_shadow_input_or(bit);
-}
-static inline void m2c_input_and_not(uint16_t bit) {
-    if (!bit) return;
-    __atomic_and_fetch(&word_30bbe, (uint16_t)~bit, __ATOMIC_RELAXED);
-    v2_shadow_input_and_not(bit);
-}
-#else
-static inline void m2c_input_or(uint16_t bit) { v2_shadow_input_or(bit); }
-static inline void m2c_input_and_not(uint16_t bit) { v2_shadow_input_and_not(bit); }
-#endif
 std::atomic<bool> g_dump_pgm_request{false};  // set by F12 → both render threads dump
 
 // Save 320x176 viewport as PGM file. Includes palette as PAM if available.
@@ -769,20 +745,18 @@ void updateDraw()
 					 if (intro_mode) {
 						 if (!spec_off && !event.key.repeat) {
 							 // Non-special key in intro → orig writes word_30bbe = 0xFFFF.
-							 // shadow update mirrors. V2_ONLY: the read of the input takes the shadow's
-							 // word (engine/input.cpp), no input_keys overwrite needed.
 #ifndef V2_ONLY
-							 __atomic_store_n(&word_30bbe, (uint16_t)0xFFFF, __ATOMIC_RELAXED);
+							 v2_int9_key(0xFFFF, true);
 #endif
-							 v2_shadow_input_or(0xFFFF);
 							 sdl_input_press_edges.fetch_or(0xFFFF, std::memory_order_relaxed);
 						 }
 						 // Special keys: state byte set below in spec_off block. No word_30bbe OR.
 					 } else {
 						 if (key_val && !event.key.repeat) sdl_input_press_edges.fetch_or(key_val, std::memory_order_relaxed);
-						 // Phase 1 (orig ISR mirror): direct atomic write to word_30bbe
-						 // (real DS) + shadow DS. sub_12352 reads natively.
-						 m2c_input_or(key_val);
+						 // The INT 9 handler's OR into word_30bbe, at the next read (engine/input.h).
+#ifndef V2_ONLY
+						 v2_int9_key(key_val, true);
+#endif
 					 }
 					 // ENTER trace: arm sub_12352 logger for next ~50 calls.
 					 if (event.key.keysym.sym == SDLK_RETURN && !event.key.repeat) {
@@ -792,7 +766,7 @@ void updateDraw()
 						 g_enter_trace_arm.store(50, std::memory_order_relaxed);
 #ifndef V2_ONLY
 						 v2_log(Log::Input,
-							 "ENTER-TRACE-KEYDOWN seq=%d t=%ums word_30bbe=%04X (post-OR) "
+							 "ENTER-TRACE-KEYDOWN seq=%d t=%ums word_30bbe=%04X (the last read's) "
 							 "input_keys=%04X edges=%04X f=%d\n",
 							 seq, ms, word_30bbe, (uint16_t)input_keys,
 							 sdl_input_press_edges.load(std::memory_order_relaxed),
@@ -802,7 +776,9 @@ void updateDraw()
 				   } else {
 					 input_keys &= ~key_val;
 					 input_keys_v2 &= ~key_val;
-					 m2c_input_and_not(key_val);
+#ifndef V2_ONLY
+					 v2_int9_key(key_val, false);
+#endif
 					 if (event.key.keysym.sym == SDLK_RETURN) {
 						 uint32_t ms = enter_trace_ms_now();
 						 [[maybe_unused]] uint32_t dkd = ms - g_enter_keydown_ms.load(std::memory_order_relaxed);
@@ -810,7 +786,7 @@ void updateDraw()
 #ifndef V2_ONLY
 						 v2_log(Log::Input,
 							 "ENTER-TRACE-KEYUP seq=%d t=%ums dkd=%ums word_30bbe=%04X "
-							 "(post-AND) input_keys=%04X f=%d\n",
+							 "(the last read's) input_keys=%04X f=%d\n",
 							 seq, ms, dkd, word_30bbe, (uint16_t)input_keys, v2_frame_now());
 #endif
 					 }

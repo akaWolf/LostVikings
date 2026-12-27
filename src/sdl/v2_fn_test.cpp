@@ -16632,38 +16632,51 @@ int v2_fntest_selftest_env(void) {
         rc |= fails ? 1 : 0;
     }
     if (all || strstr(env, "input_window_key")) {
-        // A live key of test mode's window. The window's thread reports what the key did to the keyboard word
-        // (ds:86DEh — v2_shadow_input_or / _and_not), the game thread stores it at its next phase
-        // (v2_shadow_input_apply): into the carrier's member and the image alike. After it the two are one word —
-        // the frame's check of the carrier compares them and ends the run on a difference — and the word holds
-        // what the keys did, in their order.
+        // A live key of test mode's window (engine/input.h v2_int9_*). The window's thread says what the key did to the
+        // keyboard word ds:86DEh; the original's read takes it into its word and the mirror's read into its own: one
+        // value in both, in the mirror's carrier and its image alike, and nothing in either before the read. What was
+        // said in front of a clear is gone.
         matched = true;
-        long fails = 0;
+        long fails = 0, cases = 0;
         ft_world_bind(g_game.ds);                                        // the game's own world, through the carrier
         const uint16_t before = g_game.input_accum();
+        uint16_t orig = before;                                          // the original's word_30BBE
         uint16_t bit = 0x0040;
         while (bit && (before & bit)) bit = (uint16_t)(bit << 1);        // a bit the word does not hold
-        auto same = [&](const char* at, uint16_t want) {
+        auto say = [](std::vector<std::pair<uint16_t, bool>> keys) { std::thread([keys] { for (const auto& k : keys) v2_int9_key(k.first, k.second); }).join(); };
+        auto are = [&](const char* at, uint16_t want_orig, uint16_t want_mirror) {
+            cases++;
             const uint16_t got = g_game.input_accum();
             const int d = v2_gs_evac_diff(g_game.ds, 4);
-            if (got != want || d != 0) {
+            if (orig != want_orig || got != want_mirror || d != 0) {
                 fails++;
-                fprintf(stderr, "INPUT-WINDOW-KEY: %s — the word is %04X (expected %04X), %d word(s) or byte(s) of the carrier differ from the image\n", at, got, want, d);
+                fprintf(stderr, "INPUT-WINDOW-KEY: %s — the original's word is %04X (expected %04X), the mirror's %04X (%04X), %d word(s) or byte(s) of the carrier differ from the image\n",
+                        at, orig, want_orig, got, want_mirror, d);
             }
         };
-        std::thread([bit] { v2_shadow_input_or(bit); }).join();          // the window's thread: the key down
-        v2_shadow_input_apply(g_game);                                   // the game thread, at its next phase
-        same("key down", (uint16_t)(before | bit));
-        std::thread([bit] { v2_shadow_input_and_not(bit); }).join();     // the key up
-        v2_shadow_input_apply(g_game);
-        same("key up", before);
-        std::thread([bit] { v2_shadow_input_or(bit); v2_shadow_input_and_not(bit); v2_shadow_input_or(bit); }).join();   // down, up, down between two phases
-        v2_shadow_input_apply(g_game);
-        same("down, up, down", (uint16_t)(before | bit));
-        std::thread([bit] { v2_shadow_input_and_not(bit); }).join();     // and the word as it was
-        v2_shadow_input_apply(g_game);
-        fprintf(stderr, "FNSELFTEST-SUMMARY[input_window_key]: grid %ld/3 — total cases=3 fail=%ld%s\n",
-                3 - fails, fails, fails ? "  <<< DIVERGENCE" : "");
+        const uint16_t with = (uint16_t)(before | bit);
+        say({{bit, true}});
+        are("a key down, before the read", before, before);
+        v2_int9_take(orig);
+        are("the original has read", with, before);
+        v2_int9_take_mirror(g_game);
+        are("the mirror has read", with, with);
+        v2_int9_take(orig); v2_int9_take_mirror(g_game);
+        are("a read with nothing said", with, with);
+        say({{bit, false}}); v2_int9_take(orig); v2_int9_take_mirror(g_game);
+        are("the key up", before, before);
+        say({{bit, true}, {bit, false}, {bit, true}}); v2_int9_take(orig); v2_int9_take_mirror(g_game);
+        are("down, up, down between two reads", with, with);
+        say({{bit, true}, {bit, false}}); v2_int9_take(orig); v2_int9_take_mirror(g_game);
+        are("down and up between two reads", before, before);
+        say({{bit, true}}); v2_int9_drop(); v2_int9_take(orig); v2_int9_take_mirror(g_game);
+        are("a key in front of the clear", before, before);
+        say({{0xFFFF, true}}); v2_int9_take(orig); v2_int9_take_mirror(g_game);
+        are("any key of the demo", 0xFFFF, 0xFFFF);
+        say({{(uint16_t)~before, false}}); v2_int9_take(orig); v2_int9_take_mirror(g_game);      // and the word as it was
+        are("every key up", before, before);
+        fprintf(stderr, "FNSELFTEST-SUMMARY[input_window_key]: grid %ld/%ld — total cases=%ld fail=%ld%s\n",
+                cases - fails, cases, cases, fails, fails ? "  <<< DIVERGENCE" : "");
         rc |= fails ? 1 : 0;
     }
     if (all || strstr(env, "sub_14207x")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_14207, ft_seed(0xD0500022u)); }

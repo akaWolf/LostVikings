@@ -21,7 +21,6 @@
 #include "verify/judge.h"
 #include "verify/vm_trace.h"
 
-extern uint64_t v2_psnap_async86_count;
 extern uint64_t v2_psnap_stale_count;
 // Orig FS snapshot after chunk 3 decompress (saved by seg000, compared by v2_load_level_data)
 uint8_t v2_orig_fs_after_chunk3[8192];
@@ -119,26 +118,6 @@ static const char* v2_psnap_names[V2_PSNAP_COUNT] = {
 static uint8_t v2_psnap_ds[V2_PSNAP_COUNT][0x10000];
 static bool    v2_psnap_valid[V2_PSNAP_COUNT] = {0};
 static int     v2_psnap_frame[V2_PSNAP_COUNT] = {0};
-
-// Variant D: render thread patches all stored phase snapshots in lockstep with
-// real+shadow word_30bbe updates. Maintains verify consistency without
-// excluding 0x86DE/0x86DC from snapshot model. Called at the point v2_shadow_input_or/
-// v2_shadow_input_and_not report (engine/input.cpp: v2_watch_input_bit; the listener is verify/watch.cpp).
-//
-// Race notes:
-// - snapshot memcpy in v2_record_orig_phase_snap: large copy (~64KB). If render
-//   thread patches during memcpy, snapshot may have inconsistent 0x86DE byte.
-//   Acceptable because next render write will re-patch and verify only compares
-//   the watched addresses (0x86DC/0x86DE) which we atomic-or.
-// - Per-snap atomic ensures no torn write on the 16-bit value.
-void v2_patch_all_snaps_input(uint16_t bit, bool press) {
-    for (int i = 0; i < V2_PSNAP_COUNT; i++) {
-        if (!v2_psnap_valid[i]) continue;
-        uint16_t* p_30bbe = reinterpret_cast<uint16_t*>(&v2_psnap_ds[i][0x86DE]);
-        if (press) __atomic_or_fetch(p_30bbe, bit, __ATOMIC_RELAXED);
-        else       __atomic_and_fetch(p_30bbe, (uint16_t)~bit, __ATOMIC_RELAXED);
-    }
-}
 
 // Watch list: every word/byte we want monitored for obj 0 Y drift + sub-sprite
 // allocation pool selector + collision scratch + viewport. Sized for "wide net":
@@ -487,38 +466,6 @@ void v2_compare_phase_snap(int prev_phase_idx, const char* my_phase_name) {
             }
         }
     }
-    // Architectural phase-misalignment skip: at FRAME_BEGIN snap, orig captures
-    // real_ds BEFORE its own sub_12352 runs (seg000:1961). v2 at PRE_VM entry
-    // has already received V2_PHASE_INPUT_UPDATE signal (fired at end of orig
-    // sub_12352, seg000:5939), so shadow input fields = POST-sub_12352 state.
-    // Snap=pre vs shadow=post differs by design. Input fields are still verified
-    // at all later PSNAP points (PRE_VM_END, VM_END, etc.) where snap+shadow are
-    // at same logical timepoint.
-    auto skip_addr = [&](uint16_t addr) -> bool {
-        if (prev_phase_idx == V2_PSNAP_FRAME_BEGIN) {
-            if (addr == 0x3B6 || addr == 0x3B8 || addr == 0x3BA) return true;
-        }
-        return false;
-    };
-    // Async INT9 pair word_30bbc/30bbe: render thread updates it at its own
-    // tick — a snap taken mid-frame can differ from shadow by pure timing
-    // (it fired PRE_VM_END on the replay's FINAL frame). DS-verify already
-    // skips this pair in v2_ds_skip_ranges. PSNAP soft-skips it
-    // SYMMETRICALLY but keeps the event VISIBLE (never-weaken-verify rule):
-    // logged + counted in the summary, just not fatal.
-    auto soft_skip_async = [&](uint16_t addr, uint16_t snap_v, uint16_t shadow_v) -> bool {
-        if (addr != 0x86DC && addr != 0x86DE) return false;
-        if (snap_v == shadow_v) return false;
-        v2_psnap_async86_count++;
-        static int prints = 0;
-        if (prints < 4) {
-            prints++;
-            fprintf(stderr, "V2-PSNAP-ASYNC86[%llu]: phase=%s addr=0x%04X snap=%04X shadow=%04X (INT9 race, soft-skip)\n",
-                    (unsigned long long)v2_psnap_async86_count,
-                    v2_psnap_names[prev_phase_idx], addr, snap_v, shadow_v);
-        }
-        return true;
-    };
     // Per-(phase, address) one-shot to avoid log flooding.
     static bool _found[V2_PSNAP_COUNT][512] = {};
     const uint8_t* snap = v2_psnap_ds[prev_phase_idx];
@@ -528,10 +475,8 @@ void v2_compare_phase_snap(int prev_phase_idx, const char* my_phase_name) {
     bool any_diff_this_call = false;
     for (int wi = 0; wi < wn; wi++) {
         uint16_t addr = v2_psnap_watch[wi];
-        if (skip_addr(addr)) continue;
         uint16_t snap_v = ld16u(snap + addr);
         uint16_t shadow_v = ld16u(shadow + addr);
-        if (soft_skip_async(addr, snap_v, shadow_v)) continue;
         if (snap_v != shadow_v) any_diff_this_call = true;
         if (_found[prev_phase_idx][wi]) continue;
         if (snap_v != shadow_v) {
@@ -555,7 +500,6 @@ void v2_compare_phase_snap(int prev_phase_idx, const char* my_phase_name) {
     if (any_diff_this_call) v2_psnap_diverge_count[prev_phase_idx]++;
 }
 
-uint64_t v2_psnap_async86_count = 0;
 uint64_t v2_psnap_stale_count = 0;   // №52 part 3: stale-snap compare skips (visible)
 void v2_dump_psnap_summary() {
     fprintf(stderr, "\n========== PSNAP DIVERGENCE SUMMARY ==========\n");
@@ -572,9 +516,6 @@ void v2_dump_psnap_summary() {
     }
     fprintf(stderr, "%-22s %10d %10d %7.1f%%\n", "TOTAL", total_c, total_d,
             total_c ? (double)total_d * 100.0 / (double)total_c : 0.0);
-    if (v2_psnap_async86_count)
-        fprintf(stderr, "async INT9 0x86DC/DE soft-skips: %llu (visible, non-fatal)\n",
-                (unsigned long long)v2_psnap_async86_count);
     fprintf(stderr, "==============================================\n");
 #ifndef V2_ONLY
     v2_judge_report();   // how much every sensor compared (tests/judge_alive.sh); the game build has no judge

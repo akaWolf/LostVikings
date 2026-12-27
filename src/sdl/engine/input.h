@@ -6,12 +6,20 @@
 #include "v2_gamestate.h"   // GameState
 
 extern uint16_t v2_input_snapshot;   // input_keys as the original's sub_12352 took it (test mode: seg000 stores it for the mirror's read)
-// The render thread writes the original's word_30bbe (ds:0x86DE) directly — the DOS INT 9 ISR's semantics: an atomic
-// OR / AND-NOT — and reports the same to the mirror: every stored phase snapshot is patched in lockstep, and the
-// shadow word takes the bit when the game thread applies what was reported (at each phase's start).
-void v2_shadow_input_or(uint16_t bit);
-void v2_shadow_input_and_not(uint16_t bit);
-void v2_shadow_input_apply(GameState& g);   // the game thread: the reported key bits into the state's keyboard word, in their order
+#ifndef V2_ONLY
+// Test mode's live keys. The original's INT 9 handler keeps word_30BBE, ds:86DEh: an OR for a key down, an AND-NOT for a
+// key up (seg000 647Bh, 648Eh), FFFFh for any key of the demo (651Fh). The port's window has the keys on a thread of its
+// own, and there are two worlds with that word; the window's thread writes neither. It says what a key did, the
+// original's read of the input (sub_12352, the only place that looks at the word) takes what has been said since the
+// last read, and the mirror's read takes the same in the phase that read signals — so the two words are one wherever
+// they are compared. What was said in front of sub_11080's clear of the word (10E5h) goes with it, as on the PC.
+// (The window's thread stored into both words itself, at any moment: the compares had to pass over them, and every stored
+// snapshot was patched along.)
+void v2_int9_key(uint16_t bits, bool down);   // the window's thread
+void v2_int9_take(uint16_t& word);            // the original's read
+void v2_int9_take_mirror(GameState& g);       // the mirror's, at V2_PHASE_INPUT_UPDATE
+void v2_int9_drop(void);                      // the original's clear of the word
+#endif
 // The shadow word_288AC (the intro mode flag), read by the render thread's KEYDOWN handler for the mirror of the
 // INT 9 ISR's intro dispatch (eip 0x6458).
 uint16_t v2_shadow_word_288ac();

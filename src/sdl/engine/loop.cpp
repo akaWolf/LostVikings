@@ -1377,6 +1377,9 @@ void v2_run_pw_exit(GameState& g) {
 // One call per orig sub_12352 → one v2_read_input_12352_iter on shadow → shadow input
 // (word_28896/28898/2889A) tracks orig 1:1 across all call sites.
 void v2_run_input_update(GameState& g) {
+#ifndef V2_ONLY
+    v2_int9_take_mirror(g);                                                  // the live keys the original's read took
+#endif
     v2_read_input_12352_iter(g);
     // 08A0 call sub_10138: the read was the one behind a dialogue's command, and the flags are answered next. (No command
     // reads the input itself, so the read that follows V2_PHASE_PRE_SUB_1086F is 089D's.)
@@ -1437,7 +1440,6 @@ static const char* v2_phase_name(int phase) {
 static void v2_run_phase(GameState& g, int phase, uint16_t ds) {
         // Track for hang detector
         v2_current_phase.store(phase, std::memory_order_relaxed);
-        v2_shadow_input_apply(g);   // the live keys test mode's window reported since the last phase (engine/input.cpp)
         if (phase == V2_PHASE_RENDER1) v2_last_render_sub.store(1, std::memory_order_relaxed);   // the sub-frame the flips report (v2_flip_subframe)
         else if (phase == V2_PHASE_RENDER2) v2_last_render_sub.store(2, std::memory_order_relaxed);
         else if (phase == V2_PHASE_RENDER3) v2_last_render_sub.store(3, std::memory_order_relaxed);

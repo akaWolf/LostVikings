@@ -24,17 +24,6 @@
 
 uint16_t v2_input_snapshot = 0; // snapshot of input_keys taken by seg000 after orig sub_12352
 
-// Phase 1: render thread directly writes word_30bbe (ds:0x86DE) — mirrors orig
-// DOS INT 9 ISR semantics. Atomic update to:
-//   - real DS (via m2c::m.word_30bbe in render.cpp)
-//   - ALL stored phase snapshots at 0x86DE (test mode's listener of v2_watch_input_bit:
-//     v2_patch_all_snaps_input, verify/psnap.cpp — see the "Variant D" comment near v2_psnap_ds)
-// and the shadow DS at 0x86DE follows at the game thread's next phase (v2_shadow_input_apply below).
-//
-// Implementation note: render thread writes are ISR-instant
-// for game thread (sub_12352's `OR ax, word_30bbe` sees update immediately),
-// while snapshot patching keeps verify infrastructure consistent.
-
 // Render thread reads shadow word_288AC (intro mode flag) without locking —
 // brief read of single uint16_t is atomic on x86. Used by render thread KEYDOWN
 // handler to mirror orig INT9 ISR intro dispatch (eip 0x6458 CMP word_288AC, 0x8000).
@@ -42,49 +31,40 @@ uint16_t v2_shadow_word_288ac() {
     return g_game.game_mode_ac();
 }
 
-// The two writers below are called from the window's thread — test mode's own window, at a live key; the replays
-// and the game build do not come here. The game's state is the game thread's: the window's thread only says what
-// the key did to the word, and the game thread stores it at its next phase (v2_shadow_input_apply, from
-// v2_run_phase) — through the state's accessor, the carrier's member and the image alike. (They stored into the
-// image's word themselves, atomically: the member beside it was not told, and the frame's check of the carrier
-// against the image ended the run at the first live key outside the demo, where nothing rewrites the word in the
-// same frame.) The mirror's own input read does not wait for it: in test mode it takes the original's latched
-// word (v2_input_snapshot).
+#ifndef V2_ONLY
+// Test mode's live keys (input.h). What the window's thread has said since the last read of the input, in its order; and
+// what the original's read has taken of it, for the mirror's read of the same phase.
 namespace {
-struct ShadowInputOp { uint16_t bit; bool set; };
-std::mutex g_shadow_input_mutex;
-std::vector<ShadowInputOp> g_shadow_input_ops;      // in the order the window's thread made them
-std::atomic<int> g_shadow_input_pending{0};         // how many wait: the game thread looks here first
-void shadow_input_post(uint16_t bit, bool set) {
-    std::lock_guard<std::mutex> lk(g_shadow_input_mutex);
-    g_shadow_input_ops.push_back({bit, set});
-    g_shadow_input_pending.store((int)g_shadow_input_ops.size(), std::memory_order_release);
+struct Int9Key { uint16_t bits; bool down; };
+std::mutex g_int9_mutex;
+std::vector<Int9Key> g_int9_said, g_int9_taken;
+uint16_t int9_into(const std::vector<Int9Key>& keys, uint16_t word) {
+    for (const Int9Key& k : keys) word = k.down ? (uint16_t)(word | k.bits) : (uint16_t)(word & (uint16_t)~k.bits);   // 647B or word_30BBE, dx / 648E and word_30BBE, dx
+    return word;
 }
 }  // namespace
-void v2_shadow_input_or(uint16_t bit) {
-    if (!bit) return;
-    shadow_input_post(bit, true);
-    v2_watch_input_bit(bit, true);
+void v2_int9_key(uint16_t bits, bool down) {
+    if (!bits) return;
+    std::lock_guard<std::mutex> lk(g_int9_mutex);
+    g_int9_said.push_back({bits, down});
 }
-void v2_shadow_input_and_not(uint16_t bit) {
-    if (!bit) return;
-    shadow_input_post(bit, false);
-    v2_watch_input_bit(bit, false);
+void v2_int9_take(uint16_t& word) {
+    std::lock_guard<std::mutex> lk(g_int9_mutex);
+    g_int9_taken.swap(g_int9_said);
+    g_int9_said.clear();
+    word = int9_into(g_int9_taken, word);
 }
-// The game thread: what the window's thread reported since the last call goes into the keyboard word, in its
-// order — an OR for a key down, an AND-NOT for a key up, as the original's INT 9 handler does to word_30BBE
-// (seg000 647Bh / 648Eh).
-void v2_shadow_input_apply(GameState& g) {
-    if (g_shadow_input_pending.load(std::memory_order_acquire) == 0) return;
-    std::vector<ShadowInputOp> ops;
-    {
-        std::lock_guard<std::mutex> lk(g_shadow_input_mutex);
-        ops.swap(g_shadow_input_ops);
-        g_shadow_input_pending.store(0, std::memory_order_release);
-    }
-    for (const ShadowInputOp& op : ops)
-        g.input_accum(op.set ? (uint16_t)(g.input_accum() | op.bit) : (uint16_t)(g.input_accum() & (uint16_t)~op.bit));
+void v2_int9_take_mirror(GameState& g) {
+    std::lock_guard<std::mutex> lk(g_int9_mutex);
+    if (g_int9_taken.empty()) return;
+    g.input_accum(int9_into(g_int9_taken, g.input_accum()));
+    g_int9_taken.clear();
 }
+void v2_int9_drop(void) {
+    std::lock_guard<std::mutex> lk(g_int9_mutex);
+    g_int9_said.clear();
+}
+#endif
 
 // The keys sub_10350 asks for — F10, Alt, X, Q — go from the port's keyboard into the bytes its INT 9 handler would keep.
 // The game takes them in v2_quit_keys_10350; in test mode the original's sub_10350 takes its own and has the mirror's taken
