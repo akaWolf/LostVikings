@@ -30,6 +30,7 @@
 #include "render.h"
 #include "v2_assets.h"
 #include "app/cli.h"
+#include "app/config_dir.h"
 #include "app/log.h"
 #include "app/lvx.h"
 #include "app/state_image.h"
@@ -254,8 +255,9 @@ int main(int argc, char* argv[]) {
 
     SDL_SetMainReady();   // pairs with SDL_MAIN_HANDLED above
 
-    // Load keymap before recorder init (recorder consults v2_keymap).
-    v2_keymap_load(keymap_path);
+    // Load keymap before recorder init (recorder consults v2_keymap): the file --keymap names, or the player's
+    // vikings_keymap.cfg by the settings' lookup (app/config_dir.h).
+    v2_keymap_load_from_settings(keymap_path);
 
     // SIGINT (Ctrl-C) → graceful shutdown.
     signal(SIGINT, sigint_handler);

@@ -26,6 +26,7 @@ extern "C" void __gcov_dump(void);   // libgcov: flush counters before _exit
 #include "../v2_keymap.h"
 #include "headless_main.h"
 #include "../app/cli.h"
+#include "../app/config_dir.h"
 #include "../app/log.h"
 #include "../v2_main.h"   // g_debug_mode
 #include "../v2_fn_test.h"
@@ -100,8 +101,9 @@ void headless_init(int argc, char* argv[]) {
     headless_dump_init(g_headless_dump_dir);
     headless_install_sigsegv_handler();
 
-    // Keymap before recorder (recorder consults v2_keymap for action lookup).
-    v2_keymap_load(g_headless_keymap);
+    // Keymap before recorder (recorder consults v2_keymap for action lookup): the named file, or the player's
+    // vikings_keymap.cfg by the settings' lookup (app/config_dir.h).
+    v2_keymap_load_from_settings(g_headless_keymap);
 
     // Init input recorder — strict mode (CI: no human input ever)
     v2_input_recorder_init(nullptr, g_headless_replay_input, /*strict=*/1);

@@ -44,9 +44,9 @@ struct V2Options {
     std::atomic<bool> viking_keys{false};    // 2026-10-06: KEYS 1/2/3 — the digits select Erik / Baleog / Olaf directly (not in the DOS game: off by default; the bits 0x1/0x2/0x4 of the input word, masked off while the option is off — v2_input_bits_mask; a replay takes it from its '# viking_keys' header, a network game from the host)
 };
 extern V2Options v2_options;
-void v2_options_ensure_loaded();        // cwd/v2_options.cfg, once
+void v2_options_ensure_loaded();        // v2_options.cfg, once: the working directory's, the one beside the executable or the user's (app/config_dir.h)
 void v2_options_apply_line(const char* line);   // one `key = value` line of that file (a line that names no option is passed over)
-void v2_options_save();
+void v2_options_save();                 // back to the file that was read, or into the user's settings directory (app/config_dir.h)
 // The options that shape the simulation (a different world at the next level or read): one
 // "k=v k=v ..." line — the host's go to the clients in HELLO (v2_net.cpp), a recording's go
 // into its '# options' header (v2_input_recorder.cpp) and are applied over the replayer's cfg.

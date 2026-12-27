@@ -280,6 +280,7 @@ ENGINE_SRCS := \
   src/sdl/app/lvx.cpp \
   src/sdl/app/cli.cpp \
   src/sdl/app/log.cpp \
+  src/sdl/app/config_dir.cpp \
   src/sdl/net/coop_engine.cpp \
   src/sdl/net/wire.cpp \
   $(VERIFY_SRCS) \
@@ -676,7 +677,8 @@ $(EXE_NAME): $(ALL_OBJS)
 
 # The unit tests of the port's pure parts (tests/unit/): the command line's table, the LZSS decompressor, the
 # options file's lines, the keymap file, the lockstep's batch line, the log's channels, the helpers of a word's
-# access and of the 8086's instructions, the typed state carrier. One binary: the game's own objects and the tests, with the tests' main
+# access and of the 8086's instructions, the typed state carrier, the directories of the settings files. One
+# binary: the game's own objects and the tests, with the tests' main
 # — the game's entry file stays in the link (the other files use what it defines), compiled once more with its
 # main under another name. The game's configuration only; `make unit-tests` takes the variables of the build,
 # whose objects it reuses.

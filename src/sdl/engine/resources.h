@@ -31,6 +31,10 @@ FILE* v2_open_data_dat(void);
 // current directory first, then the directory of the executable, where the archive is looked for too. nullptr
 // when neither has it; `where`, if given, takes the path that was opened.
 FILE* v2_open_shipped(const char* name, std::string* where = nullptr);
+// A directory the game finds the same way — the ROM sets of the sound modules, roms/sc55 and roms/mt32: the path
+// as given when the working directory has it, else that path under the directory of the executable when it is
+// there, else the path as given (what a message then names).
+std::string v2_shipped_dir(const char* name);
 // sub_10cd8's file half: a raw chunk (no LZSS) into the chunk segment (ds:2E77h) from offset 0; its table entry
 // and its plane size go into the state's DS (ds:2BB4h, ds:2BBCh), where the original reads them. false = nothing
 // was read (chunk FFFAh).

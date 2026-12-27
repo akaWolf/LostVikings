@@ -242,7 +242,9 @@ void munt_close() {
     g_rom_files_n = 0;
 }
 bool munt_open(uint32_t rate) {
-    const char* dir = v2_options_mt32_roms[0] ? v2_options_mt32_roms : "roms/mt32";
+    // the directory the options name, else roms/mt32 of the working directory or beside the executable
+    const std::string rom_dir = v2_options_mt32_roms[0] ? std::string(v2_options_mt32_roms) : v2_shipped_dir("roms/mt32");
+    const char* dir = rom_dir.c_str();
     DIR* d = opendir(dir);
     if (!d) { snprintf(g_status, sizeof g_status, "MT-32: no ROM dir %s (MT32_CONTROL.ROM + MT32_PCM.ROM)", dir); return false; }
     std::vector<std::string> names; struct dirent* e;

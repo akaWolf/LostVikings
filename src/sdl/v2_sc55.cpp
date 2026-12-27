@@ -3,6 +3,7 @@
 #include "app/log.h"
 #include "debug/vars.h"
 #include "v2_ui.h"
+#include "engine/resources.h"   // v2_shipped_dir
 #include <SDL2/SDL.h>
 #include <atomic>
 #include <cstdio>
@@ -111,7 +112,9 @@ bool v2_sc55_start() {
     if (g_on.load()) return true;
     if (!g_loaded) {
         v2_options_ensure_loaded();
-        const char* dir = v2_options_sc55_roms[0] ? v2_options_sc55_roms : "roms/sc55";
+        // the directory the options name, else roms/sc55 of the working directory or beside the executable
+        const std::string rom_dir = v2_options_sc55_roms[0] ? std::string(v2_options_sc55_roms) : v2_shipped_dir("roms/sc55");
+        const char* dir = rom_dir.c_str();
         if (!nsc55_load(dir)) {
             snprintf(g_status, sizeof g_status, "SC-55: %s", nsc55_last_error());
             v2_log(Log::Sc55, "V2-SC55: %s\n", g_status);

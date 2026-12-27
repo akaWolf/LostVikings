@@ -34,6 +34,10 @@ struct Var {
 };
 
 const Var k_vars[] = {
+    { "APPDATA", "<dir>", all,
+      "on Windows: the account's application data — its directory LostVikings is the settings directory, where the "
+      "options file and the key map are looked for behind the working directory and the binary's, and where the "
+      "options are written when their file cannot be (src/sdl/app/config_dir.h)" },
     { "FNSELFTEST", "<name>[,<name>...] or all", test,
       "runs the units of the named functions against the original in isolation and exits, without the game" },
     { "FNSELFTEST_FZ_ONLY", "<i>", test,
@@ -48,6 +52,9 @@ const Var k_vars[] = {
     { "FT_NO_FORK", "", test, "the units run the original in the same process, without a fork per case" },
     { "FT_SS_TRACE", "", test, "the units' return routing through the shadow stack (ESC lines)" },
     { "HEADLESS_KEEP_GOING", "", headless, "the first divergence is dumped and the run goes on" },
+    { "HOME", "<dir>", all,
+      "the account's home directory: its .config/lostvikings — on macOS its Library/Application Support/LostVikings "
+      "— is the settings directory when XDG_CONFIG_HOME names none (src/sdl/app/config_dir.h; not read on Windows)" },
     { "NO_AUDIO_WORK", "", windowed, "the audio callback produces silence only" },
     { "TEMP", "<dir>", all,
       "on Windows: the temporary directory of the named dumps when neither V2_DUMP_DIR nor TMP is set (the working "
@@ -381,6 +388,10 @@ const Var k_vars[] = {
     { "V2_WP_SHADOW_EARLY", "<hex offset>", all,
       "arms the hardware watchpoint on a shadow DS byte before main(), for the writers of the start (Linux)" },
     { "V2_WP_VERBOSE", "", all, "HW-WP-S: every sample of the hardware watchpoint (Linux)" },
+    { "XDG_CONFIG_HOME", "<dir>", all,
+      "an absolute path: its directory lostvikings is the settings directory, where the options file and the key map "
+      "are looked for behind the working directory and the binary's, and where the options are written when their "
+      "file cannot be (src/sdl/app/config_dir.h; Linux and the other Unixes)" },
 };
 
 // A description on lines of at most `width` characters, each after `indent` spaces.

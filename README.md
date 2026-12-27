@@ -279,7 +279,8 @@ and those that stand for its instructions (the byte swap, the rotations
 through the carry, the negation), the typed state carrier (a store lands in
 the member and in the DS image, an index past its field reaches the word at
 that address, a word at FFFFh does not wrap — its high byte is the first of
-the bytes a state keeps behind its segment) — one binary, `vikings_unit`, linked from
+the bytes a state keeps behind its segment), the directories of the settings
+files (which of several files is read, where a save goes) — one binary, `vikings_unit`, linked from
 the game build's objects with the tests' `main` in place of the game's;
 nothing of the game starts and no game data is read.
 
@@ -493,8 +494,9 @@ F1 → SOUND < PC | SNES | SC55 | MT32 > (saved as `sound=0..3` in
 - **SC55** — the game as an owner of a Roland SC-55 heard it in 1992:
   the game runs its own MT-32 configuration and the module on the MIDI
   cable is an emulated SC-55 (Nuked-SC55). Needs the module's ROM images
-  in `roms/sc55/` of the working directory (the bundle directory), or
-  `sc55_roms=<dir>` in `v2_options.cfg`, named as Nuked-SC55 names them
+  in `roms/sc55/` of the working directory or beside the binary (the
+  bundle directory), or `sc55_roms=<dir>` in `v2_options.cfg`, named as
+  Nuked-SC55 names them
   — the set is detected by the files present: SC-55mk2 `rom1.bin
   rom2.bin waverom1.bin waverom2.bin rom_sm.bin`; SC-55 (mk1)
   `sc55_rom1.bin sc55_rom2.bin sc55_waverom1.bin sc55_waverom2.bin
@@ -503,7 +505,8 @@ F1 → SOUND < PC | SNES | SC55 | MT32 > (saved as `sound=0..3` in
 - **MT32** — the game's own MT-32 configuration on an emulated MT-32
   (Munt): its MT-32 driver, the 64 custom timbres and the MT-32
   arrangements of the music — the machine the music was written for.
-  Needs the module's ROMs in `roms/mt32/` (or `mt32_roms=<dir>`): a
+  Needs the module's ROMs in `roms/mt32/` — of the working directory or
+  beside the binary — (or `mt32_roms=<dir>`): a
   control ROM and a PCM ROM of an MT-32 or CM-32L version Munt knows
   (`MT32_CONTROL.ROM` + `MT32_PCM.ROM`, `CM32L_CONTROL.ROM` +
   `CM32L_PCM.ROM` ...); the files are recognised by content, the names
@@ -590,12 +593,39 @@ default; `V2_FAST_VSYNC=0` restores the slow path).
 
 ---
 
+## Settings files
+
+The player's settings are two files: `v2_options.cfg` — what the F1 menu
+sets, written whenever an option changes — and `vikings_keymap.cfg`, the
+key bindings, which the game only reads. Each is looked for in three
+directories, in this order:
+
+1. the working directory;
+2. the directory of the binary (the bundle);
+3. your settings directory: `$XDG_CONFIG_HOME/lostvikings/` on Linux
+   (when that variable holds an absolute path; `~/.config/lostvikings/`
+   otherwise), `%APPDATA%\LostVikings\` on Windows,
+   `~/Library/Application Support/LostVikings/` on macOS.
+
+The file that is read is the first of the three that can also be
+written; if none can, the first that is there. The options are written
+back to the file they were read from. When that file cannot be written —
+a bundle installed read-only — or when there was no file at all, they go
+to your settings directory, which is made then, and the next start reads
+them from it. So a game unpacked into a directory of your own keeps its
+options there once the file exists in it, and an installed one keeps
+them with your account. The log line `V2-OPTIONS:` names the file
+whenever it is not the working directory's.
+
+---
+
 ## Default key bindings
 
 The keyboard table of the DOS original, as `vikings_keymap.cfg` lists
-it. The game reads that file from its own directory; when the file is
-present it replaces the built-in defaults entirely, so append to it
-rather than starting a new one.
+it. The game looks for that file in the working directory, beside its
+binary and in your settings directory (see [Settings files](#settings-files));
+when the file is present it replaces the built-in defaults entirely, so
+append to it rather than starting a new one.
 
 | Key                      | Function |
 | --- | --- |
@@ -721,9 +751,11 @@ bash tests/state_image_check.sh               # a state image is a function of t
                                               # state goes on as the saver did, flip for flip (the HUD band, the
                                               # parallax layer); and the SNES sound world leaves the game's image
                                               # as the PC's sound does (the two content scenes need content/)
-bash tests/bundle_dir_check.sh                # the game finds ds_static.bin and exe_static.bin beside its binary
-                                              # when it is started from another directory, and ends with a message
-                                              # and status 1 when one of them is missing
+bash tests/bundle_dir_check.sh                # the game finds ds_static.bin, exe_static.bin, its key map and the
+                                              # sound modules' ROM directories beside its binary when it is started
+                                              # from another directory, and ends with a message and status 1 when an
+                                              # image is missing; the options are read from and written back to the
+                                              # working directory, the binary's or the user's settings directory
 bash tests/snes_sfx_map_check.sh              # tools/assets/snes_sfx_map.json is what its tool derives: the anim
                                               # corpus of every canon replay (V2_ANIM_DUMP), then snes_sfx_map.py
                                               # --check (needs the SNES DE ROM and assets_raw/)
@@ -812,7 +844,8 @@ src/
   sdl/engine/             the engine — the replicas of the original's game code: the script VM
                           (vm_core, vm_ops, vm_collision, vm_anim), objects, level, camera, video,
                           palette, hud, text, input, sound, the frame loop, startup, memory, resources
-  sdl/app/                the port's services around the engine: state image, options service,
+  sdl/app/                the port's services around the engine: state image, options service, the
+                          directories of the settings files,
                           language banks, parallax layer, LVX level slots
   sdl/net/                the engine's side of co-op
   sdl/engine/watch.h      what the engine tells whoever watches it run: the points of the frame loop,

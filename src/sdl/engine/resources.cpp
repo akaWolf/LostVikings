@@ -7,6 +7,7 @@
 #endif
 #include <cerrno>
 #include <dirent.h>    // the archive's case-insensitive lookup (v2_open_data_dat; mingw-w64 has it too)
+#include <sys/stat.h>  // a shipped directory's lookup (v2_shipped_dir)
 #include <strings.h>   // strcasecmp
 #include <SDL2/SDL.h>
 #include "engine/resources.h"
@@ -376,6 +377,17 @@ FILE* v2_open_shipped(const char* name, std::string* where) {
     f = fopen(path.c_str(), "rb");
     if (f && where) *where = path;
     return f;
+}
+
+std::string v2_shipped_dir(const char* name) {
+    struct stat st;
+    if (stat(name, &st) == 0 && S_ISDIR(st.st_mode)) return name;
+    char* base = SDL_GetBasePath();                     // ends with the path separator, or NULL
+    if (!base) return name;
+    const std::string path = std::string(base) + name;
+    SDL_free(base);
+    if (stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) return path;
+    return name;
 }
 
 // UX stage 11: the MT-32 world (v2_mt32.cpp) reads its chunks — the MT-32 driver, bank, SFX set,

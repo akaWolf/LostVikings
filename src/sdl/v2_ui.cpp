@@ -1,10 +1,12 @@
 // UX stage 3: options menu + debug tools overlay. See v2_ui.h.
 #include "v2_ui.h"
+#include "app/config_dir.h"
 #include "app/log.h"
 #include "v2_net.h"        // UX stage 8 tails: the lobby items and the status line
 #include "v2_stats.h"      // 2026-09-11: the STATS overlay's figures
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 #include <string>
 #include <cstdlib>
 #include "frame_callback.h"
@@ -29,7 +31,11 @@ std::atomic<int> v2_ui_nlevels{0};
 
 namespace {
 // ---------------------------------------------------------------- options --
-const char* OPT_PATH = "v2_options.cfg";
+const char* OPT_NAME = "v2_options.cfg";
+// The file the options were read from and, behind a save, the file they went to: the working directory's, the
+// one beside the executable or the one in the user's settings directory (app/config_dir.h). Empty: none yet.
+std::mutex g_opt_path_mtx;
+std::string g_opt_path;
 }  // namespace
 char v2_options_lang_code[8] = "en";
 char v2_options_sc55_roms[256] = "";
@@ -71,8 +77,12 @@ void v2_options_apply_line(const char* line) {
 void v2_options_ensure_loaded() {
     static std::atomic<bool> done{false};
     if (done.exchange(true)) return;
-    FILE* f = fopen(OPT_PATH, "r");
+    const std::string path = v2_config_find(OPT_NAME);
+    { std::lock_guard<std::mutex> lk(g_opt_path_mtx); g_opt_path = path; }
+    if (path.empty()) return;
+    FILE* f = fopen(path.c_str(), "r");
     if (!f) return;
+    if (path != OPT_NAME) v2_log(Log::Ui, "V2-OPTIONS: read from %s\n", path.c_str());
     char line[128];
     while (fgets(line, sizeof line, f)) v2_options_apply_line(line);
     fclose(f);
@@ -88,8 +98,14 @@ int v2_wide_view_width() {
     }
 }
 void v2_options_save() {
-    FILE* f = fopen(OPT_PATH, "w");
+    std::string from, to;
+    { std::lock_guard<std::mutex> lk(g_opt_path_mtx); from = g_opt_path; }
+    FILE* f = v2_config_open_for_write(OPT_NAME, from, &to);
     if (!f) return;
+    if (to != from) {
+        { std::lock_guard<std::mutex> lk(g_opt_path_mtx); g_opt_path = to; }
+        v2_log(Log::Ui, "V2-OPTIONS: written to %s\n", to.c_str());
+    }
     fprintf(f, "parallax=%d\nscenes=%d\nsnes_balance=%d\nlanguage=%s\nsmooth=%d\nconsole_finale=%d\n", (int)v2_options.parallax.load(), (int)v2_options.scenes.load(), (int)v2_options.snes_balance.load(), v2_locale_code_at(v2_options.language.load()), (int)v2_options.smooth.load(), (int)v2_options.console_finale.load());
     fprintf(f, "filter=%d\ninteger_scale=%d\nborder=%d\nsound=%d\nwide=%d\n", (int)v2_options.filter.load(), (int)v2_options.integer_scale.load(), (int)v2_options.border.load(), (int)v2_options.sound_mode.load(), (int)v2_options.wide.load());
     fprintf(f, "audio_buffer=%d\npacing=%d\nstats=%d\n", v2_options.audio_buffer.load(), (int)v2_options.pacing.load(), (int)v2_options.stats.load());

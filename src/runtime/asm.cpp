@@ -1,5 +1,6 @@
 #include "asm.h"
 #include "../sdl/app/cli.h"
+#include "../sdl/app/config_dir.h"
 #include "../sdl/app/log.h"
 #include "../sdl/headless/headless_main.h"
 #include "../sdl/audio_device.h"
@@ -742,7 +743,7 @@ int main(int argc, char *argv[]) {
     if (g_debug_mode) fprintf(stderr, "[main] --debug enabled: F4 (INT 3), F5 (prev level), F6 (next level) cheats active\n");
 
 #ifndef HEADLESS
-    v2_keymap_load(keymap_path);
+    v2_keymap_load_from_settings(keymap_path);   // --keymap's file, or the player's by the settings' lookup (app/config_dir.h)
     // Input record/replay (test mode). render.cpp's event loop already
     // routes through v2_input_poll_event, so init alone enables it. Recording
     // here captures full m2c gameplay; the resulting .inp replays bit-for-bit
