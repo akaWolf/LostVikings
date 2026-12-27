@@ -21,8 +21,8 @@
 #include "engine/objects.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops.h"
+#include "engine/tile_words.h"
 #include "engine/words.h"
-#include "engine/x86.h"
 #include "render.h"
 #include "v2_ail_interp.h"
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
@@ -218,15 +218,13 @@ uint16_t v2_vm_tile_read_141ba(V2VM& vm, uint16_t si, uint16_t di) {
 
 // sub_141b3: Read tile index (lower 10 bits) at (si, di).
 uint16_t v2_vm_tile_low_141b3(V2VM& vm, uint16_t si, uint16_t di) {
-    return v2_vm_tile_read_141ba(vm, si, di) & 0x3FF;
+    return MapCell{v2_vm_tile_read_141ba(vm, si, di)}.tile();
 }
 
-// sub_141a7: Read tile TYPE at (si, di) — 141ba word, then
-// AND 0xFC00; XCHG ah,al; SHR ax,2 (== high 6 bits >> 10, in place).
+// sub_141a7: Read tile TYPE at (si, di) — the class of the 141ba word:
+// AND 0xFC00; XCHG ah,al; SHR ax,2 (== high 6 bits >> 10).
 uint16_t v2_vm_tile_type_141a7(V2VM& vm, uint16_t si, uint16_t di) {
-    uint16_t t = (uint16_t)(v2_vm_tile_read_141ba(vm, si, di) & 0xFC00);
-    t = xchg_bytes(t);   // XCHG ah, al
-    return (uint16_t)(t >> 2);
+    return MapCell{v2_vm_tile_read_141ba(vm, si, di)}.cls();
 }
 
 // sub_14199: Read tile TYPE at PIXEL coords — PUSH si/di; si>>=4; di>>=4;
@@ -275,7 +273,7 @@ void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
     uint16_t bp_val = (row_base << 1) + si_q;
 
     // FS writes: original reads 4 tile words from ES (tilemap), writes to FS (render tilemap)
-    // with OR 1 (dirty bit) at VGA page addresses.
+    // with OR 1 (RenderWord::MARK) at VGA page addresses.
     // ES = ds:0x2E63, FS = ds:0x2E69. May be same or different segments.
     // bx = (tile_value & 0x3FF) * 8 + ds:0x2E65
     // Page 1: fs:[bp] = es:[bx] | 1, fs:[bp+2] = es:[bx+2] | 1
@@ -288,21 +286,21 @@ void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
         // at offset ds:0x2E65 (= decompressed tilemap size, where GS→ES copy was placed).
         // Reads: es:[bx], es:[bx+2], es:[bx+4], es:[bx+6] (from tilemap segment = GS copy area)
         // Writes: fs:[bp], fs:[bp+2], fs:[bp+stride], fs:[bp+stride+2] (to FS render tilemap)
-        uint16_t bx_tile = (ax & 0x3FF) << 3;
+        uint16_t bx_tile = MapCell{ax}.tile_data();
         bx_tile += vm.ds_read(DS_DECOMP_DI_END);
         // READ from tilemap (ES) at GS copy area
         uint16_t w0 = ld16u(vm.g.eng.mem.tilemap + bx_tile);
         uint16_t w1 = ld16u(vm.g.eng.mem.tilemap + bx_tile + 2);
         uint16_t w2 = ld16u(vm.g.eng.mem.tilemap + bx_tile + 4);
         uint16_t w3 = ld16u(vm.g.eng.mem.tilemap + bx_tile + 6);
-        // WRITE to FS (render tilemap) with dirty bit OR 1
+        // WRITE to FS (render tilemap) with the mark: OR 1
         // Page 1: fs:[bp], fs:[bp+2]
-        st16(vm.g.eng.mem.fs + bp_val, w0 | 1);
-        st16(vm.g.eng.mem.fs + (uint16_t)(bp_val + 2), w1 | 1);
+        st16(vm.g.eng.mem.fs + bp_val, w0 | RenderWord::MARK);
+        st16(vm.g.eng.mem.fs + (uint16_t)(bp_val + 2), w1 | RenderWord::MARK);
         // Page 2: fs:[bp + stride], fs:[bp + stride + 2]
         uint16_t bp2 = bp_val + vm.ds_read(DS_FS_PAGE_STRIDE);
-        st16(vm.g.eng.mem.fs + bp2, w2 | 1);
-        st16(vm.g.eng.mem.fs + (uint16_t)(bp2 + 2), w3 | 1);
+        st16(vm.g.eng.mem.fs + bp2, w2 | RenderWord::MARK);
+        st16(vm.g.eng.mem.fs + (uint16_t)(bp2 + 2), w3 | RenderWord::MARK);
         vm.si_track = w3;   // orig: last MOV si, es:[bx+6]
     }
 

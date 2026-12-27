@@ -14,6 +14,7 @@
 #include "engine/vm_collision.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops_logic.h"
+#include "engine/tile_words.h"
 #include "engine/words.h"
 #include "engine/x86.h"
 #include "v2_callcount.h"   // M1 call-parity
@@ -674,18 +675,17 @@ void v2_apply_velocity_1386b(GameState& g) {
 }
 
 // sub_14199 (raw-shadow form): tile type at pixel (x, y) — si>>4/di>>4 into
-// sub_141a7 = sub_141ba tile read + (tv & 0xFC00) >> 10 (AND/XCHG/SHR 2).
+// sub_141a7 = sub_141ba tile read + the cell's class (AND FC00h / XCHG / SHR 2).
 // sub_141ba OOB: x-tile >= [25DC] -> 0x400 (type 1), y-tile >= [25DE] -> 0
 // (type 0); in-bounds: row LUT [dy*2-0x7098] + tilemap word at es([2E63]).
 // (The VM-channel twin is v2_vm_tile_type_px_14199 — DI-track interface.)
 static uint16_t v2_tile_type_at_14199(GameState& g, uint16_t x, uint16_t y) {
     uint16_t sx = x >> 4, sy = y >> 4;
-    if (sx >= g.map_bp()) return 1;      // 0x400 >> 10
+    if (sx >= g.map_bp()) return MapCell{0x0400}.cls();
     if (sy >= g.map_height()) return 0;
     uint16_t s2 = (uint16_t)(sx << 1);
     s2 += g.word((uint16_t)((uint16_t)(sy << 1) - LUT_ROW_BASE));
-    uint16_t tv = ld16u(g.eng.mem.tilemap + s2);
-    return (tv & 0xFC00) >> 10;
+    return MapCell{ld16u(g.eng.mem.tilemap + s2)}.cls();
 }
 
 // ground detection + Y position snapping for flag-0x2000 objects (orig sub_1625d)
@@ -712,7 +712,7 @@ void v2_ground_snap_1625d(GameState& g) {
             } else if (tile_type == 1) {
                 // tile_type == 1: check tile above at (obj_X, obj_Y_end - 0x10)
                 uint16_t tt_above = v2_tile_type_at_14199(g, obj_x, (uint16_t)(obj_y_end - 0x10));
-                if (tt_above >= 0x30) {
+                if (tt_above >= MapCell::SLOPE) {
                     // loc_162d3: slope above — sub_16390(tt_above) + 0x10
                     y_adjust = v2_slope_diff_16390(g, tt_above, obj_x, di) + 0x10;
                 } else if (tt_above == 0 || tt_above == 0xC || tt_above == 3) {
@@ -739,7 +739,7 @@ void v2_ground_snap_1625d(GameState& g) {
                 }
 
                 // loc_162f4: re-read tile at feet (same result as tile_type)
-                if (tile_type >= 0x30) {
+                if (tile_type >= MapCell::SLOPE) {
                     // Slope at feet: sub_16390(tile_type), no offset
                     y_adjust = v2_slope_diff_16390(g, tile_type, obj_x, di);
                 } else {
@@ -748,7 +748,7 @@ void v2_ground_snap_1625d(GameState& g) {
 
                     // loc_1632f: check tile below at (obj_X, obj_Y_end + 0x10)
                     uint16_t tt_below = v2_tile_type_at_14199(g, obj_x, (uint16_t)(obj_y_end + 0x10));
-                    if (tt_below >= 0x30) {
+                    if (tt_below >= MapCell::SLOPE) {
                         // loc_16363: slope below — sub_16390(tt_below) - 0x10
                         y_adjust = v2_slope_diff_16390(g, tt_below, obj_x, di) - 0x10;
                     } else if (tt_below == 1 || tt_below == 5 || tt_below == 0x20 ||

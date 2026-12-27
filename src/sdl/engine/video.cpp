@@ -20,6 +20,7 @@
 #include "engine/memory.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/watch.h"
+#include "engine/tile_words.h"
 #include "engine/words.h"
 #include "render.h"
 #include "v2_callcount.h"   // M1 call-parity
@@ -107,14 +108,14 @@ void v2_vga_mode_restore_1686f(GameState& g) {
 // pixel x=4+p (b1); hflip swaps bytes and mirrors planes (3−p); vflip mirrors
 // the source row.
 void v2_vga_tile_1689e(GameState& g, uint16_t tile_word, uint16_t di_vga) {
+    const RenderWord cell{tile_word};
     uint16_t tg_seg = g.seg_tilegfx();
     if (!tg_seg) return;
     uint8_t* tg = v2_resolve_segment(tg_seg, g);
     if (!tg) return;
     g.eng.video.bg_writer = true;   // the background VGA (v2_render_funcs.h): a tile paint reaches the background plane
-    const uint8_t* tile = tg + (tile_word & 0xFFC0);
-    bool hflip = (tile_word & 0x10) != 0;
-    bool vflip = (tile_word & 0x20) != 0;
+    const uint8_t* tile = tg + cell.image();
+    const bool hflip = cell.hflip(), vflip = cell.vflip();
     for (int row = 0; row < 8; row++) {
         int src_row = vflip ? (7 - row) : row;
         uint16_t a0 = (uint16_t)(di_vga + row * 0x56);
@@ -381,10 +382,10 @@ static void v2_vga_masked_tile(GameState& g, uint16_t tile_word, uint16_t di_vga
     uint8_t* mb = v2_resolve_segment(mseg, g);
     uint8_t* tb = v2_resolve_segment(tseg, g);
     if (!mb || !tb) return;
-    uint16_t toff = (uint16_t)(tile_word & 0xFFC0);
-    uint32_t moff = (uint32_t)(toff >> 3);
-    bool hflip = (tile_word & 0x10) != 0;
-    bool vflip = (tile_word & 0x20) != 0;
+    const RenderWord cell{tile_word};
+    const uint16_t toff = cell.image();
+    const uint32_t moff = cell.mask();
+    const bool hflip = cell.hflip(), vflip = cell.vflip();
     static const int bit_dx[8] = {0,4,0,4,0,4,0,4};
     static const int bit_dy[8] = {0,0,1,1,2,2,3,3};
     for (int k = 0; k < 8; k++) {
@@ -476,19 +477,19 @@ void v2_dirty_tile_scan_1c8f1(GameState& g, uint16_t ax_mask) {
     for (uint16_t row = 0; row < bx; row++) {                       // outer loop (rows)
         for (uint16_t col = 0; col < cx; col++) {                   // inner loop (columns)
             if (di < V2_FS_SHADOW_SIZE - 1) {
-                uint16_t fs_val = ld16u(g.eng.mem.fs + di);
+                const RenderWord cell{ld16u(g.eng.mem.fs + di)};
                 // line 46-49: TEST fs:[di], 9; JZ skip; TEST fs:[di], 1; JZ skip
-                if ((fs_val & 9) && (fs_val & 1)) {
-                    // line 50: AND fs:[di], ax (clear dirty flag)
+                if ((cell.w & (RenderWord::FRONT | RenderWord::MARK)) && cell.marked()) {
+                    // line 50: AND fs:[di], ax (clear the mark)
                     st16(g.eng.mem.fs + di, ld16u(g.eng.mem.fs + di) & ax_mask);   // AND fs:[di], ax
                     // line 51-52: TEST fs:[di], 8; JNZ loc_1C939 — the orig
                     // TESTs (and later MOV si, fs:[di]) read the word AFTER
                     // the AND, so the draw leg gets the post-AND value.
-                    uint16_t post = (uint16_t)(fs_val & ax_mask);
-                    if (post & 8) {
-                        if (col < 0x2B && row < 0x19) v2_masked_tile_1c939(g, post, row, col);  // VGA flagged tile render (a wing cell, a row below 200 px of a TALL224 page has no VGA address)
+                    const RenderWord post{(uint16_t)(cell.w & ax_mask)};
+                    if (post.front()) {
+                        if (col < 0x2B && row < 0x19) v2_masked_tile_1c939(g, post.w, row, col);  // VGA flagged tile render (a wing cell, a row below 200 px of a TALL224 page has no VGA address)
                         // The page lists (v2_render_funcs.h): this repaint is a command of page [92F9]
-                        v2_page_list_fgtile(g.page_shown(), (int16_t)((g.scroll_col() + col) * 8), (int16_t)((g.scroll_row() + row) * 8), post);
+                        v2_page_list_fgtile(g.page_shown(), (int16_t)((g.scroll_col() + col) * 8), (int16_t)((g.scroll_row() + row) * 8), post.w);
                     }
                 }
             }
@@ -557,7 +558,7 @@ static void v2_sprite_draw_1cd7d(GameState& g, int16_t cx_x, int16_t dx_y, int16
     for (int16_t row = 0; row < ax_h; row++) {                      // loc_1CDDE
         for (int16_t col = 0; col < bp_w; col++) {                  // loc_1CDE0
             if ((uint16_t)si_off < V2_FS_SHADOW_SIZE - 1) {
-                st16(g.eng.mem.fs + (uint16_t)si_off, ld16u(g.eng.mem.fs + (uint16_t)si_off) | 3); // OR fs:[si], 3
+                st16(g.eng.mem.fs + (uint16_t)si_off, ld16u(g.eng.mem.fs + (uint16_t)si_off) | RenderWord::MARK | RenderWord::BG_MARK); // OR fs:[si], 3
             }
             si_off += 2;                                              // ADD si, 2
         }
@@ -657,7 +658,7 @@ void v2_glyph_flush_1e0c7(GameState& g) {
             }
             // loc_1E142: OR word ptr fs:[bp], 1
             if (set_dirty && bp < V2_FS_SHADOW_SIZE - 1) {
-                st16(g.eng.mem.fs + bp, ld16u(g.eng.mem.fs + bp) | 1);            // OR fs:[bp+0], 1
+                st16(g.eng.mem.fs + bp, ld16u(g.eng.mem.fs + bp) | RenderWord::MARK);            // OR fs:[bp+0], 1
             }
 
             // loc_1E147: render glyph to VGA (if not full-screen text mode)
@@ -738,12 +739,12 @@ void v2_bg_latch_1de05(GameState& g) {
         row_adv -= (int16_t)(cols * 2);
 
         while (rows_left != 0) {                             // loc_1DE93
-            // Scan for the first dirty tile (bit0) in the rest of this row
+            // Scan for the first marked tile in the rest of this row
             // (orig 38109-38112).
             bool found = false;
             while (cols_left != 0) {
                 if (fs_cur < V2_FS_SHADOW_SIZE - 1 &&
-                    (ld16u(g.eng.mem.fs + fs_cur) & 1)) { found = true; break; }
+                    RenderWord{ld16u(g.eng.mem.fs + fs_cur)}.marked()) { found = true; break; }
                 fs_cur += 2;
                 cols_left--;
             }
@@ -756,9 +757,9 @@ void v2_bg_latch_1de05(GameState& g) {
             }
 
             // loc_1DEAA (orig 38121-38131): start a span at the found tile —
-            // clear its bit1, remember the tile's window coordinates.
+            // clear its background mark, remember the tile's window coordinates.
             if (fs_cur < V2_FS_SHADOW_SIZE - 1)
-                st16(g.eng.mem.fs + fs_cur, ld16u(g.eng.mem.fs + fs_cur) & 0xFFFD);
+                st16(g.eng.mem.fs + fs_cur, ld16u(g.eng.mem.fs + fs_cur) & (uint16_t)~RenderWord::BG_MARK);   // AND fs:[di], FFFDh
             const uint16_t span_fs0 = fs_cur;                // the page lists: the span's first cell (render-map offset)
             fs_cur += 2;
             uint16_t span_bytes = 2;                         // 2 VGA bytes per tile
@@ -770,13 +771,13 @@ void v2_bg_latch_1de05(GameState& g) {
             bool row_done = (cols_left == 0);                // 38131 jcxz loc_1DEDE
 
             // loc_1DECA (orig 38134-38139): extend the span while the next
-            // tiles are dirty too (clearing their bit1). Stops at the first
+            // tiles are marked too (clearing their background marks). Stops at the first
             // clean tile (span ends mid-row) or when the row is exhausted.
             if (!row_done) {
                 while (cols_left != 0) {
                     if (fs_cur < V2_FS_SHADOW_SIZE - 1 &&
-                        (ld16u(g.eng.mem.fs + fs_cur) & 1)) {
-                        st16(g.eng.mem.fs + fs_cur, ld16u(g.eng.mem.fs + fs_cur) & 0xFFFD);
+                        RenderWord{ld16u(g.eng.mem.fs + fs_cur)}.marked()) {
+                        st16(g.eng.mem.fs + fs_cur, ld16u(g.eng.mem.fs + fs_cur) & (uint16_t)~RenderWord::BG_MARK);
                         fs_cur += 2;
                         span_bytes += 2;
                         cols_left--;
@@ -835,7 +836,7 @@ void v2_bg_latch_1de05(GameState& g) {
 // Clips the sprite's tile rectangle (position [64D]/[74D], size from strip
 // count [C4D]) against the viewport tile window ([9168]×[916A]), then scans
 // the clipped rectangle in the fs tile-dirty map: the sprite is "visible" iff
-// any covered tile has bit0 set (orig returns NZ; ZF → caller skips).
+// any covered tile is marked (bit 0; orig returns NZ; ZF → caller skips).
 // Width/height start at strips/8+1 and lose one tile when the position is
 // tile-aligned (orig 36344-36351: TEST cx,7 / TEST dx,7 → DEC).
 static bool v2_sprite_visible_1cdef(GameState& g, int16_t slot) {
@@ -884,7 +885,7 @@ static bool v2_sprite_visible_1cdef(GameState& g, int16_t slot) {
         for (int16_t c = 0; c < width; c++) {                      // loc_1CE64
             uint16_t off = (uint16_t)scan;
             if (off < V2_FS_SHADOW_SIZE - 1 &&
-                (ld16u(g.eng.mem.fs + off) & 1))         // 36409 test fs:[si], 1
+                RenderWord{ld16u(g.eng.mem.fs + off)}.marked())         // 36409 test fs:[si], 1
                 return true;                                       // 36410 jnz locret_1CE77
             scan += 2;                                             // 36411 add si, 2
         }
@@ -1272,7 +1273,7 @@ static void v2_dirty_obj_pos_1df6a(GameState& g) {
             bool found = false;
             while (cx != 0) {
                 if (di_fs < V2_FS_SHADOW_SIZE - 1 &&
-                    (ld16u(g.eng.mem.fs + di_fs) & 2)) { found = true; break; }
+                    RenderWord{ld16u(g.eng.mem.fs + di_fs)}.bg_marked()) { found = true; break; }
                 di_fs += 2; cx--;
             }
             if (!found) {
@@ -1294,7 +1295,7 @@ static void v2_dirty_obj_pos_1df6a(GameState& g) {
                 uint16_t rem = cx;
                 while (rem != 0) {
                     if (di_fs < V2_FS_SHADOW_SIZE - 1 &&
-                        (ld16u(g.eng.mem.fs + di_fs) & 2)) {
+                        RenderWord{ld16u(g.eng.mem.fs + di_fs)}.bg_marked()) {
                         di_fs += 2; dx_tl += 2; rem--;
                     } else break;
                 }

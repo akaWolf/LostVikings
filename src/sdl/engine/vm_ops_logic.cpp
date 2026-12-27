@@ -16,6 +16,7 @@
 #include "engine/startup.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops.h"
+#include "engine/tile_words.h"
 #include "engine/words.h"
 #include "engine/x86.h"
 #include "v2_callcount.h"   // M1 call-parity
@@ -831,19 +832,19 @@ void v2_vm_op_2A_tile_set_lo10(V2VM& vm) {
     uint16_t tile_val = v2_vm_dispatch_30c98(vm, mode2, 0x508E, &ch_intr);
     if (ch_intr) return;   // clean
     vm.ds_write(DS_SCRATCH_34, tile_val);
-    // sub_141ba: read current tile, AND FC00 (keep upper flags), OR with tile_val
+    // sub_141ba: read the cell, AND FC00 (keep its class), OR with tile_val
     uint16_t si = x_pos, di = y_pos;
     uint16_t current = v2_vm_tile_read_141ba(vm, si, di);
-    uint16_t merged = (current & 0xFC00) | tile_val;
+    uint16_t merged = (current & MapCell::CLASS) | tile_val;
     // sub_141e0: write merged tile back
     v2_vm_tile_write_141e0(vm, si, di, merged);
     // sub_13fc2: mark tile dirty
     v2_vm_tile_dirty_13fc2(vm, si, di, merged);
 }
 
-// 0x2B (sub_15039): Set upper tile flags. 2 mode bytes + 3 dispatches.
+// 0x2B (sub_15039): Set a cell's class. 2 mode bytes + 3 dispatches.
 // Dispatches X, Y, tile_val. Transforms tile_val (xchg ah,al; shl 2; and FC00) to upper 6 bits.
-// Reads current tile via sub_141b3 (& 0x3FF = lower 10 bits), ORs with new flags.
+// Reads the cell's tile number via sub_141b3 (the lower 10 bits), ORs the new class in.
 // Writes back via sub_141e0. No sub_13fc2 call.
 void v2_vm_op_2B_tile_set_hi6(V2VM& vm) {
     // Mode byte 1: X/Y via dual dispatch
@@ -863,9 +864,9 @@ void v2_vm_op_2B_tile_set_hi6(V2VM& vm) {
     if (ch_intr) return;   // clean
     // Transform: xchg ah,al → shl ax,2 → and ax,0xFC00
     uint16_t swapped = xchg_bytes(tile_raw);
-    uint16_t transformed = (swapped << 2) & 0xFC00;
+    uint16_t transformed = (swapped << 2) & MapCell::CLASS;
     vm.ds_write(DS_SCRATCH_34, transformed);
-    // sub_141b3: read current tile (& 0x3FF = lower 10 bits)
+    // sub_141b3: read the cell's tile number (the lower 10 bits)
     uint16_t si = x_pos, di = y_pos;
     uint16_t current_low = v2_vm_tile_low_141b3(vm, si, di);
     uint16_t merged = current_low | transformed;

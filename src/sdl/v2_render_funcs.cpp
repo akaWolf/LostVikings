@@ -29,6 +29,7 @@
 #include "compose.h"
 #include "debug/dumps.h"
 #include "debug/vars.h"
+#include "engine/tile_words.h"
 #include "engine/words.h"
 
 // V2 is fully independent of myDrawInfo / orig drawBuffer.
@@ -811,8 +812,8 @@ void v2_set_m2c_base(void* base) {
 // Data sources (all in game memory, NOT in VGA):
 //   Tile map:      FS segment (ds:0x2E69), indexed via row lookup at ds-0x7098
 //   Tile graphics: segment at ds:0x2E5F, 64 bytes per tile
-//   Tile format:   4 planes × 8 rows × 2 bytes = 64 bytes, offset = entry & 0xFFC0
-//   Flip flags:    entry bits 4:5 — bit4=hflip, bit5=vflip
+//   Tile format:   4 planes × 8 rows × 2 bytes = 64 bytes; the entry is a RenderWord (engine/tile_words.h):
+//                  image() is their offset, hflip() / vflip() the flips
 //
 // Mirrors sub_1689e (draw_tile) + sub_16dc1 (draw tile row) logic.
 // ============================================================================
@@ -1137,14 +1138,11 @@ void v2_draw_tiles(uint16_t ds_val) {
                 }
             }
 
-            // Tile graphics offset (64-byte aligned) — bits 15:6
-            // Bits 5:0 contain flip flags (4=hflip, 5=vflip) and dirty flag (bit 0)
             // draw_tile (sub_1689e) renders ALL tiles including offset 0 — no skip.
-            uint16_t tile_gfx_off = tile_entry & 0xFFC0;
-            bool hflip = (tile_entry & 0x10) != 0;
-            bool vflip = (tile_entry & 0x20) != 0;
+            const RenderWord cell{tile_entry};
+            const bool hflip = cell.hflip(), vflip = cell.vflip();
 
-            uint8_t* tile = tgfx_base + tile_gfx_off;
+            uint8_t* tile = tgfx_base + cell.image();
 
             // Decode tile: 4 planes × 8 rows × 2 bytes
             // Normal pixel order per row:
@@ -1252,11 +1250,9 @@ void v2_draw_single_tile(uint16_t ds_val, uint16_t fs_offset, int abs_row, int a
     if (visible_col < 0 || visible_col >= v2_fb_cols()) return;
 
     if ((uint32_t)fs_offset + 1 >= 0x6000) return;
-    uint16_t tile_entry = ld16u(fs_base + fs_offset);
-    uint16_t tile_gfx_off = tile_entry & 0xFFC0;
-    bool hflip = (tile_entry & 0x10) != 0;
-    bool vflip = (tile_entry & 0x20) != 0;
-    uint8_t* tile = tgfx_base + tile_gfx_off;
+    const RenderWord cell{ld16u(fs_base + fs_offset)};
+    const bool hflip = cell.hflip(), vflip = cell.vflip();
+    uint8_t* tile = tgfx_base + cell.image();
 
     int screen_x = visible_col * 8 - pix_off_x;
     int screen_y = visible_row * 8 - pix_off_y;
@@ -2647,20 +2643,20 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
 // tile pixels over sprites using per-pixel mask from the GS segment.
 //
 // Scans the same 25×43 visible tile grid as v2_draw_tiles.
-// Condition: tile entry has both bit 0 (dirty) AND bit 3 (redraw) set.
+// Condition: the cell is marked AND its tile is a front one (RenderWord, engine/tile_words.h).
 //
 // Data sources:
 //   Tile map:      FS segment (ds:0x2E69)
 //   Tile graphics: segment at ds:0x2E5F, 64 bytes per tile
 //   Tile mask:     GS segment (ds:0x2E61), 8 bytes per tile
-//   Mask offset:   (tile_entry & 0xFFC0) >> 3
+//   Mask offset:   RenderWord::mask()
 //
 // Tile data format: same 64 bytes as v2_draw_tiles (4 planes × 2 strips × 8 bytes).
 // Mask: 8 bytes, one per (plane, strip) pair. Each mask byte controls 4 rows × 2 bytes:
 //   bits 76→row0(b0,b1), 54→row1, 32→row2, 10→row3.
 //   Bit=1 → draw pixel, bit=0 → transparent (keep underlying sprite/tile).
 //
-// Flip flags (bits 4,5) affect screen position, not data/mask indexing.
+// The flips affect screen position, not data/mask indexing.
 // Uses jpt_1c9b1 (no flip), jpt_1caa7 (hflip), jpt_1cba1 (vflip), jpt_1cc9b (both).
 // ============================================================================
 
@@ -2672,11 +2668,10 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
 static void v2_render_tile_masked(uint8_t* buf, const uint8_t* tgfx_base,
                                   const uint8_t* gs_base, uint16_t tile_entry,
                                   int screen_x, int screen_y) {
-    uint16_t tile_gfx_off = tile_entry & 0xFFC0;
-    bool hflip = (tile_entry & 0x10) != 0;
-    bool vflip = (tile_entry & 0x20) != 0;
-    const uint8_t* tile = tgfx_base + tile_gfx_off;
-    const uint8_t* mask_data = gs_base + (tile_gfx_off >> 3);
+    const RenderWord cell{tile_entry};
+    const bool hflip = cell.hflip(), vflip = cell.vflip();
+    const uint8_t* tile = tgfx_base + cell.image();
+    const uint8_t* mask_data = gs_base + cell.mask();
     for (int ty = 0; ty < 8; ty++) {
         int sy = screen_y + (vflip ? 7 - ty : ty);
         for (int tx = 0; tx < 8; tx++) {
@@ -2781,10 +2776,10 @@ void v2_draw_flagged_tiles(uint16_t ds_val) {
                 }
             }
 
-            // Original sub_1c8f1 ANDs entry with ax=0xFFFE (clears dirty bit 0)
-            // then draws if bit 3 (foreground) is set. v2 draws all foreground
-            // tiles every frame — only check bit 3.
-            if (!(tile_entry & 8)) continue;
+            // Original sub_1c8f1 ANDs entry with ax=0xFFFE (clears the mark)
+            // then draws if it is a front tile. v2 draws all front tiles every
+            // frame — the mark is not asked for.
+            if (!RenderWord{tile_entry}.front()) continue;
 
             v2_render_tile_masked(buf, tgfx_base, gs_base, tile_entry,
                                   col_vis * 8 - pix_off_x, row_vis * 8 - pix_off_y);

@@ -854,6 +854,8 @@ src/
                           check, the DS hash diagnostic; test mode's compares share the set)
   sdl/engine/words.h      a word of the 8086's memory, read and written one way: ld16u, ld16s, st16 and
                           the rest are a memcpy the compiler makes one move, the signedness in the name
+  sdl/engine/tile_words.h the fields of a map cell (tile, class) and of a render word (picture, mask, flips,
+                          front, the two marks of the drawing passes) by name
   sdl/engine/x86.h        the 8086's instructions C++ has no operator for, by name: xchg_bytes, rcr1, rcl,
                           ror32, sext8, neg16
   sdl/verify/             test mode's verification layer, compiled into TEST=1 builds only: DS /

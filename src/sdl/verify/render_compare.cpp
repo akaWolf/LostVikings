@@ -17,6 +17,7 @@
 #include "v2_orig.h"
 #include "v2_render_funcs.h"
 #include "verify/judge.h"
+#include "engine/tile_words.h"
 #include "engine/words.h"
 
 // ============================================================================
@@ -514,11 +515,11 @@ void v2_verify_render_buf(int frame) {
                 fprintf(stderr, "V2-RENDER-DIFF-TILE: t=(%d,%d) rowsc=%04X colsc=%04X fs=%04X gfx=%04X "
                         "map_off=%04X mapw real=%04X shadow=%04X\n",
                         tcol, trow, row_sc, col_sc, fsseg, gfxseg, map_off, mapw_real, mapw_shad);
-                uint8_t* gr = v2_m2c_base + (uint32_t)gfxseg * 16 + (mapw_real & 0xFFC0);
+                uint8_t* gr = v2_m2c_base + (uint32_t)gfxseg * 16 + RenderWord{mapw_real}.image();
                 fprintf(stderr, "  gfx(real mapw) 0-15:");
                 for (int b = 0; b < 16; b++) fprintf(stderr, " %02X", gr[b]);
                 if (gfx_shad) {
-                    uint8_t* gs = gfx_shad + (mapw_shad & 0xFFC0);
+                    uint8_t* gs = gfx_shad + RenderWord{mapw_shad}.image();
                     fprintf(stderr, "\n  gfx(shad mapw,shad seg) 0-15:");
                     for (int b = 0; b < 16; b++) fprintf(stderr, " %02X", gs[b]);
                 }

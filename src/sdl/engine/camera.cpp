@@ -14,6 +14,7 @@
 #include "engine/objects.h"
 #include "engine/video.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
+#include "engine/tile_words.h"
 #include "engine/words.h"
 #include "v2_callcount.h"   // M1 call-parity
 #include "v2_ds_layout.h"
@@ -147,9 +148,8 @@ void v2_scroll_init_173c7(GameState& g) {
     while (row_counter > 0) {
         uint16_t col_counter = cols;
         while (col_counter > 0) {
-            // Read tile index from tilemap, mask to 10 bits, multiply by 8
-            uint16_t si = ld16u(es + bx) & 0x3FF;
-            si <<= 3;  // 8 bytes per GS entry
+            // The cell's tile number (AND 3FFh), times the 8 bytes of a GS entry (SHL 3)
+            const uint16_t si = MapCell{ld16u(es + bx)}.tile_data();
             // Copy 4 words from GS to FS (2 rows × 2 words)
             st16(fs + di, ld16u(gs + si));
             st16(fs + di + 2, ld16u(gs + si + 2));

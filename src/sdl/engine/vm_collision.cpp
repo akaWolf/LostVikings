@@ -15,6 +15,7 @@
 #include "engine/vm_core.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops.h"
+#include "engine/tile_words.h"
 #include "engine/words.h"
 #include "render.h"
 #include "v2_coop.h"   // UX stage 8: per-player input words / active vikings (inert with one player)
@@ -328,7 +329,7 @@ static bool v2_vm_tile_probe_15ac4(V2VM& vm, uint16_t filter_si, uint16_t obj_di
     }
     uint16_t y = (uint16_t)(self.bbox_y1() + 1);             // loc_15ade: dx=[di+150D]+1
     uint16_t tile_val = v2_vm_tile_read_141ba(vm, x >> 4, y >> 4);  // loc_15a93: sub_14199
-    uint8_t tt = (uint8_t)((tile_val & 0xFC00) >> 10);
+    uint8_t tt = (uint8_t)MapCell{tile_val}.cls();
     uint16_t flt = filter_si;
     while (true) {                                                  // loc_15a9c chain
         uint8_t fv = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
@@ -409,8 +410,8 @@ static bool v2_vm_tile_search(V2VM& vm, uint16_t filter_si, uint16_t obj_di, uin
 
         // sub_141ba: bounds check + tile map read (from shadow tilemap)
         uint16_t tile_val = v2_vm_tile_read_141ba(vm, si_div16, di_div16);
-        // sub_141a7: (tile_val & 0xFC00) >> 8 >> 2 = (tile_val >> 10)
-        uint8_t al = (uint8_t)((tile_val & 0xFC00) >> 10);
+        // sub_141a7: the cell's class
+        uint8_t al = (uint8_t)MapCell{tile_val}.cls();
 
         // Compare al with filter table at ds:[filter_si - 0x6B34]
         uint16_t flt = filter_si;
@@ -518,7 +519,7 @@ static bool v2_vm_tile_at_pos_15ae9(V2VM& vm, uint16_t filter_si) {
     uint16_t si_div16 = x >> 4;
     uint16_t di_div16 = y >> 4;
     uint16_t tile_val = v2_vm_tile_read_141ba(vm, si_div16, di_div16);
-    uint8_t al = (uint8_t)((tile_val & 0xFC00) >> 10);
+    uint8_t al = (uint8_t)MapCell{tile_val}.cls();
     // Filter comparison
     uint16_t flt = filter_si;
     while (true) {
@@ -606,8 +607,8 @@ static bool v2_vm_tile_scan_x_159f6(V2VM& vm, uint16_t filter_si, uint16_t obj_d
     {
         uint16_t obj_x = vm.obj_at(obj_di).world_x();
         uint16_t tile_val = v2_vm_tile_read_141ba(vm, obj_x >> 4, cx >> 4);
-        uint16_t tt = (tile_val & 0xFC00) >> 10;
-        if (tt >= 0x30) return false;
+        uint16_t tt = MapCell{tile_val}.cls();
+        if (tt >= MapCell::SLOPE) return false;
     }
 
     // Y_start for vertical scan — orig 0x5A1B: SUB + JG (same SF^OF rule as
@@ -620,7 +621,7 @@ static bool v2_vm_tile_scan_x_159f6(V2VM& vm, uint16_t filter_si, uint16_t obj_d
     // Vertical scan from y_start to y_top
     for (uint16_t di = (uint16_t)y_start; ; ) {
         uint16_t tile_val = v2_vm_tile_read_141ba(vm, dx >> 4, di >> 4);
-        uint8_t al = (uint8_t)((tile_val & 0xFC00) >> 10);
+        uint8_t al = (uint8_t)MapCell{tile_val}.cls();
 
         // Filter comparison
         uint16_t flt = filter_si;
@@ -1169,21 +1170,21 @@ static bool v2_vm_tile_coll_down_15afd(V2VM& vm, uint16_t filter_si, uint16_t di
         uint8_t filt_val;
         while (true) {
             filt_val = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
-            if (filt_val == 0xFF || filt_val >= 0x30) break;
+            if (filt_val == 0xFF || filt_val >= MapCell::SLOPE) break;
             flt++;
         }
 
-        if (filt_val >= 0x30 && filt_val != 0xFF) {
+        if (filt_val >= MapCell::SLOPE && filt_val != 0xFF) {
             uint16_t obj_x = self0.world_x();
             int16_t adj_y = (int16_t)((int16_t)self0.y_prev() - (int16_t)self0.world_y() + (int16_t)self0.bbox_y1());
-            uint16_t tt = (v2_vm_tile_read_141ba(vm, obj_x >> 4, (uint16_t)adj_y >> 4) & 0xFC00) >> 10;
-            if (tt >= 0x30) {
+            uint16_t tt = MapCell{v2_vm_tile_read_141ba(vm, obj_x >> 4, (uint16_t)adj_y >> 4)}.cls();
+            if (tt >= MapCell::SLOPE) {
                 vm.ds_write(DS_SCRATCH_3A, tt);
                 di = vm.ds_read(DS_TEXT_ROW);
                 ObjRef selfA{vm, di};
                 uint16_t cur_y_end = selfA.bbox_y1();
-                uint16_t tt2 = (v2_vm_tile_read_141ba(vm, obj_x >> 4, cur_y_end >> 4) & 0xFC00) >> 10;
-                if (tt2 < 0x30) {
+                uint16_t tt2 = MapCell{v2_vm_tile_read_141ba(vm, obj_x >> 4, cur_y_end >> 4)}.cls();
+                if (tt2 < MapCell::SLOPE) {
                     uint16_t saved = cur_y_end;
                     uint16_t temp = (tt2 & 0xFFF0) - 1;
                     selfA.bbox_y1(temp);
@@ -1206,7 +1207,7 @@ static bool v2_vm_tile_coll_down_15afd(V2VM& vm, uint16_t filter_si, uint16_t di
         // loc_15b88 is reached ONLY from inside loc_15b2a (slope filter found path).
         // Orig SKIPS loc_15b88 when filter scan finds 0xFF (jmps directly to loc_15bb8).
         // Therefore guard on slope filter actually being found.
-        bool slope_filter_found = (filt_val >= 0x30 && filt_val != 0xFF);
+        bool slope_filter_found = (filt_val >= MapCell::SLOPE && filt_val != 0xFF);
         // skip_horizontal: orig at loc_15b88 with tt3>=0x30 AND sr<0 jumps to loc_15c2d
         // (CLC RET, no horizontal scan, no sub_1614e via carry — caller IS still
         // sub_1584e which on no-carry calls sub_1614e regardless).
@@ -1218,8 +1219,8 @@ static bool v2_vm_tile_coll_down_15afd(V2VM& vm, uint16_t filter_si, uint16_t di
             ObjRef selfB{vm, di};
             uint16_t obj_x = selfB.world_x();
             uint16_t cur_y = selfB.bbox_y1();
-            uint16_t tt3 = (v2_vm_tile_read_141ba(vm, obj_x >> 4, cur_y >> 4) & 0xFC00) >> 10;
-            if (tt3 >= 0x30) {
+            uint16_t tt3 = MapCell{v2_vm_tile_read_141ba(vm, obj_x >> 4, cur_y >> 4)}.cls();
+            if (tt3 >= MapCell::SLOPE) {
                 int16_t sr = v2_slope_diff_16390(vm.g, tt3, obj_x, di);
                 if (sr >= 0) { tile_ax = (int16_t)((uint16_t)sr | 0x8000); tile_found = true;
                 } else {
@@ -1241,9 +1242,9 @@ static bool v2_vm_tile_coll_down_15afd(V2VM& vm, uint16_t filter_si, uint16_t di
                 uint16_t xe = selfC.bbox_x1();
                 vm.ds_write(DS_SCRATCH_36, ye); vm.ds_write(DS_SCRATCH_38, xe);
                 for (uint16_t s = selfC.bbox_x0(); ; ) {
-                    uint8_t al = (uint8_t)((v2_vm_tile_read_141ba(vm, s >> 4, vm.ds_read(DS_SCRATCH_36) >> 4) & 0xFC00) >> 10);
+                    uint8_t al = (uint8_t)MapCell{v2_vm_tile_read_141ba(vm, s >> 4, vm.ds_read(DS_SCRATCH_36) >> 4)}.cls();
                     bool advance = false;
-                    if (al >= 0x30) {
+                    if (al >= MapCell::SLOPE) {
                         // orig loc_15bf0: if slope (>= 0x30), JGE loc_15c0b — SKIP slope, continue scan.
                         // Slope adjustment is NOT applied in horizontal scan.
                         advance = true;
@@ -1690,8 +1691,7 @@ bool v2_vm_platform_check_163ac(V2VM& vm) {
 
     // Helper: tile type at (si, di) via sub_14199
     auto tile_type_at = [&](uint16_t sx, uint16_t dy) -> uint16_t {
-        uint16_t tv = v2_vm_tile_read_141ba(vm, sx >> 4, dy >> 4);
-        return (tv & 0xFC00) >> 10;
+        return MapCell{v2_vm_tile_read_141ba(vm, sx >> 4, dy >> 4)}.cls();
     };
 
     // Check 1: tile at (si_x, di_y)
@@ -1699,13 +1699,13 @@ bool v2_vm_platform_check_163ac(V2VM& vm) {
     //  local di variable through the branches — tracked below.)
     uint16_t ax = tile_type_at(si_x, di_y);
     vm.di_track = di_y;
-    if (ax >= 0x30) return true; // carry
+    if (ax >= MapCell::SLOPE) return true; // carry
 
     if (ax == 1) {
         // Type 1: check tile above (di_y - 0x10)
         ax = tile_type_at(si_x, (uint16_t)(di_y - 0x10));
         vm.di_track = (uint16_t)(di_y - 0x10);
-        if (ax >= 0x30) return true;
+        if (ax >= MapCell::SLOPE) return true;
         if (ax == 0 || ax == 0x0C || ax == 3) return true;
         // Fall through to check 2
     }
@@ -1719,7 +1719,7 @@ bool v2_vm_platform_check_163ac(V2VM& vm) {
         // Check 3: tile below (di_y2 + 0x10)
         ax = tile_type_at(si_x, (uint16_t)(di_y2 + 0x10));
         vm.di_track = (uint16_t)(di_y2 + 0x10);
-        if (ax >= 0x30) return true;
+        if (ax >= MapCell::SLOPE) return true;
         if (ax == 1 || ax == 5 || ax == 0x20 || ax == 4 || ax == 2) return true;
         return false; // no carry
     }
