@@ -56,6 +56,7 @@ int v2_fntest_loop_allowed = 0;
 // are not part of the V2_ONLY build. The referencing paths are all gated by
 // the oracle/verify context (never taken standalone) — link-level stubs.
 int v2_fntest_vm_soft = 0;
+uint16_t v2_fntest_fatal_msg = 0, v2_fntest_fatal_code = 0;
 extern "C" uint32_t v2_fntest_game_ds_linear(void) { return 0; }
 #endif
 

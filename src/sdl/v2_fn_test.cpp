@@ -74,6 +74,7 @@ long v2_fntest_start_escapes = 0;
 int  v2_fntest_watchdog_enable = 0;   // =1 in the selftest process only
 long v2_fntest_watchdog_ms = 2000;    // what the watchdog gives one isolated call; a unit may give its cases more
 int  v2_fntest_vm_soft = 0;           // 1: v2 VM FATALs become soft aborts; 2: one fired
+uint16_t v2_fntest_fatal_msg = 0, v2_fntest_fatal_code = 0;   // the mirror's fatal exit: what it was raised with (v2_fn_test.h)
 
 namespace {
 
@@ -2613,12 +2614,18 @@ int ft_selftest_scan(FtId id, uint32_t seed) {
 // loop works in place); a stream that ends before its size word is satisfied
 // (the loop reads on through what the FS segment holds behind it); a chunk
 // number of 4000h and above (the table offset is `shl dx, 2` of a 16-bit
-// register with cx = 0: the number's two top bits fall out).
-// And one case the oracle cannot give — its file reads are the port's fread,
-// which takes a short read for an error, where INT 21h/3Fh reports none (CF
-// clear, AX = the count; the original tests CF alone): a table offset at or
-// behind the file's end. Nothing is read, the entry at ds:2BB4h stays as the
-// load before left it, and that chunk is loaded again.
+// register with cx = 0: the number's two top bits fall out); a table offset
+// at or behind the file's end — INT 21h/3Fh reads nothing and reports no
+// error (CF clear, AX = the count; the original tests CF alone), the entry at
+// ds:2BB4h stays as the load before left it, and that chunk is loaded again.
+// The oracle's file reads are the original's own calls (INT 21h through
+// sub_128A9, on the port's file layer), so every one of these is its case.
+//
+// The fatal exits. The reader leaves through sub_10DBA where the entry is
+// longer than the FS segment (loc_1098E: message 2D05h, no code) and where a
+// call of DOS fails (loc_10997: message 2CE7h with DOS's code). The oracle's
+// exit is an escape of the isolator; the mirror's comes back to the runner
+// with what it was raised with, and the two are compared (ft_fatal_same).
 const uint16_t FT_RING_SEG = 0x4000;    // 64KB zone at linear 0x40000 (reused test zone)
 const uint16_t FT_DEST_SEG = 0x5800;    // 64KB zone at linear 0x58000
 const uint32_t FT_FS_BLOCK = 0xC080;    // the FS segment as DOS sized it (0C08h paragraphs): what v2's FS block and the oracle's flat zone have in common
@@ -2631,8 +2638,39 @@ static void ft_chunk_world(void) {
     for (int i = 0; i < 10; i++) g_synth_in[DS_CHUNK_HDR + i] = 0;  // header window baseline
 }
 
+// The original's fatal exit as an isolated call leaves it. sub_10DBA does not return: it ends in INT 21h/4C with
+// ax = 4C00h, which the isolator escapes — and by then dx is the offset of the last text it printed: the message
+// itself where the code (bx at its entry) was 0, the code line at ds:2E45h otherwise, with the code's four hex
+// digits stored at ds:2E56h..2E59h through the word table at ds:931Fh (01A2:0DE8..0E24).
+static bool ft_orig_fatal_exit(const uint16_t* regs) { return regs[0] == 0x4C00; }
+// Is the mirror's exit (soft == 3: v2_fatal_10dba came back to the runner with its message and code) that exit?
+// Its message's offset is compared where no code was printed, its code's digits where one was. (The message's
+// offset is gone from the registers once a code is printed; the two readers pass a code with one message alone,
+// 2CE7h — loc_10997, loc_10D8E — and the mirror's is held to that.) `what` says how they differ.
+static bool ft_fatal_same(const uint16_t* regs, const uint8_t* orig_ds, int soft, char* what, size_t what_n) {
+    if (soft != 3) {
+        snprintf(what, what_n, "the original took the fatal exit (its last text at ds:%04X), v2 did not", regs[3]);
+        return false;
+    }
+    const uint16_t msg = v2_fntest_fatal_msg, code = v2_fntest_fatal_code;
+    if (code == 0) {
+        if (regs[3] == msg) return true;
+        snprintf(what, what_n, "the fatal exit: the original's last text is at ds:%04X, v2 raised the message %04X with no code",
+                 regs[3], msg);
+        return false;
+    }
+    uint8_t want[4];                                       // ds:2E56h is the top nibble's digit
+    for (int k = 0; k < 4; k++) want[k] = orig_ds[(uint16_t)(0x931F + ((code >> (12 - 4 * k)) & 0xF) * 2)];
+    if (regs[3] == 0x2E45 && memcmp(orig_ds + 0x2E56, want, 4) == 0 && msg == 0x2CE7) return true;
+    snprintf(what, what_n, "the fatal exit: the original's last text is at ds:%04X with the code digits %02X %02X %02X %02X, "
+             "v2 raised the message %04X with the code %04X", regs[3], orig_ds[0x2E56], orig_ds[0x2E57], orig_ds[0x2E58],
+             orig_ds[0x2E59], msg, code);
+    return false;
+}
+
+// hdr: the ten bytes at ds:2BB4h — the table entry and the size word — as a load before left them (nullptr: zeros)
 bool ft_synth_case_chunk(uint16_t chunk_id, bool into_fs, uint16_t di_in, const char* group,
-                         FtSynthStats& st, long& diff_budget)
+                         FtSynthStats& st, long& diff_budget, const uint8_t* hdr = nullptr)
 {
     st.cases++;
     uint8_t* mbase = (uint8_t*)v2_fntest_m2c_base();
@@ -2645,6 +2683,7 @@ bool ft_synth_case_chunk(uint16_t chunk_id, bool into_fs, uint16_t di_in, const 
     memset(dest_zone, 0xCC, 0x10000);
 
     ft_chunk_world();
+    if (hdr) memcpy(g_synth_in + DS_CHUNK_HDR, hdr, 10);
     const uint16_t es = into_fs ? FT_RING_SEG : FT_DEST_SEG;
 
     uint16_t saved_10980 = v2_fntest_get_word_10980();
@@ -2664,10 +2703,11 @@ bool ft_synth_case_chunk(uint16_t chunk_id, bool into_fs, uint16_t di_in, const 
     memcpy(orig_dest, dest_zone, 0x10000);
     memcpy(ring_zone, saved_ring, 0x10000);
     memcpy(dest_zone, saved_dest, 0x10000);
-    if (ft_ub_marks() != esc0) {
+    const bool orig_left = ft_ub_marks() != esc0;   // the oracle did not return: its fatal exit, or an escape of another kind
+    if (orig_left && !ft_orig_fatal_exit(regs)) {
         st.cases--;
-        fprintf(stderr, "FNSELFTEST-UB[sub_10982 %s]: chunk=%04X escaped (error path)\n",
-                group, chunk_id);
+        fprintf(stderr, "FNSELFTEST-UB[sub_10982 %s]: chunk=%04X escaped (ax=%04X: not the fatal exit)\n",
+                group, chunk_id, regs[0]);
         return true;
     }
     uint16_t orig_di_out = regs[5];
@@ -2683,17 +2723,35 @@ bool ft_synth_case_chunk(uint16_t chunk_id, bool into_fs, uint16_t di_in, const 
     const int soft = v2_fntest_vm_soft; v2_fntest_vm_soft = 0;
 
     long diffs = 0;
-    if (soft == 3) {
-        if (diff_budget > 0) { diff_budget--;
-            fprintf(stderr, "FNSELFTEST-DIFF[sub_10982 %s]: v2 took the fatal exit, the original loaded the chunk | chunk=%04X\n",
-                    group, chunk_id); }
-        diffs++;
-    }
-    if (orig_di_out != (uint16_t)(di_in + v2_size)) {
-        if (diff_budget > 0) { diff_budget--;
-            fprintf(stderr, "FNSELFTEST-DIFF[sub_10982 %s]: di orig=%04X v2=%04X (%X bytes from %04X) | chunk=%04X\n",
-                    group, orig_di_out, (uint16_t)(di_in + v2_size), v2_size, di_in, chunk_id); }
-        diffs++;
+    if (orig_left) {
+        // the fatal exit: the mirror leaves by it too, with the same message and code; what the reader stored at
+        // ds:2BB4h..2BBDh before it is the same (the DS behind that is sub_10DBA's own business: the exit's chain)
+        char what[256];
+        if (!ft_fatal_same(regs, g_synth_orig, soft, what, sizeof what)) {
+            if (diff_budget > 0) { diff_budget--;
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_10982 %s]: %s | chunk=%04X\n", group, what, chunk_id); }
+            diffs++;
+        }
+        for (uint32_t a = DS_CHUNK_HDR; a < DS_CHUNK_HDR + 10u; a++) {
+            if (g_scratch[a] == g_synth_orig[a]) continue;
+            if (diff_budget > 0) { diff_budget--;
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_10982 %s]: ds addr=%04X orig=%02X v2=%02X at the fatal exit | chunk=%04X\n",
+                        group, a, g_synth_orig[a], g_scratch[a], chunk_id); }
+            diffs++;
+        }
+    } else {
+        if (soft == 3) {
+            if (diff_budget > 0) { diff_budget--;
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_10982 %s]: v2 took the fatal exit (message %04X, code %04X), the original loaded the chunk | chunk=%04X\n",
+                        group, v2_fntest_fatal_msg, v2_fntest_fatal_code, chunk_id); }
+            diffs++;
+        }
+        if (orig_di_out != (uint16_t)(di_in + v2_size)) {
+            if (diff_budget > 0) { diff_budget--;
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_10982 %s]: di orig=%04X v2=%04X (%X bytes from %04X) | chunk=%04X\n",
+                        group, orig_di_out, (uint16_t)(di_in + v2_size), v2_size, di_in, chunk_id); }
+            diffs++;
+        }
     }
     // dest zone (both sides start it 0xCC everywhere); a destination inside the FS segment is compared with it
     if (!into_fs) {
@@ -2729,28 +2787,31 @@ bool ft_synth_case_chunk(uint16_t chunk_id, bool into_fs, uint16_t di_in, const 
         diffs++;
         if (diffs > 80) break;
     }
-    // DS: the reader has stored the table entry and the size word into the world; full-image diff
-    for (uint32_t a = 0; a < 0x10000; a++) {
-        if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
-        if (diff_budget > 0) { diff_budget--;
-            fprintf(stderr, "FNSELFTEST-DIFF[sub_10982 %s]: ds addr=%04X orig=%02X v2=%02X | chunk=%04X\n",
-                    group, a, g_synth_orig[a], g_scratch[a], chunk_id); }
-        diffs++;
-    }
-    // cs-global word_10980 == decompressed size (v2 keeps it in the world's ds:2BBCh alone)
-    if (orig_10980 != ld16u(g_scratch + DS_CHUNK_HDR + 8)) {
-        if (diff_budget > 0) { diff_budget--;
-            fprintf(stderr, "FNSELFTEST-DIFF[sub_10982 %s]: word_10980 orig=%04X v2=%04X | chunk=%04X\n",
-                    group, orig_10980, ld16u(g_scratch + DS_CHUNK_HDR + 8), chunk_id); }
-        diffs++;
+    if (!orig_left) {
+        // DS: the reader has stored the table entry and the size word into the world; full-image diff
+        for (uint32_t a = 0; a < 0x10000; a++) {
+            if (g_scratch[a] == g_synth_orig[a]) continue;
+            if (v2_fntest_ds_skip(a)) continue;
+            if (diff_budget > 0) { diff_budget--;
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_10982 %s]: ds addr=%04X orig=%02X v2=%02X | chunk=%04X\n",
+                        group, a, g_synth_orig[a], g_scratch[a], chunk_id); }
+            diffs++;
+        }
+        // cs-global word_10980 == decompressed size (v2 keeps it in the world's ds:2BBCh alone)
+        if (orig_10980 != ld16u(g_scratch + DS_CHUNK_HDR + 8)) {
+            if (diff_budget > 0) { diff_budget--;
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_10982 %s]: word_10980 orig=%04X v2=%04X | chunk=%04X\n",
+                        group, orig_10980, ld16u(g_scratch + DS_CHUNK_HDR + 8), chunk_id); }
+            diffs++;
+        }
     }
     if (diffs) { st.fail++; return false; }
     st.pass++; return true;
 }
 
-// (direct, no oracle) a table offset at or behind the file's end: the load of chunk `prev`, then of `id` — whose
-// entry cannot be read — must be the same load twice: the bytes stored, the destination, the FS segment, the DS.
+// (direct: the mirror against itself) a table offset at or behind the file's end: the load of chunk `prev`, then of
+// `id` — whose entry cannot be read — must be the same load twice: the bytes stored, the destination, the FS
+// segment, the DS. (The oracle's side of it is a far case: the load of `id` on the entry `prev` left.)
 static bool ft_direct_case_chunk_stale(uint16_t prev, uint16_t id, FtSynthStats& st, long& diff_budget) {
     st.cases++;
     uint8_t* v2_fs = v2_fntest_fs_ptr();
@@ -2806,7 +2867,8 @@ int ft_selftest_chunk(uint32_t seed) {
         if (!ft_shard_mine(id)) continue;
         ft_synth_case_chunk((uint16_t)id, false, 0, "corpus", corpus, diff_budget);
     }
-    // 0xFFFA special no-op + one out-of-table id (error path → oracle UB-skip)
+    // 0xFFFA special no-op + one out-of-table id (its entry is eight bytes of the first chunk's stream: whatever
+    // they name is read, or the reader leaves by its fatal exit — on both sides)
     if (g_shard_i == 0) {
         ft_synth_case_chunk(0xFFFA, false, 0, "corpus", corpus, diff_budget);
         ft_synth_case_chunk((uint16_t)(nchunks + 8), false, 0, "corpus", corpus, diff_budget);
@@ -2934,6 +2996,56 @@ int ft_selftest_chunk(uint32_t seed) {
             ft_synth_case_chunk(0x4001, false, 0, "far", far, diff_budget);   // the number's low 14 bits name the entry
             ft_synth_case_chunk(0xC004, false, 0x0010, "far", far, diff_budget);
             ft_direct_case_chunk_stale(1, 0x0100, direct, diff_budget);       // table offset 400h: behind the fixture's end
+            // the same against the oracle: chunk 100h on the entry chunk 1's load left at ds:2BB4h (the oracle's
+            // own DS behind that load) — chunk 1 again; and on a zeroed entry — offset 0, the table's first word
+            // for the size word, no stream read: the loop runs on what the FS segment holds
+            if (ft_synth_case_chunk(1, false, 0, "far", far, diff_budget)) {
+                uint8_t hdr[10];
+                memcpy(hdr, g_synth_orig + DS_CHUNK_HDR, 10);
+                ft_synth_case_chunk(0x0100, false, 0, "far", far, diff_budget, hdr);
+                // reads that end inside their destination: each stores the bytes the file has, the rest stays
+                uint32_t fsize = 0;
+                { FILE* f = fopen(fx, "rb"); if (f) { fseek(f, 0, SEEK_END); fsize = (uint32_t)ftell(f); fclose(f); } }
+                // the entry: a table offset one to four bytes before the file's end — that many bytes of it
+                // land on the entry chunk 1's load left
+                const uint32_t k = (fsize % 4) ? (fsize % 4) : 4;
+                ft_synth_case_chunk((uint16_t)((fsize - k) / 4), false, 0, "far", far, diff_budget, hdr);
+                // the size word: an entry whose offset is the file's last byte — the word's low byte is read,
+                // its high byte stays (34h here), and the stream's read finds nothing
+                const uint32_t last = fsize - 1, next = last + 0x40;
+                const uint8_t at_end[10] = { (uint8_t)last, (uint8_t)(last >> 8), (uint8_t)(last >> 16), (uint8_t)(last >> 24),
+                                             (uint8_t)next, (uint8_t)(next >> 8), (uint8_t)(next >> 16), (uint8_t)(next >> 24),
+                                             0x12, 0x34 };
+                ft_synth_case_chunk(0x0100, false, 0, "far", far, diff_budget, at_end);
+            }
+            ft_synth_case_chunk(0x0100, false, 0, "far", far, diff_budget);
+            // an entry longer than the FS segment (0B08h paragraphs and more): the fatal exit loc_1098E. The
+            // entry is planted: a table offset behind the file's end reads nothing over it.
+            {
+                static const uint8_t big[10] = { 0x18, 0, 0, 0,  0x98, 0xB0, 0, 0,  0, 0 };   // offsets 18h and B098h: B080h bytes
+                ft_synth_case_chunk(0x0100, false, 0, "far", far, diff_budget, big);
+                static const uint8_t fit[10] = { 0x18, 0, 0, 0,  0x97, 0xB0, 0, 0,  0, 0 };   // B07Fh bytes: the longest that passes
+                ft_synth_case_chunk(0x0100, false, 0, "far", far, diff_budget, fit);
+                static const uint8_t neg[10] = { 0x18, 0, 0, 0,  0x10, 0, 0, 0,  0, 0 };      // the next offset below this one: FFFFFFF8h bytes
+                ft_synth_case_chunk(0x0100, false, 0, "far", far, diff_budget, neg);
+            }
+        }
+        v2_fntest_set_data_file("DATA.DAT");
+        v2_fntest_set_data_file_v2("DATA.DAT");
+    }
+
+    // --- A file that cannot be read ---------------------------------------------
+    // The exit of a failed call of DOS (loc_10997). The two sides are given a directory for their archive: the C
+    // library opens it and fails every read of it, each side's file layer reports DOS's code for that failure,
+    // and both leave by the fatal exit with the message 2CE7h and that code.
+    if (g_shard_i == 0) {
+        char dir_path[512]; const char* dir = dbg::dump_path(dir_path, sizeof dir_path, "fnst_lzss_unreadable");
+        (void)mkdir(dir, 0777);
+        if (v2_fntest_set_data_file(dir) && v2_fntest_set_data_file_v2(dir)) {
+            ft_synth_case_chunk(3, false, 0, "far", far, diff_budget);
+        } else {
+            fprintf(stderr, "FNSELFTEST-DIFF[sub_10982 far]: %s does not open: the failed call's exit is not compared\n", dir);
+            far.cases++; far.fail++;
         }
         v2_fntest_set_data_file("DATA.DAT");
         v2_fntest_set_data_file_v2("DATA.DAT");
@@ -2957,27 +3069,27 @@ int ft_selftest_chunk(uint32_t seed) {
 // raddr(0xA000, display_offset+i) — in the port's LINEAR model the planes land
 // on top of each other, plane 3 survives; plus a drawPixel pass into myDrawInfo
 // (legacy layer, outside the v2 contract — allocated so the oracle doesn't
-// NULL-deref, contents not compared). Errors → sub_10dba fatal (UB-skip).
+// NULL-deref, contents not compared). A failed call of DOS → sub_10dba, the
+// fatal exit: compared as unit 31's (ft_fatal_same).
 //
-// The oracle's file half is the port's own (fseek / fread in place of INT 21h)
-// and follows the original (01A2:0CE2..0D42) only where two of its numbers fit
-// 16 bits: the table offset — `ax * 4` in 32 bits there, `mov dx, ax / shl dx,
-// 2 / mov cx, 0` in the original: a chunk number of 4000h and above names the
-// entry of its low 14 bits — and the byte count — `plane_size * 4` there,
-// `mov cx, cs:word_10980 / shl cx, 2` in the original: a plane size of 4000h
-// and above reads (plane_size * 4) & FFFFh bytes. A short read is an error to
-// the port's fread and none to INT 21h/3Fh (the original tests CF alone). Where
-// the oracle does not follow, v2 is compared with a model of the original's
-// file half made of the archive's own bytes (ft_rawchunk_model). The corpus
-// reads every chunk of the archive as a raw one — the LZSS chunks' size words
-// are plane sizes of any value — so both domains are in it.
+// The oracle's file half is the original's own (01A2:0CE2..0D42: INT 21h
+// through sub_128A9, on the port's file layer), over the whole domain: the
+// table offset is `mov dx, ax / shl dx, 2 / mov cx, 0` — a chunk number of
+// 4000h and above names the entry of its low 14 bits; the byte count is `mov
+// cx, cs:word_10980 / shl cx, 2` — a plane size of 4000h and above reads
+// (plane_size * 4) & FFFFh bytes; a short read is no error (the original tests
+// CF alone, and INT 21h/3Fh sets none for it). The corpus reads every chunk of
+// the archive as a raw one — the LZSS chunks' size words are plane sizes of any
+// value — so all of that is in it. Beside the mirror, the oracle's file half is
+// held to a model of the original's made of the archive's own bytes
+// (ft_rawchunk_model): a third reading of the same instructions.
 // v2 side: the reader runs on the case's world, whose chunk-buffer word names
 // the zone: v2's chunk buffer is compared.
 const uint32_t FT_A000_LIN  = 0xA0000;
 // raddr_ takes a dw offset — every plane read/write wraps at 64K (8086
-// segment semantics). The oracle's staging fread, by contrast, is a LINEAR
-// libc call: plane_size*4 can spill up to 256K past the chunk zone — save/
-// compare that whole span.
+// segment semantics). The file read is cx bytes — FFFCh at most — from the
+// segment's offset 0: it stays inside the zone's first 64K. The span behind
+// them is compared all the same: nothing may reach it.
 const uint32_t FT_A000_SPAN  = 0x10000;
 const uint32_t FT_CHUNK_SPAN = 0x40000;
 const uint32_t FT_V2_CHUNK_SPAN = 0x2ABA0;   // v2's chunk buffer: the block as the original allocates it (2ABAh paragraphs)
@@ -3013,7 +3125,7 @@ static void ft_rawchunk_model(uint16_t chunk_id, uint8_t* ds, uint8_t* chunk) {
 }
 
 bool ft_synth_case_rawchunk(uint16_t chunk_id, uint16_t disp_off, const char* group,
-                            FtSynthStats& st, long& diff_budget, bool with_oracle = true)
+                            FtSynthStats& st, long& diff_budget)
 {
     st.cases++;
     uint8_t* mbase = (uint8_t*)v2_fntest_m2c_base();
@@ -3026,29 +3138,27 @@ bool ft_synth_case_rawchunk(uint16_t chunk_id, uint16_t disp_off, const char* gr
     ft_wr16(g_synth_in, DS_SEG_CHUNK, FT_RING_SEG);        // chunk segment = test zone
     for (int i = 0; i < 10; i++) g_synth_in[DS_CHUNK_HDR + i] = 0;
 
-    uint16_t orig_10980 = 0;
-    if (with_oracle) {
-        memcpy(saved_chunk, chunk_zone, FT_CHUNK_SPAN);
-        memcpy(saved_a000, a000_zone, FT_A000_SPAN);
-        memset(chunk_zone, 0xCC, FT_CHUNK_SPAN);
-        memset(a000_zone, 0xCC, FT_A000_SPAN);
-        uint16_t saved_10980 = v2_fntest_get_word_10980();
-        memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
-        uint16_t regs[8] = { chunk_id, 0, 0, 0, 0, disp_off, 0, 0 };
-        long esc0 = ft_ub_marks();
-        v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_10CD8), g_synth_orig, regs);
-        orig_10980 = v2_fntest_get_word_10980();
-        v2_fntest_put_word_10980(saved_10980);
-        memcpy(orig_chunk, chunk_zone, FT_CHUNK_SPAN);
-        memcpy(orig_a000, a000_zone, FT_A000_SPAN);
-        memcpy(chunk_zone, saved_chunk, FT_CHUNK_SPAN);
-        memcpy(a000_zone, saved_a000, FT_A000_SPAN);
-        if (ft_ub_marks() != esc0) {
-            st.cases--;
-            fprintf(stderr, "FNSELFTEST-UB[sub_10cd8 %s]: chunk=%04X escaped (error path)\n",
-                    group, chunk_id);
-            return true;
-        }
+    memcpy(saved_chunk, chunk_zone, FT_CHUNK_SPAN);
+    memcpy(saved_a000, a000_zone, FT_A000_SPAN);
+    memset(chunk_zone, 0xCC, FT_CHUNK_SPAN);
+    memset(a000_zone, 0xCC, FT_A000_SPAN);
+    uint16_t saved_10980 = v2_fntest_get_word_10980();
+    memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
+    uint16_t regs[8] = { chunk_id, 0, 0, 0, 0, disp_off, 0, 0 };
+    long esc0 = ft_ub_marks();
+    v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_10CD8), g_synth_orig, regs);
+    const uint16_t orig_10980 = v2_fntest_get_word_10980();
+    v2_fntest_put_word_10980(saved_10980);
+    memcpy(orig_chunk, chunk_zone, FT_CHUNK_SPAN);
+    memcpy(orig_a000, a000_zone, FT_A000_SPAN);
+    memcpy(chunk_zone, saved_chunk, FT_CHUNK_SPAN);
+    memcpy(a000_zone, saved_a000, FT_A000_SPAN);
+    const bool orig_left = ft_ub_marks() != esc0;   // the oracle did not return: its fatal exit, or an escape of another kind
+    if (orig_left && !ft_orig_fatal_exit(regs)) {
+        st.cases--;
+        fprintf(stderr, "FNSELFTEST-UB[sub_10cd8 %s]: chunk=%04X escaped (ax=%04X: not the fatal exit)\n",
+                group, chunk_id, regs[0]);
+        return true;
     }
 
     // --- v2 ---
@@ -3061,48 +3171,61 @@ bool ft_synth_case_rawchunk(uint16_t chunk_id, uint16_t disp_off, const char* gr
     const uint16_t v2_ps = ld16u(g_scratch + DS_CHUNK_HDR + 8);
 
     long diffs = 0;
-    if (soft == 3) {
+    if (orig_left) {
+        // the fatal exit (loc_10D8E: a call of DOS failed): the mirror leaves by it too, with the same message and
+        // code; what the reader stored at ds:2BB4h..2BBDh before it is the same
+        char what[256];
+        if (!ft_fatal_same(regs, g_synth_orig, soft, what, sizeof what)) {
+            if (diff_budget > 0) { diff_budget--;
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 %s]: %s | id=%04X\n", group, what, chunk_id); }
+            diffs++;
+        }
+        for (uint32_t a = DS_CHUNK_HDR; a < DS_CHUNK_HDR + 10u; a++) {
+            if (g_scratch[a] == g_synth_orig[a]) continue;
+            if (diff_budget > 0) { diff_budget--;
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 %s]: ds addr=%04X orig=%02X v2=%02X at the fatal exit | id=%04X\n",
+                        group, a, g_synth_orig[a], g_scratch[a], chunk_id); }
+            diffs++;
+        }
+    } else if (soft == 3) {
         if (diff_budget > 0) { diff_budget--;
-            fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 %s]: v2 took the fatal exit | id=%04X\n", group, chunk_id); }
+            fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 %s]: v2 took the fatal exit (message %04X, code %04X), the original read the chunk | id=%04X\n",
+                    group, v2_fntest_fatal_msg, v2_fntest_fatal_code, chunk_id); }
         diffs++;
     }
-    // the oracle's port follows the original where the table offset and the byte count fit 16 bits
-    const bool follows = with_oracle && chunk_id < 0x4000 && ld16u(g_synth_orig + DS_CHUNK_HDR + 8) < 0x4000;
-    if (follows) {
-        uint32_t data_len = (uint32_t)v2_ps * 4;
-        // chunk zone: the written prefix, the rest at the 0xCC baseline — on v2's side its whole buffer, on the
-        // oracle's the span of its linear read
-        for (uint32_t a = 0; a < FT_CHUNK_SPAN; a++) {
-            uint8_t ov = orig_chunk[a];
-            uint8_t vv = (a < FT_V2_CHUNK_SPAN) ? v2_chunk[a] : 0xCC;
-            if (ov == vv) continue;
-            if (diff_budget > 0) { diff_budget--;
-                fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 %s]: chunk+%05X orig=%02X v2=%02X | id=%04X ps=%04X\n",
-                        group, a, ov, vv, chunk_id, v2_ps); }
-            diffs++;
-            if (diffs > 40) break;
+    // chunk zone: the bytes the read stored, the rest at the 0xCC baseline — on v2's side its whole buffer, on the
+    // oracle's the span behind its zone as well
+    for (uint32_t a = 0; a < FT_CHUNK_SPAN; a++) {
+        uint8_t ov = orig_chunk[a];
+        uint8_t vv = (a < FT_V2_CHUNK_SPAN) ? v2_chunk[a] : 0xCC;
+        if (ov == vv) continue;
+        if (diff_budget > 0) { diff_budget--;
+            fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 %s]: chunk+%05X orig=%02X v2=%02X | id=%04X ps=%04X\n",
+                    group, a, ov, vv, chunk_id, v2_ps); }
+        diffs++;
+        if (diffs > 40) break;
+    }
+    // A000 window: each plane pass writes A000[(uint16_t)(disp_off+i)] =
+    // chunk[(uint16_t)(ps*k+i)] — 16-bit wraps on BOTH sides (si and di). Plane 3
+    // runs last, and within 64K each woff maps to exactly one i, so the survivor
+    // at woff is plane 3's byte at i=(uint16_t)(woff-off): what the chunk segment
+    // holds there — the bytes the read stored, or what lay behind them. The fatal
+    // exit is taken before the planes: nothing is written.
+    for (uint32_t a = 0; a < FT_A000_SPAN; a++) {
+        uint8_t ov = orig_a000[a];
+        uint8_t vv = 0xCC;
+        if (!orig_left && v2_ps) {
+            uint16_t i = (uint16_t)((uint16_t)a - disp_off);
+            if (i < v2_ps) vv = v2_chunk[(uint16_t)((uint32_t)v2_ps * 3 + i)];
         }
-        // A000 window: each plane pass writes A000[(uint16_t)(disp_off+i)] =
-        // chunk[(uint16_t)(ps*k+i)] — 16-bit wraps on BOTH sides (raddr takes a dw
-        // offset). Plane 3 runs last, and within 64K each woff maps to exactly one
-        // i, so the survivor at woff is plane 3's byte at i=(uint16_t)(woff-off).
-        for (uint32_t a = 0; a < FT_A000_SPAN; a++) {
-            uint8_t ov = orig_a000[a];
-            uint8_t vv = 0xCC;
-            if (v2_ps) {
-                uint16_t i = (uint16_t)((uint16_t)a - disp_off);
-                if (i < v2_ps) {
-                    uint16_t widx = (uint16_t)((uint32_t)v2_ps * 3 + i);
-                    vv = (widx < data_len) ? v2_chunk[widx] : 0xCC;  // wrapped read past the staging = zone baseline
-                }
-            }
-            if (ov == vv) continue;
-            if (diff_budget > 0) { diff_budget--;
-                fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 %s]: a000+%05X orig=%02X v2=%02X | id=%04X off=%04X ps=%04X\n",
-                        group, a, ov, vv, chunk_id, disp_off, v2_ps); }
-            diffs++;
-            if (diffs > 80) break;
-        }
+        if (ov == vv) continue;
+        if (diff_budget > 0) { diff_budget--;
+            fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 %s]: a000+%05X orig=%02X v2=%02X | id=%04X off=%04X ps=%04X\n",
+                    group, a, ov, vv, chunk_id, disp_off, v2_ps); }
+        diffs++;
+        if (diffs > 80) break;
+    }
+    if (!orig_left) {
         // DS: the reader has stored the table entry and the plane size into the world; full-image diff
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
@@ -3118,29 +3241,27 @@ bool ft_synth_case_rawchunk(uint16_t chunk_id, uint16_t disp_off, const char* gr
                         group, orig_10980, v2_ps, chunk_id); }
             diffs++;
         }
-    } else {
-        // the model of the original's file half: the DS and the chunk segment's 64K; nothing behind them
+        // the oracle against the model of the original's file half: the ten bytes at ds:2BB4h and the chunk
+        // segment's 64K
         static uint8_t m_ds[0x10010], m_chunk[0x10000];
         memcpy(m_ds, g_synth_in, sizeof(m_ds));
         memset(m_chunk, 0xCC, sizeof(m_chunk));
         if (chunk_id != 0xFFFA) ft_rawchunk_model(chunk_id, m_ds, m_chunk);
-        for (uint32_t a = 0; a < FT_V2_CHUNK_SPAN; a++) {
-            uint8_t mv = (a < 0x10000) ? m_chunk[a] : 0xCC;
-            if (mv == v2_chunk[a]) continue;
+        for (uint32_t a = DS_CHUNK_HDR; a < DS_CHUNK_HDR + 10u; a++) {
+            if (m_ds[a] == g_synth_orig[a]) continue;
             if (diff_budget > 0) { diff_budget--;
-                fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 %s]: chunk+%05X original=%02X v2=%02X | id=%04X ps=%04X (cx = %04X bytes)\n",
-                        group, a, mv, v2_chunk[a], chunk_id, ld16u(m_ds + DS_CHUNK_HDR + 8),
-                        (uint16_t)(ld16u(m_ds + DS_CHUNK_HDR + 8) << 2)); }
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 %s]: ds addr=%04X oracle=%02X model of the original=%02X | id=%04X\n",
+                        group, a, g_synth_orig[a], m_ds[a], chunk_id); }
             diffs++;
-            if (diffs > 40) break;
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
-            if (g_scratch[a] == m_ds[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
+            if (m_chunk[a] == orig_chunk[a]) continue;
             if (diff_budget > 0) { diff_budget--;
-                fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 %s]: ds addr=%04X original=%02X v2=%02X | id=%04X\n",
-                        group, a, m_ds[a], g_scratch[a], chunk_id); }
+                fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 %s]: chunk+%05X oracle=%02X model of the original=%02X | id=%04X ps=%04X (cx = %04X bytes)\n",
+                        group, a, orig_chunk[a], m_chunk[a], chunk_id, ld16u(m_ds + DS_CHUNK_HDR + 8),
+                        (uint16_t)(ld16u(m_ds + DS_CHUNK_HDR + 8) << 2)); }
             diffs++;
+            if (diffs > 120) break;
         }
     }
     if (diffs) { st.fail++; return false; }
@@ -3149,7 +3270,7 @@ bool ft_synth_case_rawchunk(uint16_t chunk_id, uint16_t disp_off, const char* gr
 
 int ft_selftest_rawchunk(uint32_t seed) {
     (void)seed;
-    FtSynthStats corpus, synth, direct;
+    FtSynthStats corpus, synth, far;
     long diff_budget = 60;
     v2_set_m2c_base(v2_fntest_m2c_base());
     v2_fntest_alloc_drawinfo();   // oracle's drawPixel pass needs the buffer
@@ -3177,12 +3298,12 @@ int ft_selftest_rawchunk(uint32_t seed) {
         // UB list: those chunks ARE the raw class)
         ft_synth_case_rawchunk(0x017C, 0x66A8, "corpus", corpus, diff_budget);
         ft_synth_case_rawchunk(0x0212, 0xAC88, "corpus", corpus, diff_budget);
-        // (direct, by the model) a chunk number of 4000h and above: the entry of its low 14 bits
-        ft_synth_case_rawchunk(0x417C, 0, "direct", direct, diff_budget, false);
-        ft_synth_case_rawchunk(0x8212, 0, "direct", direct, diff_budget, false);
+        // a chunk number of 4000h and above: the entry of its low 14 bits
+        ft_synth_case_rawchunk(0x417C, 0, "far", far, diff_budget);
+        ft_synth_case_rawchunk(0x8212, 0, "far", far, diff_budget);
     }
 
-    // Synthetic raw fixtures: tiny planes + an A000 spill past 64K; plane sizes of 4000h and above (direct).
+    // Synthetic raw fixtures: tiny planes + an A000 spill past 64K; plane sizes of 4000h and above (far).
     if (g_shard_i == 0) {
         char fx_path[512]; const char* fx = dbg::dump_path(fx_path, sizeof fx_path, "fnst_raw_fixture.dat");
         {
@@ -3225,20 +3346,41 @@ int ft_selftest_rawchunk(uint32_t seed) {
             ft_synth_case_rawchunk(0, 0x1234, "synth", synth, diff_budget);
             ft_synth_case_rawchunk(1, 0x20C8, "synth", synth, diff_budget);
             ft_synth_case_rawchunk(2, 0xE000, "synth", synth, diff_budget);  // 0xE000+0x3000 spills past 64K
-            ft_synth_case_rawchunk(3, 0, "direct", direct, diff_budget, false);
-            ft_synth_case_rawchunk(4, 0, "direct", direct, diff_budget, false);
-            ft_synth_case_rawchunk(0x4001, 0, "direct", direct, diff_budget, false);   // entry 1 by the number's low 14 bits
-            ft_synth_case_rawchunk(0x3000, 0, "direct", direct, diff_budget, false);   // table offset C000h: behind the file's end, nothing is read
+            ft_synth_case_rawchunk(3, 0, "far", far, diff_budget);
+            ft_synth_case_rawchunk(4, 0, "far", far, diff_budget);
+            ft_synth_case_rawchunk(4, 0x8000, "far", far, diff_budget);      // FFFFh bytes a plane from offset 8000h: di passes the segment's end, si runs through all of it
+            ft_synth_case_rawchunk(0x4001, 0, "far", far, diff_budget);      // entry 1 by the number's low 14 bits
+            ft_synth_case_rawchunk(0x3000, 0, "far", far, diff_budget);      // table offset C000h: behind the file's end, nothing is read
+            // a table offset one to four bytes before the file's end: that many bytes of the entry are read
+            uint32_t fsize = 0;
+            { FILE* f = fopen(fx, "rb"); if (f) { fseek(f, 0, SEEK_END); fsize = (uint32_t)ftell(f); fclose(f); } }
+            const uint32_t k = (fsize % 4) ? (fsize % 4) : 4;
+            ft_synth_case_rawchunk((uint16_t)((fsize - k) / 4), 0, "far", far, diff_budget);
         }
         ft_data_file("DATA.DAT");
     }
 
-    const long cases = corpus.cases + synth.cases + direct.cases;
-    const long fail = corpus.fail + synth.fail + direct.fail;
+    // A file that cannot be read — the exit of a failed call of DOS (loc_10D8E): the two sides are given a
+    // directory for their archive (unit 31 says how that fails) and both leave by the fatal exit with the message
+    // 2CE7h and DOS's code for the failure.
+    if (g_shard_i == 0) {
+        char dir_path[512]; const char* dir = dbg::dump_path(dir_path, sizeof dir_path, "fnst_raw_unreadable");
+        (void)mkdir(dir, 0777);
+        if (ft_data_file(dir)) {
+            ft_synth_case_rawchunk(3, 0, "far", far, diff_budget);
+        } else {
+            fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 far]: %s does not open: the failed call's exit is not compared\n", dir);
+            far.cases++; far.fail++;
+        }
+        ft_data_file("DATA.DAT");
+    }
+
+    const long cases = corpus.cases + synth.cases + far.cases;
+    const long fail = corpus.fail + synth.fail + far.fail;
     fprintf(stderr,
-        "FNSELFTEST-SUMMARY[sub_10cd8]: corpus %ld/%ld, synth %ld/%ld, direct %ld/%ld — "
+        "FNSELFTEST-SUMMARY[sub_10cd8]: corpus %ld/%ld, synth %ld/%ld, far %ld/%ld — "
         "total cases=%ld fail=%ld%s\n",
-        corpus.pass, corpus.cases, synth.pass, synth.cases, direct.pass, direct.cases,
+        corpus.pass, corpus.cases, synth.pass, synth.cases, far.pass, far.cases,
         cases, fail, fail ? "  <<< DIVERGENCE" : "");
     return fail ? 1 : 0;
 }

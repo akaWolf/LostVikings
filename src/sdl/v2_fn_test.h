@@ -1,11 +1,15 @@
 // v2_fn_test.h — what v2_fn_test.cpp gives the other modules: the function tests' report and the flag the engine
-// reads while a unit runs. Test mode only (the game build has a link-level stub of the flag in engine/vm_core.cpp).
+// reads while a unit runs. Test mode only (the game build has link-level stubs of the flag and of the fatal exit's
+// two words in engine/vm_core.cpp).
 #pragma once
 #include <cstdint>
 
 // The isolator's soft-exit flag: 1 = a VM FATAL of the mirror becomes a soft abort of the case; 2 = one fired;
 // 3 = a model-gap skip (a path the oracle escapes, e.g. a DOS exit) — the runner counts those separately.
 extern int v2_fntest_vm_soft;
+// What the mirror's fatal exit (v2_fatal_10dba) was raised with when it came back to a runner (the flag is 3): the
+// message's offset in the DS and the code — ax and bx of the original's sub_10DBA.
+extern uint16_t v2_fntest_fatal_msg, v2_fntest_fatal_code;
 // The FN-TEST summary (FNTEST env). Registered with atexit; the exit paths that end in _exit() call it themselves.
 void v2_fntest_report(void);
 

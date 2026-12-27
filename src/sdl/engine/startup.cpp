@@ -203,7 +203,11 @@ void v2_quit_to_dos_10e35(GameState& g) {
 }
 
 void v2_fatal_10dba(GameState& g, uint16_t msg_off, uint16_t code) {
-    if (v2_fntest_vm_soft) { v2_fntest_vm_soft = 3; return; }
+    if (v2_fntest_vm_soft) {                                // a unit's case: the exit comes back to its runner, with what it was raised with
+        v2_fntest_vm_soft = 3;
+        v2_fntest_fatal_msg = msg_off; v2_fntest_fatal_code = code;
+        return;
+    }
 #if defined(V2_ONLY) && !defined(HEADLESS)
     // Stop the device before the fatal dialog can wait for user input. This
     // also waits for an in-flight callback; fatal callers are not audio callbacks.
