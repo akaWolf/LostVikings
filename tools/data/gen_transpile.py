@@ -1092,7 +1092,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
                 f'  vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | {flag})); }}',
                 'vm.ds_write(DS_PAL_REQ, 4);',
                 'vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);',
-                'v2_vm_pal_correct_10e99(vm);',
+                'v2_pal_correct_10e99(vm.g);',
                 f'vm.pc = 0x{nxt:04X};']
     if op in (0x3F, 0x40):
         or_flags = op == 0x3F
@@ -1141,7 +1141,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
                     '  for (int _i = 0; _i < 48; _i++) {',
                     f'      vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x{ptr:04X} + _i]);',
                     '  }',
-                    '  v2_vm_pal_correct_10e99(vm);',
+                    '  v2_pal_correct_10e99(vm.g);',
                     '  vm.ds_write(DS_PAL_REQ, 4);',
                     '  vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }',
                     f'vm.pc = 0x{nxt:04X};']

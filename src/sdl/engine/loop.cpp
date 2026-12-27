@@ -1410,7 +1410,7 @@ bool v2_run_pause_loop_iter_exit(GameState& g) {
 // ============================================================================
 
 // (The per-iter exit reason captured by v2_pw_iter_body and read by v2_pw_post_loop, and the mark that
-// v2_pw_pre_loop called v2_save_game_1450b — which v2_pw_post_loop's JMP sub_14590 cleanup goes by — are the
+// v2_pw_pre_loop called v2_shade_on_1450b — which v2_pw_post_loop's JMP sub_14590 cleanup goes by — are the
 // engine's pw_last_exit_ax / pw_last_exit_valid and pw_did_save_1450b, engine/engine.h.)
 
 // Step 2: PRE-LOOP setup. Mirrors orig's pre-sub_104a1 setup, choosing
@@ -1479,7 +1479,7 @@ void v2_pw_pre_loop(GameState& g) {
     // (orig's JMP sub_14590 at loc_103b7 eip 0x3C6 / loc_10469 eip 0x478).
     g.eng.pw_did_save_1450b = false;
     if (!(g.pal_shade_r_b() | g.pal_shade_g_b() | g.pal_shade_b_b())) {
-        v2_save_game_1450b(g, 4, 4, 4);
+        v2_shade_on_1450b(g, 4, 4, 4);
         g.eng.pw_did_save_1450b = true;
     }
     // sub_177bb(0) — pause SFX (both paths)

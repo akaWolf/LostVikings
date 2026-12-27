@@ -4967,10 +4967,6 @@ const FtLeafSpec FT_LEAVES[] = {
     // FT_VM_TESTSEG code segment.)
     { FT_SUB_10E99, v2_fntest_call_sub_10e99,
       { 0x0342, FT_AX_FADE, 8 }, { 0x0344, FT_AX_FADE, 8 }, false, nullptr, false },
-    // sub_10e99 stands in the engine twice: the opcodes call a form of their own
-    // (v2_vm_pal_correct_10e99). The same unit through that one - a second summary line.
-    { FT_SUB_10E99, v2_fntest_call_sub_10e99_vm,
-      { 0x0342, FT_AX_FADE, 8 }, { 0x0344, FT_AX_FADE, 8 }, false, nullptr, false },
     { FT_SUB_11C52, v2_fntest_call_sub_11c52,
       { 0x0445, FT_AX_BLINK, 8 }, { 0x0447, FT_AX_STATE01, 3 }, false,
       ft_norm_11c52, true },
@@ -5239,7 +5235,7 @@ int ft_selftest_textcfg(FtId id, uint32_t seed) {
     return (grid.fail + fuzz.fail) ? 1 : 0;
 }
 
-// ---- K3a: sub_1450b (save header regs + sub_10e99 fade tail) --------------
+// ---- K3a: sub_1450b (the first shade on + sub_10e99) --------------
 int ft_selftest_sub_1450b() {
     FtSynthStats grid, fuzz;
     long diff_budget = 24;

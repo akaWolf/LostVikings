@@ -59,7 +59,7 @@ void v2_fntest_call_sub_12ce4(uint8_t* test_shadow) { GameState w{test_shadow}; 
 void v2_fntest_call_sub_11446(uint8_t* test_shadow) { GameState w{test_shadow}; v2_game_mode_init_11446(w); }
 void v2_fntest_call_sub_1450b(uint8_t* test_shadow, uint16_t al, uint16_t si, uint16_t di) {
     GameState w{test_shadow};
-    v2_save_game_1450b(w, (uint8_t)al, si, di);
+    v2_shade_on_1450b(w, (uint8_t)al, si, di);
 }
 // K2a units (44-47): level-init leaves with data-directed axes.
 void v2_fntest_call_sub_11397(uint8_t* test_shadow) { GameState w{test_shadow}; v2_collision_lut_init_11397(w); }

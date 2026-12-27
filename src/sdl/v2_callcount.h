@@ -34,8 +34,8 @@ enum V2CallCountId {
     CC_16661,       // scroll tracker
     CC_108C8,       // audio tick
     // Wave 2: RESTRUCTURED-class mirrors + the sub_115d2 anim-queue gap
-    CC_1450B,       // palette shade save (pre pw/quit screen)
-    CC_14590,       // palette shade clear (post pw/quit; also VM op 0x3E)
+    CC_1450B,       // the palette's first shade on (the question whether to give up)
+    CC_14590,       // ... and off (behind it; also VM op 0x3E)
     CC_1265B,       // text print (12515 + raw 124c5)
     CC_11569,       // viking spawn pair (level init)
     CC_13809,       // spawn object (13809 entry)

@@ -95,7 +95,6 @@ void v2_fntest_set_animdata(const uint8_t* data, uint32_t len);
 void v2_fntest_call_sub_13a0e(uint8_t* test_shadow);
 void v2_fntest_call_sub_1450b(uint8_t* test_shadow, uint16_t al, uint16_t si, uint16_t di);
 void v2_fntest_call_sub_10e99(uint8_t* test_shadow);
-void v2_fntest_call_sub_10e99_vm(uint8_t* test_shadow);
 void v2_fntest_call_sub_11c52(uint8_t* test_shadow);
 int v2_fntest_call_sub_15d3c(uint8_t* test_shadow, uint16_t si, uint16_t di);
 int v2_fntest_call_sub_15d42(uint8_t* test_shadow, uint16_t si, uint16_t di);

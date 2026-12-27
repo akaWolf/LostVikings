@@ -105,7 +105,7 @@ struct Engine {
     // check_hash so it doesn't compare against stale snapshot during level init.
     bool in_phase_post_vm = false;
     // Tracks whether v2_pw_pre_loop entered orig's loc_103b7/loc_10469 path and
-    // called v2_save_game_1450b (sets shadow[0x342/343/344]=8). When true, v2_pw_post_loop
+    // called v2_shade_on_1450b (sets shadow[0x342/343/344]=8). When true, v2_pw_post_loop
     // must mirror orig's JMP sub_14590 cleanup at end-of-flow (clears those bytes
     // + re-runs palette transform).
     bool pw_did_save_1450b = false;

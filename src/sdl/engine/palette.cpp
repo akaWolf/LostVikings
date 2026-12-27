@@ -10,6 +10,7 @@
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/video.h"
+#include "v2_callcount.h"   // M1 call-parity
 #include "v2_ds_layout.h"
 #include "v2_gamestate.h"
 #include "v2_lvx.h"
@@ -234,7 +235,7 @@ void v2_pal_ui_cycle_101be(GameState& g) {
 // Original: seg003 lines 27-64 (eip 0x00C1..0x0108).
 // Iterates viewport tiles (0x2B×0x19), checks fs:[di] for bits 9 and 1.
 // If both set: AND fs:[di], ax (caller passes ax=0xFFFE, clears bit 0).
-// sub_10e99 (standalone, non-VM): Palette color correction.
+// sub_10e99: Palette color correction.
 // Copies ds:0x7F02 → ds:0x8202 (256×3 bytes = 768 bytes) with color offset adjustment.
 // Color offsets: R = ds:0x342 | ds:0x345, G = ds:0x343 | ds:0x346, B = ds:0x344 | ds:0x347.
 // First 16 colors: 3 corrected + 45 raw bytes. Remaining 240 colors: 3 corrected each.
@@ -291,6 +292,34 @@ void v2_pal_correct_10e99(GameState& g) {
         at += 3;
     }
     // OUT(0x3C8, 0); OUT(0x3C9, palette[0..767]); — VGA palette write, commented for v2
+}
+
+// sub_1450b (450B..452F): the first shade on: al, si, di — red, green, blue — doubled into ds:342h..344h, the palette asked
+// for anew, from the shaded copy.
+void v2_shade_on_1450b(GameState& g, uint8_t al, uint16_t si, uint16_t di) {
+    v2_cc_v2_hit(CC_1450B);   // M1 wave-2
+    g.pal_shade_r_b((uint8_t)(al << 1));                                // SHL al, 1; MOV ds:342h, al
+    g.pal_shade_g_b((uint8_t)((uint8_t)si << 1));                       // SHL al, 1; MOV ds:343h, al
+    g.pal_shade_b_b((uint8_t)((uint8_t)di << 1));                       // SHL al, 1; MOV ds:344h, al
+    g.pal_flags_b(g.pal_flags_b() | PALF_SHADE);                        // OR byte ptr ds:7EFDh, 1
+    v2_probe_ladder_req4(2);
+    g.pal_req(4);                                                       // MOV word ptr ds:7EFEh, 4
+    g.pal_src_ptr(DS_PAL_OUT);                                          // MOV word ptr ds:7F00h, 8202h
+    v2_pal_correct_10e99(g);                                            // JMP sub_10E99: 768 bytes to ds:8202h
+}
+
+// sub_14590 (4590..45B2): the first shade off again; with the second one off too the DAC goes back to the palette as it
+// is. (Behind the question whether to give up, where sub_1450b put it on, and the scripts' opcode 3Eh.)
+void v2_shade_off_14590(GameState& g) {
+    v2_cc_v2_hit(CC_14590);   // M1 wave-2
+    g.pal_shade_r_b(0);                                                 // MOV byte ptr ds:342h, 0
+    g.pal_shade_g_b(0);                                                 // MOV byte ptr ds:343h, 0
+    g.pal_shade_b_b(0);                                                 // MOV byte ptr ds:344h, 0
+    g.pal_flags_b(g.pal_flags_b() & (uint8_t)~PALF_SHADE);              // AND byte ptr ds:7EFDh, 0FEh
+    if (g.pal_flags_b() == 0) g.pal_src_ptr(DS_PAL_SRC);                // JNZ; MOV word ptr ds:7F00h, 7F02h
+    v2_probe_ladder_req4(4);
+    g.pal_req(4);                                                       // MOV word ptr ds:7EFEh, 4
+    v2_pal_correct_10e99(g);                                            // JMP sub_10E99
 }
 
 // sub_10f5d (eips 0xF5D..0xF9F): palette fade-in — bx from 0x46 down to 0

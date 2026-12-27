@@ -2,6 +2,7 @@
 // functions the generated executors call. Do not edit — regenerate.
 void v2_animdump_note(const GameState& g, uint16_t bx_before, uint8_t cmd, uint16_t bx_after);
 void v2_cmdq_log(const char* world, int cmd, uint16_t wr_before, int step);
+void v2_pal_correct_10e99(GameState& g);
 void v2_pcdump_note(const GameState& g, uint16_t pc_before, uint8_t opcode);
 int32_t v2_spawn_object_13809(GameState& g, uint16_t type, uint16_t spawn_idx, uint16_t flags);
 uint8_t v2_text_byte(const uint8_t* seg001, uint16_t ptr);
@@ -185,7 +186,6 @@ void v2_vm_op_D3_find_password(V2VM& vm);
 void v2_vm_op_D4_aim(V2VM& vm);
 void v2_vm_op_D5_music_start(V2VM& vm);
 void v2_vm_op_D7_sfx_stop_slots(V2VM& vm);
-void v2_vm_pal_correct_10e99(V2VM& vm);
 bool v2_vm_platform_check_163ac(V2VM& vm);
 void v2_vm_probe_at_pos_1589b(V2VM& vm, uint16_t filter_si);
 void v2_vm_probe_down_158d7(V2VM& vm, uint16_t filter_si, uint16_t obj_di);

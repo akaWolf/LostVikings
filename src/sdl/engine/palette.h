@@ -9,5 +9,7 @@ void v2_pal_anim_10ffc(GameState& g);   // sub_10ffc: palette animation (underwa
 void v2_pal_fade_seq_10fa0(GameState& g);
 void v2_pal_ui_cycle_101be(GameState& g);
 void v2_pal_correct_10e99(GameState& g);
+void v2_shade_on_1450b(GameState& g, uint8_t al, uint16_t si, uint16_t di);
+void v2_shade_off_14590(GameState& g);
 void v2_pal_fade_in_10f5d(GameState& g);
 // those files take a GameState.

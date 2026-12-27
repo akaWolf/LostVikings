@@ -33779,7 +33779,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           for (int _i = 0; _i < 48; _i++) {
               vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x3BF6 + _i]);
           }
-          v2_vm_pal_correct_10e99(vm);
+          v2_pal_correct_10e99(vm.g);
           vm.ds_write(DS_PAL_REQ, 4);
           vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }
         vm.pc = 0x3ECB;
@@ -33801,7 +33801,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           for (int _i = 0; _i < 48; _i++) {
               vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x3C56 + _i]);
           }
-          v2_vm_pal_correct_10e99(vm);
+          v2_pal_correct_10e99(vm.g);
           vm.ds_write(DS_PAL_REQ, 4);
           vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }
         vm.pc = 0x3ED0;
@@ -33823,7 +33823,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           for (int _i = 0; _i < 48; _i++) {
               vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x3C86 + _i]);
           }
-          v2_vm_pal_correct_10e99(vm);
+          v2_pal_correct_10e99(vm.g);
           vm.ds_write(DS_PAL_REQ, 4);
           vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }
         vm.pc = 0x3ED5;
@@ -33845,7 +33845,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           for (int _i = 0; _i < 48; _i++) {
               vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x3CB6 + _i]);
           }
-          v2_vm_pal_correct_10e99(vm);
+          v2_pal_correct_10e99(vm.g);
           vm.ds_write(DS_PAL_REQ, 4);
           vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }
         vm.pc = 0x3EDA;
@@ -33867,7 +33867,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           for (int _i = 0; _i < 48; _i++) {
               vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x3CE6 + _i]);
           }
-          v2_vm_pal_correct_10e99(vm);
+          v2_pal_correct_10e99(vm.g);
           vm.ds_write(DS_PAL_REQ, 4);
           vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }
         vm.pc = 0x3EDF;
@@ -33889,7 +33889,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           for (int _i = 0; _i < 48; _i++) {
               vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x3D16 + _i]);
           }
-          v2_vm_pal_correct_10e99(vm);
+          v2_pal_correct_10e99(vm.g);
           vm.ds_write(DS_PAL_REQ, 4);
           vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }
         vm.pc = 0x3EE4;
@@ -33911,7 +33911,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           for (int _i = 0; _i < 48; _i++) {
               vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x3D46 + _i]);
           }
-          v2_vm_pal_correct_10e99(vm);
+          v2_pal_correct_10e99(vm.g);
           vm.ds_write(DS_PAL_REQ, 4);
           vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }
         vm.pc = 0x3EE9;
@@ -33933,7 +33933,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           for (int _i = 0; _i < 48; _i++) {
               vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x3D76 + _i]);
           }
-          v2_vm_pal_correct_10e99(vm);
+          v2_pal_correct_10e99(vm.g);
           vm.ds_write(DS_PAL_REQ, 4);
           vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }
         vm.pc = 0x3EEE;
@@ -33955,7 +33955,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           for (int _i = 0; _i < 48; _i++) {
               vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x3DA6 + _i]);
           }
-          v2_vm_pal_correct_10e99(vm);
+          v2_pal_correct_10e99(vm.g);
           vm.ds_write(DS_PAL_REQ, 4);
           vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }
         vm.pc = 0x3EF3;
@@ -33977,7 +33977,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           for (int _i = 0; _i < 48; _i++) {
               vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x3DD6 + _i]);
           }
-          v2_vm_pal_correct_10e99(vm);
+          v2_pal_correct_10e99(vm.g);
           vm.ds_write(DS_PAL_REQ, 4);
           vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }
         vm.pc = 0x3EF8;
@@ -33999,7 +33999,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           for (int _i = 0; _i < 48; _i++) {
               vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x3E06 + _i]);
           }
-          v2_vm_pal_correct_10e99(vm);
+          v2_pal_correct_10e99(vm.g);
           vm.ds_write(DS_PAL_REQ, 4);
           vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }
         vm.pc = 0x3EFD;
@@ -34021,7 +34021,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           for (int _i = 0; _i < 48; _i++) {
               vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x3C26 + _i]);
           }
-          v2_vm_pal_correct_10e99(vm);
+          v2_pal_correct_10e99(vm.g);
           vm.ds_write(DS_PAL_REQ, 4);
           vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }
         vm.pc = 0x3F02;
@@ -34043,7 +34043,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           for (int _i = 0; _i < 48; _i++) {
               vm.ds_write_b((uint16_t)(DS_PAL_SRC_C224 + _i), vm.es[0x3E36 + _i]);
           }
-          v2_vm_pal_correct_10e99(vm);
+          v2_pal_correct_10e99(vm.g);
           vm.ds_write(DS_PAL_REQ, 4);
           vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT); }
         vm.pc = 0x3F07;
@@ -37820,7 +37820,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p6(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 2)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x4477;
         G_POST(0x4473, 0x4C);
         continue;
@@ -81909,7 +81909,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p14(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x83D1;
         G_POST(0x83CD, 0x3D);
         continue;
@@ -81947,7 +81947,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p14(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x83DD;
         G_POST(0x83D9, 0x3D);
         continue;
@@ -83051,7 +83051,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p15(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x8528;
         G_POST(0x8524, 0x3D);
         continue;
@@ -83079,7 +83079,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p15(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x852E;
         G_POST(0x852A, 0x3D);
         continue;
@@ -83107,7 +83107,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p15(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x8534;
         G_POST(0x8530, 0x3D);
         continue;
@@ -83135,7 +83135,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p15(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x853A;
         G_POST(0x8536, 0x3D);
         continue;
@@ -83176,7 +83176,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p15(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x8542;
         G_POST(0x853E, 0x3D);
         continue;
@@ -83204,7 +83204,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p15(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x8548;
         G_POST(0x8544, 0x3D);
         continue;
@@ -83232,7 +83232,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p15(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x854E;
         G_POST(0x854A, 0x3D);
         continue;
@@ -83260,7 +83260,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p15(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x8554;
         G_POST(0x8550, 0x3D);
         continue;
@@ -83288,7 +83288,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p15(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x855A;
         G_POST(0x8556, 0x3D);
         continue;
@@ -83316,7 +83316,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p15(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x8560;
         G_POST(0x855C, 0x3D);
         continue;
@@ -83344,7 +83344,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p15(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x8566;
         G_POST(0x8562, 0x3D);
         continue;
@@ -83372,7 +83372,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p15(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x856C;
         G_POST(0x8568, 0x3D);
         continue;

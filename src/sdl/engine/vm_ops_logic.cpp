@@ -13,6 +13,7 @@
 #include "engine/level.h"
 #include "engine/loop.h"
 #include "engine/objects.h"
+#include "engine/palette.h"
 #include "engine/startup.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops.h"
@@ -581,23 +582,8 @@ void v2_vm_op_17_vel(V2VM& vm) {
     vm.obj_at(si).vel_y((uint16_t)sext8(vy));
 }
 
-void v2_vm_pal_correct_10e99(V2VM& vm); // forward decl
-
-// 0x3E (sub_14590): Clear palette base. 0 bytes.
-// Clears ds:0x342-0x344, AND ds:0x7EFD & 0xFE, conditional ds:0x7F00, then sub_10e99.
-void v2_vm_op_3E_pal_shade_off(V2VM& vm) {
-    v2_cc_v2_hit(CC_14590);   // M1 wave-2 — VM-op copy of sub_14590
-    vm.ds_write_b(DS_PAL_SHADE_R, 0);
-    vm.ds_write_b(DS_PAL_SHADE_G, 0);
-    vm.ds_write_b(DS_PAL_SHADE_B, 0);
-    uint8_t flags = vm.g.pal_flags_b() & (uint8_t)~PALF_SHADE;
-    vm.ds_write_b(DS_PAL_FLAGS, flags);
-    if (flags == 0) {
-        vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_SRC);
-    }
-    vm.ds_write(DS_PAL_REQ, 4);
-    v2_vm_pal_correct_10e99(vm);
-}
+// 0x3E (sub_14590): the first shade off. 0 bytes.
+void v2_vm_op_3E_pal_shade_off(V2VM& vm) { v2_shade_off_14590(vm.g); }
 
 // 0x29 (sub_15017): Write tile to map + mark dirty. 2 mode bytes + 3 dispatches.
 // mode1: bits 0-2 = X dispatch, bits 3-5 = Y dispatch
@@ -649,47 +635,6 @@ void v2_vm_op_48_vel_to(V2VM& vm) {
     vm.obj_at(si).vel_y(y_pos - vm.obj_at(si).world_y());
     // MOV [si+141Dh], 100h
     vm.obj_at(si).moved_by(0x100);
-}
-
-// sub_10e99: Palette color correction. Copies ds:0x7F02 → ds:0x8202 (256×3 bytes)
-// with per-channel subtraction and clamping to [0, 0x3F].
-// Color offsets: R = ds:0x342 | ds:0x345, G = ds:0x343 | ds:0x346, B = ds:0x344 | ds:0x347.
-// First 3 bytes get color correction, then 45 bytes copied raw, then 240×3 bytes corrected.
-void v2_vm_pal_correct_10e99(V2VM& vm) {
-    uint8_t r_off = vm.g.pal_shade_r_b() | vm.g.pal_shade_r2_b();
-    uint8_t g_off = vm.g.pal_shade_g_b() | vm.g.pal_shade_g2_b();
-    uint8_t b_off = vm.g.pal_shade_b_b() | vm.g.pal_shade_b2_b();
-
-    // (A note stood here that the m2c translation of sub_10e99 did not update the palette buffer and this
-    // form was "more correct". It is not so: the unit of sub_10e99 runs this form too, since 2026-12, and
-    // the two agree on the whole image, palette included — as the raw-shadow form of palette.cpp does.)
-
-    uint16_t si = DS_PAL_SRC; // source
-    uint16_t di = DS_PAL_OUT; // destination
-
-    // First iteration: 3 corrected bytes + 45 raw bytes
-    // R
-    int8_t v = (int8_t)(vm.g.byte(si++) - r_off);
-    vm.g.byte(di++, (v < 0) ? 0 : ((v & 0x40) ? 0x3F : (uint8_t)v));
-    // G
-    v = (int8_t)(vm.g.byte(si++) - g_off);
-    vm.g.byte(di++, (v < 0) ? 0 : ((v & 0x40) ? 0x3F : (uint8_t)v));
-    // B
-    v = (int8_t)(vm.g.byte(si++) - b_off);
-    vm.g.byte(di++, (v < 0) ? 0 : ((v & 0x40) ? 0x3F : (uint8_t)v));
-    // 45 raw bytes
-    for (int k = 0; k < 0x2D; k++) vm.g.byte(di++, vm.g.byte(si++));
-
-    // Remaining 239 iterations: 3 corrected bytes each (colors 16-254)
-    // Original: MOV cx, 0F0h (240); LOOP DEC-before-check → 239 iterations. Color 255 NOT processed.
-    for (int i = 0; i < 239; i++) {
-        v = (int8_t)(vm.g.byte(si++) - r_off);
-        vm.g.byte(di++, (v < 0) ? 0 : ((v & 0x40) ? 0x3F : (uint8_t)v));
-        v = (int8_t)(vm.g.byte(si++) - g_off);
-        vm.g.byte(di++, (v < 0) ? 0 : ((v & 0x40) ? 0x3F : (uint8_t)v));
-        v = (int8_t)(vm.g.byte(si++) - b_off);
-        vm.g.byte(di++, (v < 0) ? 0 : ((v & 0x40) ? 0x3F : (uint8_t)v));
-    }
 }
 
 // 0x5B (sub_14721): ADD acc to indexed+1995 field. 1 byte.
@@ -785,7 +730,7 @@ void v2_vm_op_4C_pal_shade2(V2VM& vm) {
     vm.ds_write_b(DS_PAL_FLAGS, flags | PALF_SHADE2);
     vm.ds_write(DS_PAL_REQ, 4);
     vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-    v2_vm_pal_correct_10e99(vm);
+    v2_pal_correct_10e99(vm.g);
 }
 
 // 0x4D (sub_145b5): Clear color shading. 0 bytes.
@@ -802,7 +747,7 @@ void v2_vm_op_4D_pal_shade2_off(V2VM& vm) {
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_SRC);
     }
     vm.ds_write(DS_PAL_REQ, 4);
-    v2_vm_pal_correct_10e99(vm);
+    v2_pal_correct_10e99(vm.g);
 }
 
 // 0x3B (sub_1524a): The screen shake along y. 2 bytes.
@@ -930,7 +875,7 @@ void v2_vm_op_13_palette_hud_quit(V2VM& vm) {
             vm.ds_write_b(DS_PAL_SRC_C224 + i, vm.es[(uint16_t)(src_ptr + i)]);
         }
         // sub_10e99: palette color correction (copies 7F02 → 8202 with shading)
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
     } else if (al == 0x11) {
@@ -1567,7 +1512,7 @@ void v2_vm_op_3D_pal_shade(V2VM& vm) {
     vm.ds_write_b(DS_PAL_FLAGS, flags | PALF_SHADE);
     vm.ds_write(DS_PAL_REQ, 4);
     vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-    v2_vm_pal_correct_10e99(vm);
+    v2_pal_correct_10e99(vm.g);
 }
 
 // 0x34 (sub_150b5): Find nearest player + position delta + dual sub_154bf dispatch.

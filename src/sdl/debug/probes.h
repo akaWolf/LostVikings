@@ -87,7 +87,7 @@ void v2_probe_pwd_table(GameState& g);   // V2_PWD_DUMP=1: the password table as
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_ladder.cpp — V2_LADDER_TRACE, V2_LADDER_SNAP
 // ---------------------------------------------------------------------------------------------------------------------
-void v2_probe_ladder_req4(int site);                               // a palette-write request raised at site 1..7
+void v2_probe_ladder_req4(int site);                               // a palette-write request raised at site 1..4
 void v2_probe_ladder_vsync(GameState& g, uint16_t pal_mode);         // the vsync mirror dispatches on the request
 void v2_probe_ladder_publish(void);                                // the DAC is published to the presenter
 void v2_probe_ladder_cycle_enable(GameState& g);                     // sub_101be: the enable mask changed

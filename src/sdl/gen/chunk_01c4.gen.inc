@@ -90489,7 +90489,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p16(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 2)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x8E95;
         G_POST(0x8E91, 0x4C);
         continue;
@@ -92305,7 +92305,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p17(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x9050;
         G_POST(0x904C, 0x3D);
         continue;
@@ -92333,7 +92333,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p17(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x9056;
         G_POST(0x9052, 0x3D);
         continue;
@@ -92361,7 +92361,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p17(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x905C;
         G_POST(0x9058, 0x3D);
         continue;
@@ -92389,7 +92389,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p17(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x9062;
         G_POST(0x905E, 0x3D);
         continue;
@@ -92417,7 +92417,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p17(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x9068;
         G_POST(0x9064, 0x3D);
         continue;
@@ -92445,7 +92445,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p17(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0x906E;
         G_POST(0x906A, 0x3D);
         continue;
@@ -120717,7 +120717,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xABD7;
         G_POST(0xABD3, 0x3D);
         continue;
@@ -120754,7 +120754,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xABE1;
         G_POST(0xABDD, 0x3D);
         continue;
@@ -120791,7 +120791,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xABEB;
         G_POST(0xABE7, 0x3D);
         continue;
@@ -120828,7 +120828,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xABF5;
         G_POST(0xABF1, 0x3D);
         continue;
@@ -120865,7 +120865,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xABFF;
         G_POST(0xABFB, 0x3D);
         continue;
@@ -120902,7 +120902,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xAC09;
         G_POST(0xAC05, 0x3D);
         continue;
@@ -120939,7 +120939,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xAC13;
         G_POST(0xAC0F, 0x3D);
         continue;
@@ -120976,7 +120976,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xAC1D;
         G_POST(0xAC19, 0x3D);
         continue;
@@ -121013,7 +121013,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xAC27;
         G_POST(0xAC23, 0x3D);
         continue;
@@ -121050,7 +121050,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xAC31;
         G_POST(0xAC2D, 0x3D);
         continue;
@@ -121087,7 +121087,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xAC3B;
         G_POST(0xAC37, 0x3D);
         continue;
@@ -121124,7 +121124,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xAC45;
         G_POST(0xAC41, 0x3D);
         continue;
@@ -121161,7 +121161,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xAC4F;
         G_POST(0xAC4B, 0x3D);
         continue;
@@ -121198,7 +121198,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xAC59;
         G_POST(0xAC55, 0x3D);
         continue;
@@ -121235,7 +121235,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xAC63;
         G_POST(0xAC5F, 0x3D);
         continue;
@@ -121272,7 +121272,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c4_p20(V2VM& vm) {
           vm.ds_write_b(DS_PAL_FLAGS, (uint8_t)(_fl | 1)); }
         vm.ds_write(DS_PAL_REQ, 4);
         vm.ds_write(DS_PAL_SRC_PTR, DS_PAL_OUT);
-        v2_vm_pal_correct_10e99(vm);
+        v2_pal_correct_10e99(vm.g);
         vm.pc = 0xAC6D;
         G_POST(0xAC69, 0x3D);
         continue;

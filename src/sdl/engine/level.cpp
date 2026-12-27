@@ -84,24 +84,6 @@ void v2_load_chunk_10cd8(GameState& g, uint16_t ax, uint16_t di) {
 // V2 Level Init — exact replica of sub_11080 + all sub-functions
 // ============================================================================
 
-// sub_1450b (seg000): save game state.
-// Original: seg000 lines 9467-9482 (eip 0x450B..0x452F).
-// DS writes: ds:0x342 = al<<1, ds:0x343 = si<<1 (byte), ds:0x344 = di<<1 (byte),
-//            ds:0x7EFD |= 1, ds:0x7EFE = 4, ds:0x7F00 = 0x8202.
-// Then JMP sub_10E99 (palette correction).
-void v2_save_game_1450b(GameState& g, uint8_t al, uint16_t si, uint16_t di) {
-    v2_cc_v2_hit(CC_1450B);   // M1 wave-2
-    g.pal_shade_r_b((uint8_t)(al << 1));                                // SHL al, 1; MOV ds:342h, al
-    g.pal_shade_g_b((uint8_t)((uint8_t)si << 1));                       // SHL al, 1; MOV ds:343h, al
-    g.pal_shade_b_b((uint8_t)((uint8_t)di << 1));                       // SHL al, 1; MOV ds:344h, al
-    g.pal_flags_b(g.pal_flags_b() | PALF_SHADE);                                                 // OR byte ptr ds:7EFDh, 1
-    v2_probe_ladder_req4(2);
-    g.pal_req(4);                                   // MOV word ptr ds:7EFEh, 4
-    g.pal_src_ptr(DS_PAL_OUT);                      // MOV word ptr ds:7F00h, 8202h
-    // JMP sub_10E99: palette correction — writes 768 bytes to ds:0x8202
-    v2_pal_correct_10e99(g);
-}
-
 // sub_111a1: clear sprite table — 0xE00 words at ds:0x44D
 static void v2_clear_sprite_table_111a1(GameState& g) {
     g.fill(OBJ_SPRITE_FLAGS, 0xE00 * 2, 0);   // 11A5..11AE mov di, 44Dh / mov cx, 0E00h / mov ax, 0 / rep stosw

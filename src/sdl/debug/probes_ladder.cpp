@@ -18,9 +18,7 @@
 #include "v2_render_funcs.h"
 
 // A palette-write request (word_303DE = 4) is about to be raised; the sites:
-//   1 sub_10fa0's fade loop, 2 sub_1450b, 3 sub_10f5d's fade-in loop (engine/palette.cpp, engine/level.cpp),
-//   4 the password screen's exit in the frame's head, 5 the quit prompt of the init path's frame,
-//   6 the quit prompt of post_flip3, 7 the password screen's post-loop (engine/loop.cpp).
+//   1 sub_10fa0's fade loop, 2 sub_1450b, 3 sub_10f5d's fade-in loop, 4 sub_14590 (engine/palette.cpp).
 void v2_probe_ladder_req4(int site) {
     static const bool _lr = dbg::is_set("V2_LADDER_TRACE");
     if(_lr){ v2_log(Log::Probe, "LADDER[f%d] req4-set @site%d\n", g_engine.game_frame, site);}
