@@ -18,6 +18,7 @@
 #include "engine/fntest.h"
 #include "engine/loop.h"
 #include "engine/memory.h"
+#include "engine/startup.h"  // v2_port_fatal: the divide error of sub_1E0C7
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/watch.h"
 #include "engine/tile_words.h"
@@ -111,10 +112,9 @@ void v2_vga_tile_1689e(GameState& g, uint16_t tile_word, uint16_t di_vga) {
     const RenderWord cell{tile_word};
     uint16_t tg_seg = g.seg_tilegfx();
     if (!tg_seg) return;
-    uint8_t* tg = v2_resolve_segment(tg_seg, g);
-    if (!tg) return;
+    uint8_t held[64];
+    const uint8_t* tile = v2_far_read(tg_seg, cell.image(), sizeof held, held, g);   // behind the block's end too (engine/memory.h)
     g.eng.video.bg_writer = true;   // the background VGA (v2_render_funcs.h): a tile paint reaches the background plane
-    const uint8_t* tile = tg + cell.image();
     const bool hflip = cell.hflip(), vflip = cell.vflip();
     for (int row = 0; row < 8; row++) {
         int src_row = vflip ? (7 - row) : row;
@@ -159,10 +159,10 @@ static void v2_tile_row_16dc1(GameState& g, uint16_t bx_fs, uint16_t /*unused*/)
     // the caller (16DED mirror) stores it right before this call.
     uint16_t di_vga = g.page_vga_2();
     v2_probe_tile_row_base(g, bx_fs, di_vga);   // V2_VGAPARITY: one line per 25 rows, the first 12
+    const V2Seg fs(g, g.eng.mem.reg_fs);
     for (int c = 0; c < 0x2B; c++) {
         uint16_t moff = (uint16_t)(bx_fs + c * 2);
-        uint16_t tw = (moff < V2_FS_SHADOW_SIZE - 1)
-                    ? ld16u(g.eng.mem.fs + moff) : 0;
+        const uint16_t tw = fs.word(moff);
         v2_vga_tile_1689e(g, tw, (uint16_t)(di_vga + c * 2));
         v2_page_tile_set_all(moff, tw);   // the page lists (v2_render_funcs.h): the word every page now shows there
     }
@@ -216,9 +216,9 @@ static void v2_tile_col_16dd9(GameState& g, uint16_t bx_fs) {
     // and, through sub_1712B right after, on the other two — 30 on an LVX_TALL224 level
     // (app/lvx.h v2_erase_rows; the VGA paint below keeps to the page's 25 rows).
     v2_page_lists_erase_cells_all(bx_fs, v2_erase_rows(), stride, "16DD9");
+    const V2Seg fs(g, g.eng.mem.reg_fs);
     for (int r = 0; r < 0x19; r++) {
-        uint16_t tw = (bx_fs < V2_FS_SHADOW_SIZE - 1)
-                    ? ld16u(g.eng.mem.fs + bx_fs) : 0;
+        const uint16_t tw = fs.word(bx_fs);
         v2_vga_tile_1689e(g, tw, di_vga);
         v2_page_tile_set_all(bx_fs, tw);   // the page lists (v2_render_funcs.h): the word every page now shows there
         bx_fs = (uint16_t)(bx_fs + stride);
@@ -379,19 +379,17 @@ static void v2_vga_masked_tile(GameState& g, uint16_t tile_word, uint16_t di_vga
     uint16_t mseg = g.seg_gs();
     uint16_t tseg = g.seg_tilegfx();
     if (!mseg || !tseg) return;
-    uint8_t* mb = v2_resolve_segment(mseg, g);
-    uint8_t* tb = v2_resolve_segment(tseg, g);
-    if (!mb || !tb) return;
     const RenderWord cell{tile_word};
-    const uint16_t toff = cell.image();
-    const uint32_t moff = cell.mask();
+    uint8_t held[64], held_mask[8];
+    const uint8_t* const tb = v2_far_read(tseg, cell.image(), sizeof held, held, g);          // ds:2E5Fh:image, 64 bytes
+    const uint8_t* const mb = v2_far_read(mseg, cell.mask(), sizeof held_mask, held_mask, g);  // ds:2E61h:image/8, 8 bytes
     const bool hflip = cell.hflip(), vflip = cell.vflip();
     static const int bit_dx[8] = {0,4,0,4,0,4,0,4};
     static const int bit_dy[8] = {0,0,1,1,2,2,3,3};
     for (int k = 0; k < 8; k++) {
-        uint8_t mask = mb[moff + k];
+        uint8_t mask = mb[k];
         if (!mask) continue;
-        const uint8_t* data = tb + toff + k * 8;
+        const uint8_t* data = tb + k * 8;
         int p  = k >> 1;             // data plane
         int st = k & 1;              // strip (0=rows 0-3, 1=rows 4-7)
         for (int b = 0; b < 8; b++) {
@@ -474,14 +472,15 @@ void v2_dirty_tile_scan_1c8f1(GameState& g, uint16_t ax_mask) {
     bp -= (uint16_t)(cx * 2);                                         // SUB bp, 56h (2 bytes per column scanned)
 
     uint16_t di = di_base;
+    const V2Seg fs(g, g.eng.mem.reg_fs);
     for (uint16_t row = 0; row < bx; row++) {                       // outer loop (rows)
         for (uint16_t col = 0; col < cx; col++) {                   // inner loop (columns)
-            if (di < V2_FS_SHADOW_SIZE - 1) {
-                const RenderWord cell{ld16u(g.eng.mem.fs + di)};
+            {
+                const RenderWord cell{fs.word(di)};
                 // line 46-49: TEST fs:[di], 9; JZ skip; TEST fs:[di], 1; JZ skip
                 if ((cell.w & (RenderWord::FRONT | RenderWord::MARK)) && cell.marked()) {
                     // line 50: AND fs:[di], ax (clear the mark)
-                    st16(g.eng.mem.fs + di, ld16u(g.eng.mem.fs + di) & ax_mask);   // AND fs:[di], ax
+                    fs.word(di, cell.w & ax_mask);
                     // line 51-52: TEST fs:[di], 8; JNZ loc_1C939 — the orig
                     // TESTs (and later MOV si, fs:[di]) read the word AFTER
                     // the AND, so the draw leg gets the post-AND value.
@@ -554,16 +553,18 @@ static void v2_sprite_draw_1cd7d(GameState& g, int16_t cx_x, int16_t dx_y, int16
     si_off *= 2;                                                     // SHL si, 1
     v2_probe_dirty_rect(cx_x, dx_y, si_off, bp_w, ax_h, dx_skip);   // the first five rectangles at 5580h..5590h
 
-    // line 670-679: mark dirty flags
-    for (int16_t row = 0; row < ax_h; row++) {                      // loc_1CDDE
-        for (int16_t col = 0; col < bp_w; col++) {                  // loc_1CDE0
-            if ((uint16_t)si_off < V2_FS_SHADOW_SIZE - 1) {
-                st16(g.eng.mem.fs + (uint16_t)si_off, ld16u(g.eng.mem.fs + (uint16_t)si_off) | RenderWord::MARK | RenderWord::BG_MARK); // OR fs:[si], 3
-            }
+    // line 670-679: mark dirty flags. Both counters are stepped behind the body (LOOP, DEC ax / JNZ): a width of 0 —
+    // a sprite of less than eight strips on a tile's edge — is 65536 columns, the whole segment.
+    const V2Seg fs(g, g.eng.mem.reg_fs);
+    do {                                                             // loc_1CDDE
+        uint16_t cols_left = (uint16_t)bp_w;                          // MOV cx, bp
+        do {                                                         // loc_1CDE0
+            const uint16_t si = (uint16_t)si_off;
+            fs.word(si, fs.word(si) | RenderWord::MARK | RenderWord::BG_MARK);   // OR fs:[si], 3
             si_off += 2;                                              // ADD si, 2
-        }
+        } while (--cols_left != 0);                                   // LOOP loc_1CDE0
         si_off += dx_skip;                                           // ADD si, dx
-    }
+    } while (--ax_h != 0);                                           // DEC ax / JNZ loc_1CDDE
 }
 
 // sub_1E0C7 (seg003): UI glyph rendering. Full replica with commented VGA writes.
@@ -587,24 +588,20 @@ void v2_glyph_flush_1e0c7(GameState& g) {
         g.ui_throttle((uint16_t)(g.ui_throttle() + (1)));
     }
 
+    const V2Seg fs(g, g.eng.mem.reg_fs);
     // loc_1E0E4: scan glyph buffer for non-zero entries
     uint16_t bx = DS_GLYPH_BUF;                                           // MOV bx, 956Ch
     uint16_t cx = 0x370;                                             // MOV cx, 370h
 
     while (true) {
         // loc_1E0EA: REPE SCASB — scan for first non-zero byte in ds:[bx..bx+cx-1]
-        // ax = 0, es = ds, di = bx
+        // ax = 0, es = ds, di = bx. (With cx = 0 — the last cell's glyph is painted, 0 behind it — nothing is
+        // compared and ZF is the one of the CMP that led here: set.)
         uint16_t scan_pos = bx;
-        bool found = false;
-        for (uint16_t i = 0; i < cx; i++) {
-            if (g.byte((uint16_t)(scan_pos + i)) != 0) {
-                bx = scan_pos + i;                                   // bx = di - 1 after SCASB
-                cx -= (i + 1);                                       // remaining count
-                found = true;
-                break;
-            }
-        }
-        if (!found) return;                                          // JZ locret_1E16C (all zero)
+        bool zero = true;
+        while (cx != 0 && zero) { zero = g.byte(scan_pos) == 0; scan_pos++; cx--; }
+        if (zero) return;                                            // JZ locret_1E16C (all zero)
+        bx = scan_pos - 1;                                           // MOV bx, di / DEC bx
 
         // line 3061: si = MOVZX(ds:[bx]) - 0x10                   ; glyph index
         uint16_t si_glyph = (uint16_t)g.byte(bx) - 0x10;                // SUB si, 10h
@@ -612,7 +609,10 @@ void v2_glyph_flush_1e0c7(GameState& g) {
         // Position calculation:
         // line 3063-3064: ax = bx - 0x956C                         ; offset in glyph buffer
         uint16_t ax = bx - DS_GLYPH_BUF;                                  // SUB ax, 956Ch
-        // line 3065-3066: DIV dl(0x28) → al=row, ah=col
+        // line 3065-3066: DIV dl(0x28) → al=row, ah=col. (A quotient over FFh is the divide error, on which DOS ends
+        // the program. Only a glyph in the buffer's last cell with a byte other than 0 behind it, ds:98DCh, gets the
+        // original so far: LOOP below steps cx from 0 to FFFFh there.)
+        if (ax / 0x28 > 0xFF) v2_port_fatal("Divide overflow: the text layer ran past its buffer.");
         uint8_t row = (uint8_t)(ax / 0x28);                         // al = quotient
         uint8_t col = (uint8_t)(ax % 0x28);                         // ah = remainder
         // line 3067-3068: dx = col, ax = row
@@ -646,8 +646,10 @@ void v2_glyph_flush_1e0c7(GameState& g) {
         // line 3081-3082: es = 0xA000                               ; VGA segment
         // es = 0xA000; — commented, VGA not used in v2
 
-        // Inner loop: process consecutive glyphs in row
-        while (cx > 0) {                                             // LOOP loc_1E133
+        // Inner loop: process consecutive glyphs in row. The count is stepped behind the body: the glyph the scan has
+        // found is painted with cx = 0 too, the buffer's last cell.
+        bool next_run = false;
+        do {
             // loc_1E133:
             // line 3085-3088: dirty flag condition
             bool set_dirty = true;
@@ -657,9 +659,7 @@ void v2_glyph_flush_1e0c7(GameState& g) {
                 }
             }
             // loc_1E142: OR word ptr fs:[bp], 1
-            if (set_dirty && bp < V2_FS_SHADOW_SIZE - 1) {
-                st16(g.eng.mem.fs + bp, ld16u(g.eng.mem.fs + bp) | RenderWord::MARK);            // OR fs:[bp+0], 1
-            }
+            if (set_dirty) fs.word(bp, fs.word(bp) | RenderWord::MARK);
 
             // loc_1E147: render glyph to VGA (if not full-screen text mode)
             // line 3094-3095: TEST word ds:9569h; JNZ loc_1E158
@@ -674,16 +674,15 @@ void v2_glyph_flush_1e0c7(GameState& g) {
             // line 3105: INC bx                                     ; next glyph position
             bx++;
             // line 3106-3107: if ds:[bx] == 0 → back to outer scan
-            if (g.byte(bx) == 0) break;                                  // JZ loc_1E0EA
+            if (g.byte(bx) == 0) { next_run = true; break; }             // JZ loc_1E0EA
             // line 3108-3109: si = ds:[bx] - 0x10; next glyph index
             si_glyph = (uint16_t)g.byte(bx) - 0x10;                      // SUB si, 10h
             // line 3110-3111: advance VGA and fs pointers
             di += 2;                                                  // ADD di, 2
             bp += 2;                                                  // ADD bp, 2
-            cx--;                                                     // LOOP (implicit DEC cx)
-        }
+        } while (--cx != 0);                                          // LOOP loc_1E133
         // If cx reached 0 → return (LOOP fell through to locret_1E16C)
-        if (cx == 0) return;
+        if (!next_run) return;
         // Otherwise: ds:[bx]==0 → go back to outer scan (loc_1E0EA).
         // Orig DOES NOT advance bx past the zero — it does `mov di, bx; repe scasb`
         // which scans past zero bytes (di++ and cx-- per zero) until non-zero.
@@ -738,13 +737,13 @@ void v2_bg_latch_1de05(GameState& g) {
         row_adv <<= 2;
         row_adv -= (int16_t)(cols * 2);
 
+        const V2Seg fs(g, g.eng.mem.reg_fs);
         while (rows_left != 0) {                             // loc_1DE93
             // Scan for the first marked tile in the rest of this row
             // (orig 38109-38112).
             bool found = false;
             while (cols_left != 0) {
-                if (fs_cur < V2_FS_SHADOW_SIZE - 1 &&
-                    RenderWord{ld16u(g.eng.mem.fs + fs_cur)}.marked()) { found = true; break; }
+                if (RenderWord{fs.word(fs_cur)}.marked()) { found = true; break; }
                 fs_cur += 2;
                 cols_left--;
             }
@@ -758,8 +757,7 @@ void v2_bg_latch_1de05(GameState& g) {
 
             // loc_1DEAA (orig 38121-38131): start a span at the found tile —
             // clear its background mark, remember the tile's window coordinates.
-            if (fs_cur < V2_FS_SHADOW_SIZE - 1)
-                st16(g.eng.mem.fs + fs_cur, ld16u(g.eng.mem.fs + fs_cur) & (uint16_t)~RenderWord::BG_MARK);   // AND fs:[di], FFFDh
+            fs.word(fs_cur, fs.word(fs_cur) & (uint16_t)~RenderWord::BG_MARK);   // AND fs:[di], FFFDh
             const uint16_t span_fs0 = fs_cur;                // the page lists: the span's first cell (render-map offset)
             fs_cur += 2;
             uint16_t span_bytes = 2;                         // 2 VGA bytes per tile
@@ -775,9 +773,8 @@ void v2_bg_latch_1de05(GameState& g) {
             // clean tile (span ends mid-row) or when the row is exhausted.
             if (!row_done) {
                 while (cols_left != 0) {
-                    if (fs_cur < V2_FS_SHADOW_SIZE - 1 &&
-                        RenderWord{ld16u(g.eng.mem.fs + fs_cur)}.marked()) {
-                        st16(g.eng.mem.fs + fs_cur, ld16u(g.eng.mem.fs + fs_cur) & (uint16_t)~RenderWord::BG_MARK);
+                    if (RenderWord{fs.word(fs_cur)}.marked()) {
+                        fs.word(fs_cur, fs.word(fs_cur) & (uint16_t)~RenderWord::BG_MARK);
                         fs_cur += 2;
                         span_bytes += 2;
                         cols_left--;
@@ -820,7 +817,7 @@ void v2_bg_latch_1de05(GameState& g) {
                                      (uint16_t)(src_row + byte_col + r * 0x56), vga_bytes);
                 // The page lists (v2_render_funcs.h): these cells of page [92F7] now show what the
                 // background page [92FB] shows there — its tile words, its (baked) sprites.
-                v2_page_cells_copy_span(span_fs0, (int)(span_bytes >> 1), (int)tile_col, (int)tile_row, g.eng.mem.fs);
+                v2_page_cells_copy_span(span_fs0, (int)(span_bytes >> 1), (int)tile_col, (int)tile_row, fs);
             }
         }
     }
@@ -881,16 +878,16 @@ static bool v2_sprite_visible_1cdef(GameState& g, int16_t slot) {
     // tile. row_skip returns the cursor from row end to next row start.
     int16_t row_skip = ((int16_t)g.clip_limit_x() - width) * 2;
     int16_t scan = fs_off * 2;                                     // 36403 add si, si
-    for (int16_t r = 0; r < rows; r++) {                           // loc_1CE62
-        for (int16_t c = 0; c < width; c++) {                      // loc_1CE64
-            uint16_t off = (uint16_t)scan;
-            if (off < V2_FS_SHADOW_SIZE - 1 &&
-                RenderWord{ld16u(g.eng.mem.fs + off)}.marked())         // 36409 test fs:[si], 1
+    const V2Seg fs(g, g.eng.mem.reg_fs);
+    do {                                                           // loc_1CE62 (both counters stepped behind the body, as sub_1CD7D's)
+        uint16_t cols_left = (uint16_t)width;                      // mov cx, bp
+        do {                                                       // loc_1CE64
+            if (RenderWord{fs.word((uint16_t)scan)}.marked())      // 36409 test fs:[si], 1
                 return true;                                       // 36410 jnz locret_1CE77
             scan += 2;                                             // 36411 add si, 2
-        }
+        } while (--cols_left != 0);                                // loop loc_1CE64
         scan += row_skip;                                          // 36413 add si, dx
-    }
+    } while (--rows != 0);                                         // 36414 dec ax / jnz loc_1CE62
     return false;                                                  // 36419 xor ax, ax (ZF)
 }
 
@@ -1269,11 +1266,11 @@ static void v2_dirty_obj_pos_1df6a(GameState& g) {
         int16_t bp_fs = (int16_t)g.map_bp();
         bp_fs <<= 2; bp_fs -= (int16_t)(cols * 2);          // 0x56: 2 bytes per column scanned
         v2_page_cells_copy_begin(g.page_bg(), g.page_shown(), "1DF6A");   // the page lists: this rotation's span copies [92F9] → the new background
+        const V2Seg fs(g, g.eng.mem.reg_fs);
         while (bx != 0) {
             bool found = false;
             while (cx != 0) {
-                if (di_fs < V2_FS_SHADOW_SIZE - 1 &&
-                    RenderWord{ld16u(g.eng.mem.fs + di_fs)}.bg_marked()) { found = true; break; }
+                if (RenderWord{fs.word(di_fs)}.bg_marked()) { found = true; break; }
                 di_fs += 2; cx--;
             }
             if (!found) {
@@ -1294,8 +1291,7 @@ static void v2_dirty_obj_pos_1df6a(GameState& g) {
             else {
                 uint16_t rem = cx;
                 while (rem != 0) {
-                    if (di_fs < V2_FS_SHADOW_SIZE - 1 &&
-                        RenderWord{ld16u(g.eng.mem.fs + di_fs)}.bg_marked()) {
+                    if (RenderWord{fs.word(di_fs)}.bg_marked()) {
                         di_fs += 2; dx_tl += 2; rem--;
                     } else break;
                 }
@@ -1319,7 +1315,7 @@ static void v2_dirty_obj_pos_1df6a(GameState& g) {
                                  (uint16_t)(srcrow + offb + r8 * 0x56), vga_bytes);
             // The page lists (v2_render_funcs.h): these cells of the rotated-in background page
             // [92FB] now show what the shown page [92F9] shows there.
-            v2_page_cells_copy_span(span_fs0, (int)(dx_tl >> 1), (int)ax_col, (int)si_row, g.eng.mem.fs);
+            v2_page_cells_copy_span(span_fs0, (int)(dx_tl >> 1), (int)ax_col, (int)si_row, fs);
         }
         v2_page_cells_copy_end();   // the page lists: one copy per shown-page record with pixels in the rotation's spans
     }

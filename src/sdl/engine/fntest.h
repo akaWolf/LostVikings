@@ -122,6 +122,14 @@ void v2_fntest_call_sub_16ded(uint8_t* test_shadow);
 void v2_fntest_call_sub_16dc1(uint8_t* test_shadow, uint16_t bx);
 void v2_fntest_call_sub_16dd9(uint8_t* test_shadow, uint16_t bx);
 void v2_fntest_call_sub_1689e(uint8_t* test_shadow, uint16_t si, uint16_t di);
+// The drawing passes of 0E25h (engine/fntest/video.inc), on the engine's own memory; the arguments are the
+// registers the original takes them in.
+void v2_fntest_call_sub_1c8f1(uint8_t* test_shadow, uint16_t ax);
+void v2_fntest_call_sub_1cd7d(uint8_t* test_shadow, uint16_t cx, uint16_t dx, uint16_t si, uint16_t bp);
+int v2_fntest_call_sub_1cdef(uint8_t* test_shadow, uint16_t di);
+void v2_fntest_call_sub_1de05(uint8_t* test_shadow);
+void v2_fntest_call_sub_1df6a(uint8_t* test_shadow);
+void v2_fntest_call_sub_1e0c7(uint8_t* test_shadow);
 uint8_t* v2_fntest_vga_ptr(void);
 void v2_fntest_call_sub_139ef(uint8_t* test_shadow);
 void v2_fntest_call_sub_13a14(uint8_t* test_shadow);

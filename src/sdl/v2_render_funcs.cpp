@@ -1941,7 +1941,7 @@ void v2_page_cells_copy_begin(uint16_t dst, uint16_t src, const char* tag) {
     pages.copy.dst = dst; pages.copy.src = src; pages.copy.di = v2_page_idx(dst); pages.copy.si = v2_page_idx(src);
     pages.copy.epoch = ++pages.epoch; pages.copy.tag = tag; pages.copy.span.clear(); pages.copy.on = true;
 }
-void v2_page_cells_copy_span(uint16_t fs_off, int ncells, int map_col, int map_row, const uint8_t* fs) {
+void v2_page_cells_copy_span(uint16_t fs_off, int ncells, int map_col, int map_row, const V2Seg& fs) {
     V2Pages& pages = v2_render_eng().pages;
     if (!pages.copy.on) return;
     const int di = pages.copy.di, si = pages.copy.si;
@@ -1952,7 +1952,7 @@ void v2_page_cells_copy_span(uint16_t fs_off, int ncells, int map_col, int map_r
         if (wi >= 32768u) continue;
         pages.cell_epoch[di][wi] = e;
         uint16_t tw = pages.tile[si][wi];
-        if (tw == 0xFFFF && fs) tw = ld16u(fs + wi * 2);   // the source shows the map's word as it is now
+        if (tw == 0xFFFF) tw = fs.word((uint16_t)(wi * 2));   // the source shows the map's word as it is now
         pages.tile[di][wi] = tw;
         if (v2_pl_cell_on(wi)) v2_log(Log::Render, "V2-PLC f%d %s copy %02X<-%02X fs=%04X word=%04X (src raw %04X)\n", g_engine.game_frame, pages.copy.tag, pages.copy.dst, pages.copy.src, (unsigned)(wi * 2), tw, pages.tile[si][wi]);
     }

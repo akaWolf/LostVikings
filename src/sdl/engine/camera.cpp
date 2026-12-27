@@ -127,51 +127,53 @@ void v2_viewport_init_113d8(GameState& g) {
 // For tile levels: nested loop height × width, copies tile data to FS with VGA page layout.
 // Also copies GS row data to DS at ds:0x2E65 offset.
 void v2_scroll_init_173c7(GameState& g) {
-    if (g.level_flags_b() & 0x42) {
-        // loc_1744f: chunk/intro level — clear FS segment
-        // es = fs = ds:0x2E69, clear 0x3020 dwords = 0xC080 bytes
-        memset(g.eng.mem.fs, 0, 0x3020 * 4);
-        g.eng.mem.fs_valid = true;
+    V2FarMemory& mem = g.eng.mem;
+    if (g.level_flags_b() & 0x42) {                                 // 73C7 test byte ds:25CFh, 42h / jnz
+        // loc_1744F: chunk/intro level — es = fs = ds:2E69h, di = 0, cx = 3020h, rep stosd of 0: C080h bytes, as many
+        // as the block has
+        mem.reg_fs = g.seg_fs();
+        mem.fs_loaded_end = 0;                                      // no render map: the block is as long as DOS made it
+        const V2Seg fs(g, mem.reg_fs);
+        for (uint32_t di = 0; di < 0x3020u * 4u; di += 2) fs.word((uint16_t)di, 0);
+        mem.fs_valid = true;
         return;
     }
     // Normal tile level: build FS from ES (tilemap) + GS (tile masks)
-    uint16_t cols = g.map_bp();  // map width in tiles
+    const uint16_t rows = g.map_height();                           // 73D0 cx = ds:25DEh (cs:7469h: the rows to go)
+    const uint16_t cols = g.map_bp();                               // 73D9 bp = ds:25DCh (cs:7467h: the columns to go)
     v2_probe_173c7_dims(g, cols);
-    uint16_t rows = g.map_height();  // map height in tiles
-    uint16_t bp = cols * 4;  // FS row stride (4 bytes per tile in FS)
-    uint8_t* es = g.eng.mem.tilemap;       // tilemap (ES = ds:0x2E63)
-    uint8_t* fs = g.eng.mem.fs;            // render tilemap (FS = ds:0x2E69)
-    uint8_t* gs = g.eng.mem.gs_tiledata;   // tile data (GS = ds:0x2E5D, NOT ds:0x2E61!)
-    uint16_t bx = 0;  // offset in tilemap
-    uint16_t di = 0;  // offset in FS
-    uint16_t row_counter = rows;
-    while (row_counter > 0) {
-        uint16_t col_counter = cols;
-        while (col_counter > 0) {
-            // The cell's tile number (AND 3FFh), times the 8 bytes of a GS entry (SHL 3)
-            const uint16_t si = MapCell{ld16u(es + bx)}.tile_data();
-            // Copy 4 words from GS to FS (2 rows × 2 words)
-            st16(fs + di, ld16u(gs + si));
-            st16(fs + di + 2, ld16u(gs + si + 2));
-            st16(fs + (uint16_t)(bp + di), ld16u(gs + si + 4));
-            st16(fs + (uint16_t)(bp + di + 2), ld16u(gs + si + 6));
-            bx += 2;
-            di += 4;
-            col_counter--;
-        }
-        // Next row pair: di += bp (second half of row)
-        di += bp;
-        row_counter--;
-    }
-    g.eng.mem.fs_valid = true;
-    // GS→ES copy: rep movsw, cx=0x78 (240 bytes)
-    // Source: GS (ds:0x2E5D) at offset 0
-    // Dest: ES (tilemap ds:0x2E63) at offset ds:0x2E65 (= decompressed tilemap size)
+    const uint16_t bp = (uint16_t)(cols << 2);                      // 73E2 shl bp, 2: a row of the render map, two words a cell
+    mem.reg_fs = g.seg_fs();                                        // 73E9 mov fs, ds:2E69h
+    // The render map is a load like the others of the segments v2 keeps longer than the original's blocks
+    // (engine/memory.h): a map of the console pack fills more than C080h bytes, and the block is that long then. A map
+    // of more than 64K goes round the segment, as the original's would.
+    const uint32_t whole = (uint32_t)rows * cols * 8u;
+    mem.fs_loaded_end = (mem.reg_fs == mem.block_seg[V2_DOS_FS] && whole <= V2_FS_SHADOW_SIZE) ? whole : 0;
+    const V2Seg es(g, g.seg_tilemap());                             // 73E5 mov es, ds:2E63h: the map
+    const V2Seg fs(g, mem.reg_fs);
+    const V2Seg gs(g, g.seg_tiledata());                            // 73ED mov gs, ds:2E5Dh: the tile data (not ds:2E61h!)
+    uint16_t bx = 0;  // offset in the map
+    uint16_t di = 0;  // offset in the render map
+    uint16_t rows_left = rows, cols_left = cols;
+    do {                                                            // the counters are stepped behind the body (7424, 7436):
+        do {                                                        // a dimension of 0 counts from 0 down through FFFFh
+            const uint16_t si = MapCell{es.word(bx)}.tile_data();                       // 73F7..73FE
+            fs.word(di, gs.word(si));                                                    // 7401 mov ax, gs:[si] / mov fs:[di], ax
+            fs.word((uint16_t)(di + 2), gs.word((uint16_t)(si + 2)));
+            fs.word((uint16_t)(bp + di), gs.word((uint16_t)(si + 4)));
+            fs.word((uint16_t)(bp + di + 2), gs.word((uint16_t)(si + 6)));
+            bx += 2;                                                                     // 741E
+            di += 4;                                                                     // 7421
+        } while (--cols_left != 0);                                                      // 7424 dec cs:7467h / jnz
+        di += bp;                                                                        // 742B: the row's second half
+        cols_left = cols;
+    } while (--rows_left != 0);                                                          // 7436 dec cs:7469h / jnz
+    mem.fs_valid = true;
+    // 743D..744B: di = ds:2E65h (the end of the map's data), si = 0, ds = gs, cx = 78h, rep movsw — the head of the tile
+    // data, thirty entries, behind the map: sub_13FC2 reads a changed cell's render words there
     uint16_t di_dest = g.decomp_di_end();
     v2_probe_173c7_gscopy(di_dest);
-    for (uint16_t i = 0; i < 0x78; i++) {
-        st16(es + di_dest + i * 2, ld16u(gs + i * 2));
-    }
+    for (uint16_t i = 0; i < 0x78; i++) es.word((uint16_t)(di_dest + i * 2), gs.word((uint16_t)(i * 2)));
     // (HW watchpoint moved to seg000.cpp right after orig chunk decompress —
     //  catches writers that fire BEFORE v2_scroll_init_173c7.)
 }

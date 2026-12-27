@@ -188,32 +188,18 @@ bool v2_vm_table_initialized = false;
 // Bounds-checks si against ds:0x25DC, di against ds:0x25DE.
 // Out of bounds: returns 0x400 (si) or 0 (di).
 uint16_t v2_vm_tile_read_141ba(V2VM& vm, uint16_t si, uint16_t di) {
-    if (si >= vm.ds_read(DS_MAP_BP)) return 0x400;   // bounds exits leave DI
-    if (di >= vm.ds_read(DS_MAP_HEIGHT)) return 0;
-    uint16_t di2 = di << 1;
-    uint16_t si2 = si << 1;
-    si2 += vm.ds_read((uint16_t)(di2 - LUT_ROW_BASE));
-    vm.di_track = di2;   // orig SHL di,1 on the success path
-    vm.si_track = si2;   // orig si*2 + row base
-    // fn-test: a unit may point [2E63] at the game DS segment (see
-    // v2_fntest_ds_seg_override) — read the scratch DS then, like the
-    // oracle reads its own DS image through raddr.
-    if (v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr &&
-        vm.ds_read(DS_SEG_TILEMAP) == v2_fntest_ds_seg_override) {
-        return ld16u(v2_fntest_ds_seg_ptr + si2);
-    }
-    // fn-test parity: like v2_resolve_segment, read the tilemap segment
-    // [ds:0x2E63] linearly from m2c::m (the oracle's raddr does exactly
-    // that; the shadow tilemap is not populated in the selftest process).
-    if (v2_replay_verify_active && v2_m2c_base) {
-        return ld16u(v2_m2c_base
-                            + ((uint32_t)vm.ds_read(DS_SEG_TILEMAP) << 4) + si2);
-    }
-    // Read from shadow tile map
-    if (vm.g.eng.mem.tilemap_valid && si2 < V2_TILEMAP_SHADOW_SIZE - 1) {
-        return ld16u(vm.g.eng.mem.tilemap + si2);
-    }
-    return 0;
+    if (si >= vm.ds_read(DS_MAP_BP)) return 0x400;       // 41BA cmp si, ds:25DCh / jb / 41C0 mov ax, 400h — bounds exits leave DI
+    if (di >= vm.ds_read(DS_MAP_HEIGHT)) return 0;       // 41C4 cmp di, ds:25DEh / jb / 41CA mov ax, 0
+    uint16_t di2 = di << 1;                              // 41CE shl di, 1
+    uint16_t si2 = si << 1;                              // 41D0 shl si, 1
+    si2 += vm.ds_read((uint16_t)(di2 - LUT_ROW_BASE));   // 41D2 add si, [di-7098h]
+    vm.di_track = di2;
+    vm.si_track = si2;
+    // 41D7 mov es, ds:2E63h / 41DB mov ax, es:[si] — the word at that far address, wherever the segment word points
+    // and whatever lies at the offset (engine/memory.h V2Seg). (fn-test: a unit may point [2E63] at the game DS segment —
+    // v2_fntest_ds_seg_override — and the word is then its scratch DS's, like the oracle reads its own DS image
+    // through raddr; under v2_replay_verify_active it is m2c::m's, where the oracle's raddr reads it.)
+    return V2Seg(vm.g, vm.ds_read(DS_SEG_TILEMAP)).word(si2);
 }
 
 // sub_141b3: Read tile index (lower 10 bits) at (si, di).
@@ -238,25 +224,17 @@ uint16_t v2_vm_tile_type_141a7(V2VM& vm, uint16_t si, uint16_t di) {
 // sub_141e0: Write tile word ax to tile map at (si, di).
 // push si, di; di*=2; si*=2; si+=ds:[di-0x7098]; es=ds:0x2E63; es:[si]=ax; pop di, si.
 void v2_vm_tile_write_141e0(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
-    // Write to shadow tile map (not real memory — original handles the real tile map).
-    uint16_t di2 = di << 1;
-    uint16_t si2 = si << 1;
-    si2 += vm.ds_read((uint16_t)(di2 - LUT_ROW_BASE));
-    // fn-test: [2E63]→game-DS override (see 141ba) — mirror the write into
-    // the scratch DS so it is compared byte-for-byte against the oracle's.
-    if (v2_fntest_ds_seg_override && v2_fntest_ds_seg_ptr &&
-        vm.ds_read(DS_SEG_TILEMAP) == v2_fntest_ds_seg_override) {
-        st16(v2_fntest_ds_seg_ptr + si2, ax);
-        return;
-    }
-    if (vm.g.eng.mem.tilemap_valid && si2 < V2_TILEMAP_SHADOW_SIZE - 1) {
-        st16(vm.g.eng.mem.tilemap + si2, ax);
-    }
+    uint16_t di2 = di << 1;                              // 41E2 shl di, 1
+    uint16_t si2 = si << 1;                              // 41E4 shl si, 1
+    si2 += vm.ds_read((uint16_t)(di2 - LUT_ROW_BASE));   // 41E6 add si, [di-7098h]
+    // 41EB mov es, ds:2E63h / 41EF mov es:[si], ax — no bounds: a cell outside the map is stored wherever the offset
+    // falls, in the map's segment or behind its allocation (engine/memory.h V2Seg). (fn-test: with [2E63] pointed at
+    // the game DS — see 141ba — the word goes into the scratch DS, where it is compared with the oracle's.)
+    V2Seg(vm.g, vm.ds_read(DS_SEG_TILEMAP)).word(si2, ax);
 }
 
-// sub_13fc2: Mark tile dirty — writes to DS tracking arrays + VGA pages.
-// Writes: ds:0x32, ds:0x6C, ds:0x6E, tracking arrays at ds:[bx-0x78C*], ds:0x8734.
-// Also writes 4 tile words to FS (VGA) pages — skipped for v2.
+// sub_13fc2: a cell of the map has changed — its four render words go into the render map, marked.
+// Writes: ds:0x32, ds:0x6C, ds:0x6E, tracking arrays at ds:[bx-0x78C*], ds:0x8734, four words at fs.
 // Called with si=X_tile, di=Y_tile, ax=tile_value.
 void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
     vm.g.eng.tile_dirty_calls++;
@@ -272,36 +250,24 @@ void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
     uint16_t row_base = vm.ds_read((uint16_t)(di_q - LUT_ROW_BASE));
     uint16_t bp_val = (row_base << 1) + si_q;
 
-    // FS writes: original reads 4 tile words from ES (tilemap), writes to FS (render tilemap)
-    // with OR 1 (RenderWord::MARK) at VGA page addresses.
-    // ES = ds:0x2E63, FS = ds:0x2E69. May be same or different segments.
-    // bx = (tile_value & 0x3FF) * 8 + ds:0x2E65
-    // Page 1: fs:[bp] = es:[bx] | 1, fs:[bp+2] = es:[bx+2] | 1
-    // Page 2: bp += ds:0x8F6C; fs:[bp] = es:[bx+4] | 1, fs:[bp+2] = es:[bx+6] | 1
-    // v2: write to shadow tilemap (covers both ES and FS if same segment).
-    // If FS != ES, verify_fs_vs_es will detect the difference.
+    // 3FE3..4028: bx = the cell's tile number times 8, behind the map (ds:2E65h: the copy of the tile data's head
+    // sub_173C7 puts there); es = ds:2E63h, fs as sub_173C7 has left it. Four times: mov si, es:[bx+k] / mov fs:[bp+j], si /
+    // or word fs:[bp+j], 1 — a word is read after the word before it has been stored, and the mark goes on in the
+    // memory it was stored to; the second pair lies a row of the render map further (add bp, ds:8F6Ch, 400Fh).
+    const uint16_t bx_tile = (uint16_t)(MapCell{vm.ds_read(DS_MODE_WORD)}.tile_data() + vm.ds_read(DS_DECOMP_DI_END));
     {
-        // Original: bx = (ax & 0x3FF) * 8. Reads from GS tiledata at ds:[bx + ds:0x2E65].
-        // BUT: the READ source is NOT tilemap — it's the GS tiledata area appended TO tilemap
-        // at offset ds:0x2E65 (= decompressed tilemap size, where GS→ES copy was placed).
-        // Reads: es:[bx], es:[bx+2], es:[bx+4], es:[bx+6] (from tilemap segment = GS copy area)
-        // Writes: fs:[bp], fs:[bp+2], fs:[bp+stride], fs:[bp+stride+2] (to FS render tilemap)
-        uint16_t bx_tile = MapCell{ax}.tile_data();
-        bx_tile += vm.ds_read(DS_DECOMP_DI_END);
-        // READ from tilemap (ES) at GS copy area
-        uint16_t w0 = ld16u(vm.g.eng.mem.tilemap + bx_tile);
-        uint16_t w1 = ld16u(vm.g.eng.mem.tilemap + bx_tile + 2);
-        uint16_t w2 = ld16u(vm.g.eng.mem.tilemap + bx_tile + 4);
-        uint16_t w3 = ld16u(vm.g.eng.mem.tilemap + bx_tile + 6);
-        // WRITE to FS (render tilemap) with the mark: OR 1
-        // Page 1: fs:[bp], fs:[bp+2]
-        st16(vm.g.eng.mem.fs + bp_val, w0 | RenderWord::MARK);
-        st16(vm.g.eng.mem.fs + (uint16_t)(bp_val + 2), w1 | RenderWord::MARK);
-        // Page 2: fs:[bp + stride], fs:[bp + stride + 2]
-        uint16_t bp2 = bp_val + vm.ds_read(DS_FS_PAGE_STRIDE);
-        st16(vm.g.eng.mem.fs + bp2, w2 | RenderWord::MARK);
-        st16(vm.g.eng.mem.fs + (uint16_t)(bp2 + 2), w3 | RenderWord::MARK);
-        vm.si_track = w3;   // orig: last MOV si, es:[bx+6]
+        const V2Seg es(vm.g, vm.ds_read(DS_SEG_TILEMAP)), fs(vm.g, vm.g.eng.mem.reg_fs);
+        auto put = [&](uint16_t from, uint16_t to) -> uint16_t {
+            const uint16_t w = es.word(from);
+            fs.word(to, w);
+            fs.word(to, fs.word(to) | RenderWord::MARK);
+            return w;
+        };
+        put(bx_tile, bp_val);
+        put((uint16_t)(bx_tile + 2), (uint16_t)(bp_val + 2));
+        const uint16_t bp2 = bp_val + vm.ds_read(DS_FS_PAGE_STRIDE);
+        put((uint16_t)(bx_tile + 4), bp2);
+        vm.si_track = put((uint16_t)(bx_tile + 6), (uint16_t)(bp2 + 2));   // si keeps the last word read
     }
 
     // Tracking arrays: store tile position + pixel coords.
@@ -318,7 +284,6 @@ void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax) {
     // si ends as the last tile word read (es:[bx+6]); the bounds-check tail
     // (0x4047-0x406C) touches neither.
     vm.di_track = (uint16_t)(di << 4) >> 2;
-    // w3 only exists on the tilemap-valid path; mirror orig: si written there.
 
     // Viewport bounds check — increment counter by 3 if tile visible
     uint16_t vx = (uint16_t)(x_pix - vm.ds_read(DS_VIEWPORT_X) + 0x10);

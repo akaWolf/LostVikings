@@ -80,8 +80,9 @@ enum { V2_DOS_TILEGFX, V2_DOS_GS, V2_DOS_TILEDATA, V2_DOS_TILEMAP, V2_DOS_FS, V2
 //   tilemap_loaded_end   the tile map segment: behind the level's map (1240h)
 //   fs_stream_end        the FS segment: behind a packed record's stream while the record is decompressed;
 //                        0 outside such a load — the stream is the load's own
-// The first three travel with the state image. A loader sets its segment's offset to 0 before it loads; the chunk
-// reader raises it for the bytes it is about to store (v2_far_loading).
+//   fs_loaded_end        the FS segment: behind the render map of the level (sub_173C7), eight bytes a cell of its map
+// All but the stream's travel with the state image. A loader sets its segment's offset to 0 before it loads; the
+// chunk reader raises it for the bytes it is about to store (v2_far_loading).
 
 // The level's segments as v2 keeps them — the original's DOS allocations, each in a buffer of its own — and what
 // v2 keeps about them. A part of the engine (engine/engine.h): a function reaches it through its state,
@@ -100,7 +101,7 @@ struct V2FarMemory {
     bool tilemap_valid, tilegfx_valid, animdata_valid, gs_valid, gs_tiledata_valid, sound_valid, chunk_valid, fs_valid;
     uint32_t sprite_base;    // the linear address the sprite buffer starts at: the sprite segment << 4
     bool sprite_active;
-    uint32_t sprite_loaded_end, tilegfx_loaded_end, tilemap_loaded_end, fs_stream_end;   // (above)
+    uint32_t sprite_loaded_end, tilegfx_loaded_end, tilemap_loaded_end, fs_stream_end, fs_loaded_end;   // (above)
     // the control block of each allocation once a far store has reached it (memory.cpp v2_dos_mcb)
     uint8_t mcb[V2_DOS_BLOCKS][16];
     bool    mcb_stored[V2_DOS_BLOCKS];

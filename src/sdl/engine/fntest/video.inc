@@ -69,9 +69,18 @@ void v2_fntest_call_sub_16dd9(uint8_t* test_shadow, uint16_t bx) {
 // Unit 131: sub_1689e — VGA tile blit (shadow-VGA channel vs oracle drawBuffer).
 void v2_fntest_call_sub_1689e(uint8_t* test_shadow, uint16_t si, uint16_t di) {
     GameState w{test_shadow};
-    FtOnOriginal on_original;   // tilegfx resolve -> shared m2c zone
     v2_vga_tile_1689e(w, si, di);
 }
+// The drawing passes of 0E25h (unit level_blocks).
+void v2_fntest_call_sub_1c8f1(uint8_t* test_shadow, uint16_t ax) { GameState w{test_shadow}; v2_dirty_tile_scan_1c8f1(w, ax); }
+void v2_fntest_call_sub_1cd7d(uint8_t* test_shadow, uint16_t cx, uint16_t dx, uint16_t si, uint16_t bp) {
+    GameState w{test_shadow};
+    v2_sprite_draw_1cd7d(w, (int16_t)cx, (int16_t)dx, (int16_t)si, (int16_t)bp);
+}
+int v2_fntest_call_sub_1cdef(uint8_t* test_shadow, uint16_t di) { GameState w{test_shadow}; return v2_sprite_visible_1cdef(w, (int16_t)di) ? 1 : 0; }
+void v2_fntest_call_sub_1de05(uint8_t* test_shadow) { GameState w{test_shadow}; v2_bg_latch_1de05(w); }
+void v2_fntest_call_sub_1df6a(uint8_t* test_shadow) { GameState w{test_shadow}; v2_dirty_obj_pos_1df6a(w); }
+void v2_fntest_call_sub_1e0c7(uint8_t* test_shadow) { GameState w{test_shadow}; v2_glyph_flush_1e0c7(w); }
 // Units 142-145: sub_141f7/sub_141fb/sub_141ff/sub_14203 — VM PC bumps
 // (ADD bx,N; RETN). The v2 mirrors are the `vm.pc += N` lines inside the
 // op handlers; the unit checks the constant against the oracle's BX delta.

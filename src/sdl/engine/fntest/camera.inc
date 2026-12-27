@@ -44,7 +44,6 @@ void v2_fntest_call_sub_13a34(uint8_t* test_shadow) {
 // Units 149-150: sub_16661 (scroll tracker aggregate), sub_1673c (spawn tracker aggregate). (Units 147-148,
 // the sprite dirty marks, are in engine/fntest/video.inc.)
 void v2_fntest_call_sub_16661(uint8_t* test_shadow) {
-    FtOnOriginal on_original;   // band tilegfx resolve
     GameState w{test_shadow};
     v2_scroll_tracker_16661(w);
 }

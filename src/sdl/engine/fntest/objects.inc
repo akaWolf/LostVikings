@@ -70,7 +70,6 @@ int32_t v2_fntest_call_sub_13809(uint8_t* test_shadow, uint16_t ax, uint16_t si,
 // Unit 151: sub_1406d — animation queue quadrant redraw.
 void v2_fntest_call_sub_1406d(uint8_t* test_shadow) {
     GameState w{test_shadow};
-    FtOnOriginal on_original;   // 1689e tilegfx resolve
     v2_anim_queue_1406d(w);
 }
 // Unit 141: sub_13ae0 (visible spawn entry) — direct unit for the former

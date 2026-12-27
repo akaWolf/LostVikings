@@ -55,10 +55,13 @@ extern "C" void v2_fntest_reset_orig_dac(void);
 extern "C" void v2_fntest_snap_game_ds(uint8_t* out64k);
 
 // The segment registers of the isolated call: an ES override (0 = es = ds), the ES value after the call (unit
-// sub_10e85), the fs for functions that rely on a caller-loaded fs.
+// sub_10e85), the fs for functions that rely on a caller-loaded fs; whether the function is a far procedure
+// (entered with a segment on the stack, for its RETF); ZF after the call (sub_1CDEF answers by it).
 extern "C" uint16_t v2_fntest_es_override;
 extern "C" uint16_t v2_fntest_last_es;
 extern "C" uint16_t v2_fntest_fs_override;
+extern "C" int v2_fntest_orig_far;
+extern "C" uint8_t v2_fntest_last_zf;
 // cs-global word_10980 (the decompressor's stored size) — save / compare hooks; the data-file switcher (a synthetic
 // LZSS fixture in place of DATA.DAT for the oracle).
 extern "C" uint16_t v2_fntest_get_word_10980(void);

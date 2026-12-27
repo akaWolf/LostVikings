@@ -685,7 +685,7 @@ static uint16_t v2_tile_type_at_14199(GameState& g, uint16_t x, uint16_t y) {
     if (sy >= g.map_height()) return 0;
     uint16_t s2 = (uint16_t)(sx << 1);
     s2 += g.word((uint16_t)((uint16_t)(sy << 1) - LUT_ROW_BASE));
-    return MapCell{ld16u(g.eng.mem.tilemap + s2)}.cls();
+    return MapCell{V2Seg(g, g.seg_tilemap()).word(s2)}.cls();
 }
 
 // ground detection + Y position snapping for flag-0x2000 objects (orig sub_1625d)
@@ -849,6 +849,7 @@ void v2_anim_queue_1406d(GameState& g) {
     v2_cc_v2_hit(CC_1406D);   // M1 wave-2
     uint16_t count = g.counter_8734();                         // 0x406d cx=[8734]
     if (count == 0) return;                                    // 0x4071 JCXZ
+    const V2Seg fs(g, g.eng.mem.reg_fs);                       // fs as sub_173C7 has left it
     int16_t cx = (int16_t)(count - 3);                         // loc_14078 SUB cx,3
     do {
         uint16_t bx = (uint16_t)cx * 2;                        // loc_1407b MOV/SHL
@@ -885,11 +886,7 @@ void v2_anim_queue_1406d(GameState& g) {
                     dip = g.word((uint16_t)(dip - 0x7608));
                     dip = (uint16_t)(dip + col6C);
                     uint16_t bp2 = (uint16_t)(bp_fs - stride);
-                    auto rd_fs = [&](uint16_t off) -> uint16_t {
-                        uint16_t mo = (uint16_t)(bp2 + off);
-                        return (mo < V2_FS_SHADOW_SIZE - 1)
-                             ? ld16u(g.eng.mem.fs + mo) : 0;
-                    };
+                    auto rd_fs = [&](uint16_t off) -> uint16_t { return fs.word((uint16_t)(bp2 + off)); };   // mov si, fs:[bp+off]
                     // The page lists (v2_render_funcs.h): each quadrant painted is a cell of this
                     // page that is a tile again (the page role value of this pass).
                     const uint16_t pl_page = g.word(pg_roles[pass]);

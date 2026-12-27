@@ -6,6 +6,7 @@
 #include <cstring>
 #include <memory>
 #include "unit.h"
+#include "engine/camera.h"
 #include "engine/engine.h"
 #include "engine/memory.h"
 #include "v2_ds_layout.h"
@@ -167,4 +168,48 @@ UNIT_TEST(seg_a_handle_without_a_segment_can_be_given_one) {
     es = V2Seg(w.g, 0x5EED);
     CHECK_EQ(es[0x1234], w.mem->animdata[0x1234]);
     CHECK_EQ(es.word(0x1234), ld16u(w.mem->animdata + 0x1234));
+}
+
+namespace {
+// a level's map of cols x rows cells in the world's tile map segment: its cells' words, its size, where its data ends
+void level_map(World& w, uint16_t cols, uint16_t rows) {
+    for (uint32_t i = 0; i < (uint32_t)cols * rows && i * 2 < sizeof w.mem->tilemap; i++) st16(w.mem->tilemap + i * 2, (uint16_t)((i * 37) & 0x3FF));
+    w.g.map_bp(cols); w.g.map_height(rows);
+    w.g.decomp_di_end((uint16_t)(cols * rows * 2));
+    w.g.level_flags_b(0);
+    v2_far_loading(0x1E18, 0, (uint32_t)cols * rows * 2, w.g);
+}
+}
+UNIT_TEST(seg_the_render_map_of_a_level_longer_than_the_original_s_block_is_whole) {
+    World w;
+    level_map(w, 0x80, 0x38);                          // 1C00h cells: E000h bytes of render words, the block is C080h
+    std::unique_ptr<uint8_t[]> sprites(new uint8_t[0x7000]);
+    memcpy(sprites.get(), w.mem->sprite, 0x7000);
+    v2_scroll_init_173c7(w.g);
+    const V2Seg fs(w.g, w.mem->reg_fs);
+    CHECK_EQ(w.mem->reg_fs, 0x212B);
+    CHECK_EQ(w.mem->fs_loaded_end, 0xE000u);
+    CHECK_EQ(fs.own, 0xE000u);
+    CHECK(memcmp(sprites.get(), w.mem->sprite, 0x7000) == 0);   // nothing went into the block behind it
+    // the last cell's four words: the entry of its tile in the tile data
+    const uint32_t cell = 0x80u * 0x38 - 1;
+    const uint8_t* const entry = w.mem->gs_tiledata + ((cell * 37) & 0x3FF) * 8;
+    CHECK_EQ(fs.word(0xE000 - 0x200 - 4), ld16u(entry));
+    CHECK_EQ(fs.word(0xE000 - 0x200 - 2), ld16u(entry + 2));
+    CHECK_EQ(fs.word(0xE000 - 4), ld16u(entry + 4));
+    CHECK_EQ(fs.word(0xE000 - 2), ld16u(entry + 6));
+}
+
+UNIT_TEST(seg_a_chunk_screen_leaves_the_render_map_s_block_as_dos_made_it) {
+    World w;
+    level_map(w, 0x80, 0x38);
+    v2_scroll_init_173c7(w.g);
+    w.g.level_flags_b(0x42);                           // a screen of chunk pictures behind a long level
+    v2_scroll_init_173c7(w.g);
+    const V2Seg fs(w.g, w.mem->reg_fs);
+    CHECK_EQ(fs.own, 0xC080u);
+    int left = 0;
+    for (uint32_t a = 0; a < 0xC080u; a++) if (w.mem->fs[a]) left++;
+    CHECK_EQ(left, 0);                                 // 3020h double words of 0
+    CHECK_EQ(fs.byte(0xC080), 0x4D);                   // and behind them the sprites' control block
 }

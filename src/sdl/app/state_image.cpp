@@ -36,7 +36,7 @@
 // (loading just the shadow under verify would split the twin worlds).
 // ============================================================================
 struct V2StateBlock { const char* tag; void* ptr; uint32_t len; bool optional; };   // optional: an older image may lack it
-enum { V2_STATE_BLOCKS_MAX = 27 };   // room for the list v2_state_blocks fills (26 blocks)
+enum { V2_STATE_BLOCKS_MAX = 28 };   // room for the list v2_state_blocks fills (27 blocks)
 namespace {
 // The engine's own words beside the DS — the port's state that is neither in the original's data segment nor a
 // function of it — as the image's "ENGS" block, 16 bytes with an explicit layout (little-endian, no struct dump):
@@ -117,6 +117,9 @@ bool v2_state_blocks(V2StateBlock* b, int* n, uint8_t* ds_img) {
     // that wrote it
     b[k++] = { "TGFE", &g_engine.mem.tilegfx_loaded_end,   (uint32_t)sizeof(g_engine.mem.tilegfx_loaded_end), true };
     b[k++] = { "TMPE", &g_engine.mem.tilemap_loaded_end,   (uint32_t)sizeof(g_engine.mem.tilemap_loaded_end), true };
+    // and the render map's (sub_173C7). Optional: an image written before it travelled with it loads with the whole
+    // 64K counted as the map's — the segment then reads as it did for the build that wrote it
+    b[k++] = { "FSME", &g_engine.mem.fs_loaded_end,        (uint32_t)sizeof(g_engine.mem.fs_loaded_end), true };
     // the blocks and FS (g_blocks above). Optional: an image written before they travelled with it has them where its
     // DS words say (v2_far_blocks_from_words)
     b[k++] = { "DOSB", g_blocks, (uint32_t)sizeof g_blocks, true };
@@ -257,6 +260,7 @@ int v2_state_deserialize(const uint8_t* img, size_t size, bool restore_frame, co
         if (!seen[j] && memcmp(b[j].tag, "SPRE", 4) == 0) g_engine.mem.sprite_loaded_end = 0x10000;   // an older image: no word of where its sprite banks end (see v2_state_blocks)
         if (!seen[j] && memcmp(b[j].tag, "TGFE", 4) == 0) g_engine.mem.tilegfx_loaded_end = 0;        // an older image: its tile graphics and its tile map end with the original's blocks
         if (!seen[j] && memcmp(b[j].tag, "TMPE", 4) == 0) g_engine.mem.tilemap_loaded_end = 0;
+        if (!seen[j] && memcmp(b[j].tag, "FSME", 4) == 0) g_engine.mem.fs_loaded_end = V2_FS_SHADOW_SIZE;
         if (seen[j] && memcmp(b[j].tag, "DOSB", 4) == 0) blocks_seen = true;
         if (seen[j] && memcmp(b[j].tag, "ENGS", 4) == 0) extra_seen = true;
     }

@@ -282,6 +282,7 @@ uint8_t* v2_far_locate(uint16_t seg, uint32_t off, const GameState& g, uint32_t*
         if (const V2DosExtent ext = v2_dos_extent(mem, b); ext.end) {           // a segment v2 keeps longer holds what was loaded
             const uint32_t loaded = *ext.end < ext.room ? *ext.end : ext.room;
             if (loaded > held) held = loaded;
+            if (b == V2_DOS_FS && mem.fs_loaded_end > held) held = mem.fs_loaded_end;   // the level's render map (sub_173C7)
         } else if (b == V2_DOS_CACHE) {
             buf = v2_ail_cache_of(g);
         }

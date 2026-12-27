@@ -26,7 +26,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <atomic>
+#include <functional>
 #include <thread>
+#include <vector>
 #include <sys/stat.h>
 #include <unistd.h>
 #include "v2_ds_layout.h"
@@ -425,6 +427,8 @@ enum FtId { FT_SUB_15972 = 0, FT_SUB_161A1 = 1, FT_SUB_15DA8 = 2, FT_SUB_15D6B =
             FT_SUB_10130 = 468,   // vsync spin
             FT_SUB_104A1 = 469,   // pw/quit blocking loop
             FT_SUB_1086F = 470,   // dialog command loop
+            FT_SUB_1C8F1 = 471, FT_SUB_1CD7D = 472, FT_SUB_1CDEF = 473,   // the drawing passes of 0E25h (unit level_blocks)
+            FT_SUB_1DE05 = 474, FT_SUB_1DF6A = 475, FT_SUB_1E0C7 = 476,
             FT_COUNT };
 
 struct FtRegs { uint16_t ax, bx, cx, dx, si, di, bp; };
@@ -604,7 +608,8 @@ const char* g_name[FT_COUNT] = { "sub_15972", "sub_161a1", "sub_15da8", "sub_15d
                                  "sub_1797b", "sub_179fb", "sub_10dba", "sub_16807",
                                  "sub_12ab8", "sub_17749", "sub_1774f",
                                  "sub_10f5d", "sub_10fa0", "sub_115d2",
-                                 "sub_10130", "sub_104a1", "sub_1086f" };
+                                 "sub_10130", "sub_104a1", "sub_1086f",
+                                 "sub_1c8f1", "sub_1cd7d", "sub_1cdef", "sub_1de05", "sub_1df6a", "sub_1e0c7" };
 
 // Buffers carry a 16-byte tail past the 64KB window: a WORD read at offset
 // 0xFFFF touches byte 0x10000, which the m2c oracle reads LINEARLY from the
@@ -656,7 +661,7 @@ bool g_ft_flat_zones = true;
 void ft_blocks_bind(uint8_t* w) {
     v2_far_blocks_from_words(GameState{w});
     V2FarMemory& mem = g_engine.mem;
-    if (g_ft_flat_zones) mem.tilemap_loaded_end = mem.tilegfx_loaded_end = 0x10000;
+    if (g_ft_flat_zones) mem.tilemap_loaded_end = mem.tilegfx_loaded_end = mem.fs_loaded_end = 0x10000;
 }
 void ft_world_bind(uint8_t* w) {
     ft_carrier_settle();
@@ -7958,8 +7963,8 @@ int ft_selftest_spawn_band(FtId id, uint32_t seed);
 // Pixel channel: the oracle draws via drawPixel into myDrawInfo->drawBuffer
 // (linear = vga_addr*4 + plane), v2 draws into the shadow VGA (same layout).
 // Both start from a 0xCC baseline and are compared over the full 256K.
-// Tile gfx source: 64K zone at FT_VM_TESTSEG, shared by both channels
-// (oracle ds = [2E5F], v2 verify-active resolve of DS_SEG_TILEGFX).
+// Tile gfx source: the oracle's is the 64K zone at FT_VM_TESTSEG (ds = [2E5F]),
+// v2's the engine's own copy of it.
 // Oracle also writes the real es=A000 words in m2c memory — saved/restored.
 // di kept below 0xF000: the port's drawPixel does NOT 16-bit-wrap row offsets
 // (guard-drops out-of-range) while v2 wraps — an off-screen-only divergence
@@ -12319,6 +12324,494 @@ int ft_selftest_sub_173c7() {
     return grid.fail ? 1 : 0;
 }
 
+// ---- Unit level_blocks: the level's segments where DOS put them ---------------------------------------------------
+// The other units give a segment a zone of its own, 64K flat. In the game the level's segments are DOS's allocations:
+// each as long as the original asked for, one behind the other, a 16-byte control block before each — an offset past
+// a segment's end is a byte of the next one's control block, or of the next one (engine/memory.h). Here both worlds
+// have the first seven of them so: the oracle's in its memory where the game's heap begins, the mirror's in the
+// engine's buffers. Every routine that addresses the map, the render map, the tile data, the tile graphics or the
+// masks runs on offsets over the whole 64K, with FS as the level's start left it whatever ds:2E69h says by then, and
+// with the segment words pointing at each other's blocks. Compared are the seven blocks, the control blocks between
+// them, the DS, the picture, the registers the mirror models; and the mirror must have left alone what is not its
+// own: the engine's buffers behind the blocks' ends, and the original's memory.
+const int FT_LB_N = 7;                        // up to the sound arena: no offset of a level's segment reaches behind it
+const uint16_t FT_LB_PARAS[FT_LB_N] = { 0x8B8, 0x200, 0x360, 0x313, 0xC08, 0x700, 0xE47 };   // sub_12AB8's requests, in its order
+const uint16_t FT_LB_WORD[FT_LB_N] = { DS_SEG_TILEGFX, DS_SEG_GS, DS_SEG_TILEDATA, DS_SEG_TILEMAP, DS_SEG_FS, DS_SEG_SPRITE, DS_SEG_SOUND_BASE };
+const uint32_t FT_LB_AT = 0x343A0;            // linear: the first control block
+const uint32_t FT_LB_SIZE = (0x8B8 + 0x200 + 0x360 + 0x313 + 0xC08 + 0x700 + 0xE47 + FT_LB_N) * 16;
+
+struct FtLevelBlocks {
+    uint16_t seg[FT_LB_N];                    // the segment of each block ...
+    uint32_t bytes[FT_LB_N], at[FT_LB_N];     // ... its size, and where its first byte stands in the images below
+    uint8_t* own[FT_LB_N];                    // the engine's buffer of it ...
+    uint32_t room[FT_LB_N];                   // ... and that buffer's size
+    // what the blocks hold when a case begins, from FT_LB_AT on: every word random; the same with the marks of a
+    // render word (bits 0 and 1) in one word of 64; the same with none
+    std::vector<uint8_t> image[3];
+    std::vector<uint8_t> after;               // the oracle's blocks when its call has returned
+    std::vector<uint8_t> picture;             // the VGA's four planes when a case begins
+};
+enum { FT_LB_DENSE, FT_LB_SPARSE, FT_LB_BLANK };
+
+void ft_lb_make(FtLevelBlocks& B, FtRng& rng) {
+    V2FarMemory& mem = g_engine.mem;
+    uint8_t* const own[FT_LB_N] = { mem.tilegfx, mem.gs, mem.gs_tiledata, mem.tilemap, mem.fs, mem.sprite, mem.sound };
+    const uint32_t room[FT_LB_N] = { sizeof mem.tilegfx, sizeof mem.gs, sizeof mem.gs_tiledata, sizeof mem.tilemap, sizeof mem.fs, sizeof mem.sprite, sizeof mem.sound };
+    for (int k = 0; k < 3; k++) B.image[k].resize(FT_LB_SIZE);
+    B.after.resize(FT_LB_SIZE); B.picture.resize(65536 * 4);
+    for (uint8_t& b : B.picture) b = (uint8_t)rng.next();
+    for (uint32_t a = 0; a < FT_LB_SIZE; a += 2) {
+        const uint16_t w = rng.w(), unmarked = (uint16_t)(w & ~3u);
+        ft_wr16(B.image[FT_LB_DENSE].data(), a, w);
+        ft_wr16(B.image[FT_LB_SPARSE].data(), a, (rng.next() & 63) ? unmarked : w);
+        ft_wr16(B.image[FT_LB_BLANK].data(), a, unmarked);
+    }
+    uint32_t x = 0;
+    for (int b = 0; b < FT_LB_N; b++) {
+        for (std::vector<uint8_t>& im : B.image) {                   // the control block: 4Dh, owner 0001h, the size (src/runtime/memmgr.cpp)
+            memset(im.data() + x, 0, 16);
+            im[x] = 0x4D; im[x + 1] = 0x01;
+            ft_wr16(im.data(), x + 3, FT_LB_PARAS[b]);
+        }
+        x += 16;
+        B.seg[b] = (uint16_t)((FT_LB_AT + x) >> 4); B.bytes[b] = (uint32_t)FT_LB_PARAS[b] * 16u; B.at[b] = x;
+        B.own[b] = own[b]; B.room[b] = room[b];
+        x += B.bytes[b];
+    }
+}
+// the engine's own blocks as a case begins: their contents, nothing behind them, nothing stored into a control block,
+// each where DOS put it — whatever the case's segment words say — and FS as it is given
+void ft_lb_engine(const FtLevelBlocks& B, int image, uint16_t fs) {
+    V2FarMemory& mem = g_engine.mem;
+    for (int b = 0; b < FT_LB_N; b++) {
+        memcpy(B.own[b], B.image[image].data() + B.at[b], B.bytes[b]);
+        memset(B.own[b] + B.bytes[b], 0xCC, B.room[b] - B.bytes[b]);
+    }
+    memset(mem.mcb, 0, sizeof mem.mcb); memset(mem.mcb_stored, 0, sizeof mem.mcb_stored);
+    mem.sprite_loaded_end = mem.tilegfx_loaded_end = mem.tilemap_loaded_end = mem.fs_stream_end = mem.fs_loaded_end = 0;
+    for (int b = 0; b < V2_DOS_BLOCKS; b++) v2_far_allocated(mem, b, b < FT_LB_N ? B.seg[b] : 0, b < FT_LB_N ? FT_LB_PARAS[b] : 0);
+    mem.reg_fs = fs;
+    for (V2DrawList& L : g_engine.pages.list) { L.n = 0; L.arena_used = 0; }   // the page lists start empty
+}
+// the offsets from a segment at which one buffer ends and the next begins, with their neighbours; the segment's own
+// ends; behind them all, FFFFh, where a word's high byte lies past the 64K
+std::vector<uint16_t> ft_lb_seams(const FtLevelBlocks& B, uint16_t seg) {
+    std::vector<uint16_t> v{ 0x0000, 0x0001, 0xFFFC, 0xFFFD, 0xFFFE, 0xFFFF };
+    for (int b = 0; b < FT_LB_N; b++)
+        for (int behind = 0; behind < 2; behind++) {
+            const int32_t x = ((int32_t)B.seg[b] - 1 + behind - (int32_t)seg) * 16;      // the block's control block, its first byte
+            for (int d = -2; d < 2; d++) if (x + d > 1 && x + d < 0xFFFC) v.push_back((uint16_t)(x + d));
+        }
+    return v;
+}
+
+struct FtLbCase {
+    FtId id;
+    FtRegs in{};                              // the registers the original takes
+    uint16_t fs = 0;                          // FS at the call
+    int image = FT_LB_DENSE;
+    bool far_call = false, picture = false;   // a far procedure; it paints
+    std::function<void(uint8_t*)> poke;       // the case's own words of the DS
+    std::function<void(uint16_t*)> mirror;    // the replica on g_scratch; the registers it models into r[] (ax bx cx dx si di bp)
+    uint32_t regs = 0;                        // which of those are compared, a bit each
+    bool zf = false;                          // the original answers by ZF: r[0] = 0 for "zero"
+};
+bool ft_lb_case(FtLevelBlocks& B, const FtLbCase& c, const char* group, FtSynthStats& st, long& diff_budget) {
+    st.cases++;
+    const char* const name = g_name[c.id];
+    uint8_t* const m = (uint8_t*)v2_fntest_m2c_base();
+    uint8_t* const db = v2_fntest_drawbuffer_ptr();
+    uint8_t* const vga = v2_fntest_vga_ptr();
+    memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
+    for (int b = 0; b < FT_LB_N; b++) ft_wr16(g_synth_in, FT_LB_WORD[b], B.seg[b]);
+    if (c.poke) c.poke(g_synth_in);
+    ft_fill_tail(g_synth_in);
+    // the oracle, in its own memory
+    memcpy(m + FT_LB_AT, B.image[c.image].data(), FT_LB_SIZE);
+    if (c.picture) memcpy(db, B.picture.data(), B.picture.size());
+    memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
+    uint16_t regs[8] = { c.in.ax, c.in.bx, c.in.cx, c.in.dx, c.in.si, c.in.di, c.in.bp, 0 };
+    v2_fntest_fs_override = c.fs; v2_fntest_orig_far = c.far_call ? 1 : 0;
+    const long esc0 = ft_ub_marks();
+    v2_fntest_orig_isolated(v2_fntest_orig_fnptr(c.id), g_synth_orig, regs);
+    v2_fntest_fs_override = 0; v2_fntest_orig_far = 0;
+    if (ft_ub_marks() != esc0) {              // every case of this unit is one the original returns from
+        st.fail++;
+        if (diff_budget-- > 0) fprintf(stderr, "FNSELFTEST-DIFF[level_blocks %s %s]: the original did not return\n", name, group);
+        return false;
+    }
+    memcpy(B.after.data(), m + FT_LB_AT, FT_LB_SIZE);
+    // the mirror, on the engine's
+    if (c.picture) memcpy(vga, B.picture.data(), B.picture.size());
+    ft_scratch_load(g_synth_in);
+    ft_lb_engine(B, c.image, c.fs);
+    uint16_t r[7] = { 0, 0, 0, 0, 0, 0, 0 };
+    c.mirror(r);
+    long diffs = 0;
+    auto differ = [&](const char* what, int k, uint32_t a, unsigned ov, unsigned vv) {
+        diffs++;
+        if (diff_budget-- > 0)
+            fprintf(stderr, "FNSELFTEST-DIFF[level_blocks %s %s]: %s %d +%04X orig=%02X v2=%02X | ax=%04X bx=%04X cx=%04X dx=%04X si=%04X di=%04X bp=%04X fs=%04X\n",
+                    name, group, what, k, a, ov, vv, c.in.ax, c.in.bx, c.in.cx, c.in.dx, c.in.si, c.in.di, c.in.bp, c.fs);
+    };
+    for (int k = 0; k < 7; k++) if ((c.regs >> k & 1) && r[k] != regs[k]) differ("register", k, 0, regs[k], r[k]);
+    if (c.zf && (r[0] == 0) != (v2_fntest_last_zf != 0)) differ("the answer, ZF", 0, 0, v2_fntest_last_zf, r[0] == 0);
+    for (uint32_t a = 0; a < 0x10000; a++)
+        if (g_scratch[a] != g_synth_orig[a] && !v2_fntest_ds_skip(a)) differ("ds", 0, a, g_synth_orig[a], g_scratch[a]);
+    for (int b = 0; b < FT_LB_N; b++) {
+        const uint8_t* const o = B.after.data() + B.at[b];
+        for (uint32_t a = 0; a < B.bytes[b]; a++) if (o[a] != B.own[b][a]) differ("block", b, a, o[a], B.own[b][a]);
+        for (uint32_t a = B.bytes[b]; a < B.room[b]; a++) if (B.own[b][a] != 0xCC) differ("behind the block", b, a, 0xCC, B.own[b][a]);
+        if (b == 0) continue;                 // (the first block's control block lies before every segment)
+        uint8_t held[16];                     // the control block as the walk has it: the bytes behind the block before
+        const uint8_t* const cb = v2_far_read(B.seg[b - 1], (uint16_t)B.bytes[b - 1], 16, held, GameState{g_scratch});
+        for (uint32_t a = 0; a < 16; a++) if (o[(int32_t)a - 16] != cb[a]) differ("control block", b, a, o[(int32_t)a - 16], cb[a]);
+    }
+    for (uint32_t a = 0; a < FT_LB_SIZE; a++)
+        if (m[FT_LB_AT + a] != B.after[a]) differ("the original's memory, stored into by v2:", 0, a, B.after[a], m[FT_LB_AT + a]);
+    if (c.picture)
+        for (uint32_t a = 0; a < 65536u * 4; a++) if (db[a] != vga[a]) differ("picture, plane", (int)(a & 3), a >> 2, db[a], vga[a]);
+    if (diffs) st.fail++; else st.pass++;
+    return diffs == 0;
+}
+
+int ft_selftest_level_blocks(uint32_t seed) {
+    static FtLevelBlocks B;
+    FtRng rng(seed);
+    uint8_t* const m = (uint8_t*)v2_fntest_m2c_base();
+    v2_set_m2c_base(m);
+    v2_fntest_fork_export(m + FT_LB_AT, 0x40000 - FT_LB_AT);         // the rest of the blocks lies in the window from 40000h on
+    std::vector<uint8_t> kept(m + FT_LB_AT, m + FT_LB_AT + FT_LB_SIZE), kept_a000(m + 0xA0000, m + 0xB0000);
+    ft_lb_make(B, rng);
+    g_ft_flat_zones = false;                                         // the game's blocks are in this unit's world
+    int rc = 0;
+    auto report = [&](FtId id, const FtSynthStats& grid, const FtSynthStats& fuzz) {
+        fprintf(stderr, "FNSELFTEST-SUMMARY[level_blocks %s]: grid %ld/%ld, fuzz %ld/%ld — total cases=%ld fail=%ld%s\n",
+                g_name[id], grid.pass, grid.cases, fuzz.pass, fuzz.cases, grid.cases + fuzz.cases, grid.fail + fuzz.fail,
+                (grid.fail + fuzz.fail) ? "  <<< DIVERGENCE" : "");
+        rc |= (grid.fail + fuzz.fail) ? 1 : 0;
+    };
+    const uint16_t FS = B.seg[V2_DOS_FS], MAP = B.seg[V2_DOS_TILEMAP];
+    auto n = [&](uint32_t below) { return (uint16_t)(rng.next() % below); };
+    // a segment of the level's: a block's own, or a paragraph inside one, or the paragraph of a control block. (From
+    // the sprite block on an offset may run behind the sound arena: its first 400h paragraphs only.)
+    auto any_seg = [&]() -> uint16_t {
+        const int b = n(6);
+        switch (n(4)) {
+        case 0:  return (uint16_t)(B.seg[b] + n(b == V2_DOS_SPRITE ? 0x400 : FT_LB_PARAS[b]));
+        case 1:  return (uint16_t)(B.seg[1 + n(5)] - 1);
+        default: return B.seg[b];
+        }
+    };
+    // an offset of that segment: at a seam, or anywhere
+    auto any_off = [&](uint16_t seg) -> uint16_t {
+        const std::vector<uint16_t> v = ft_lb_seams(B, seg);
+        return (rng.next() & 1) ? v[n((uint32_t)v.size())] : rng.w();
+    };
+    auto stray_fs = [&](uint8_t* d) { if (rng.next() & 1) ft_wr16(d, DS_SEG_FS, any_seg()); };   // ds:2E69h moved on; FS stays
+    auto lut = [](uint8_t* d, uint16_t index2, uint16_t v) { ft_wr16(d, (uint16_t)(index2 - LUT_ROW_BASE), v); };
+    auto page = [&]() { return (uint16_t)(n(3) * 0x34); };
+    static const uint16_t MARKS_MASK[] = { 0xFFFE, 0xFFFE, 0xFFFF, 0xFFF6, 0x0008 };
+
+    // --- sub_141BA and sub_141E0: a cell of the map read, stored (no bounds in the store)
+    for (int store = 0; store < 2; store++) {
+        FtSynthStats grid, fuzz; long budget = 12;
+        const FtId id = store ? FT_SUB_141E0 : FT_SUB_141BA;
+        auto one = [&](uint16_t seg, uint16_t off, const char* group, FtSynthStats& st) {
+            FtLbCase c; c.id = id; c.fs = FS;
+            const uint16_t x = n(0x400), y = n(0x100);
+            c.in.ax = rng.w(); c.in.si = x; c.in.di = y;
+            c.poke = [=](uint8_t* d) {
+                ft_wr16(d, DS_SEG_TILEMAP, seg);
+                ft_wr16(d, DS_MAP_BP, 0xFFFF); ft_wr16(d, DS_MAP_HEIGHT, 0xFFFF);
+                ft_wr16(d, (uint16_t)(y * 2 - LUT_ROW_BASE), (uint16_t)(off - x * 2));
+            };
+            c.mirror = [&](uint16_t* r) { v2_fntest_call_tile(store ? 4 : 0, g_scratch, c.in.si, c.in.di, c.in.ax, &r[0]); };
+            c.regs = store ? 0 : 1;
+            ft_lb_case(B, c, group, st, budget);
+        };
+        for (uint16_t off : ft_lb_seams(B, MAP)) one(MAP, off, "seam", grid);
+        for (uint16_t off : ft_lb_seams(B, FS)) one(FS, off, "seam-fs", grid);
+        for (int i = 0; i < 600; i++) { const uint16_t s = (i & 1) ? MAP : any_seg(); one(s, any_off(s), "fuzz", fuzz); }
+        report(id, grid, fuzz);
+    }
+    // --- sub_13FC2: a changed cell's four render words, read behind the map and stored marked
+    {
+        FtSynthStats grid, fuzz; long budget = 12;
+        auto one = [&](uint16_t seg, uint16_t from, uint16_t to, uint16_t stride, const char* group, FtSynthStats& st) {
+            FtLbCase c; c.id = FT_SUB_13FC2; c.fs = FS;
+            const uint16_t ax = rng.w(), x = n(0x40), y = (uint16_t)(0x80 + n(0x40)), count = n(0x100);
+            c.in.ax = ax; c.in.si = x; c.in.di = y;
+            const uint16_t vx = n(0x400), vy = n(0x1000);
+            c.poke = [=, &stray_fs](uint8_t* d) {
+                ft_wr16(d, DS_SEG_TILEMAP, seg);
+                ft_wr16(d, DS_DECOMP_DI_END, (uint16_t)(from - (ax & 0x3FF) * 8));   // the words are read from `from` on
+                ft_wr16(d, (uint16_t)(y * 4 - LUT_ROW_BASE), (uint16_t)((uint16_t)(to - x * 4) >> 1));
+                ft_wr16(d, DS_FS_PAGE_STRIDE, stride);
+                ft_wr16(d, DS_COUNTER_8734, count);
+                ft_wr16(d, 0x0044, vx); ft_wr16(d, 0x0046, vy);
+                stray_fs(d);
+            };
+            c.mirror = [&](uint16_t* r) {
+                const uint32_t sidi = v2_fntest_call_sub_13fc2(g_scratch, c.in.ax, c.in.si, c.in.di);
+                r[4] = (uint16_t)sidi; r[5] = (uint16_t)(sidi >> 16);
+            };
+            c.regs = 1u << 4 | 1u << 5;
+            ft_lb_case(B, c, group, st, budget);
+        };
+        const uint16_t to_fs = (uint16_t)((FS - MAP) * 16);          // the render map's first byte, from the map's segment
+        for (uint16_t off : ft_lb_seams(B, FS)) one(MAP, 0x3000, (uint16_t)(off & 0xFFFE), 0x0158, "seam-to", grid);
+        for (uint16_t off : ft_lb_seams(B, MAP)) one(MAP, off, 0x1000, 0x0158, "seam-from", grid);
+        // the words are read where the stores before them went: the order of the eight accesses shows
+        for (int d = -8; d <= 8; d++) one(MAP, (uint16_t)(to_fs + 0x2000 + d), 0x2000, 0x0002, "over", grid);
+        for (int d = -8; d <= 8; d++) one(MAP, (uint16_t)(to_fs + 0x2000 + d), 0x2000, 0x0158, "over-row", grid);
+        for (int i = 0; i < 600; i++) {
+            const uint16_t s = (i & 1) ? MAP : any_seg();
+            one(s, any_off(s), (uint16_t)(any_off(FS) & 0xFFFE), (i & 2) ? (uint16_t)(rng.w() & 0x7FF) : rng.w(), "fuzz", fuzz);
+        }
+        report(FT_SUB_13FC2, grid, fuzz);
+    }
+    // --- sub_173C7: the render map built from the map and the tile data. (A map of up to 64K of render words that is
+    // longer than the original's block is the console pack's: v2 keeps the render map whole — tests/unit/test_seg.cpp.)
+    {
+        FtSynthStats grid, fuzz; long budget = 12;
+        auto one = [&](uint16_t cols, uint16_t rows, uint16_t seg, uint16_t data, uint16_t fs, uint16_t behind, uint8_t flags, const char* group, FtSynthStats& st) {
+            FtLbCase c; c.id = FT_SUB_173C7;
+            c.fs = any_seg();                                        // the procedure loads it
+            c.poke = [=](uint8_t* d) {
+                ft_wr16(d, DS_SEG_TILEMAP, seg); ft_wr16(d, DS_SEG_TILEDATA, data); ft_wr16(d, DS_SEG_FS, fs);
+                ft_wr16(d, DS_MAP_BP, cols); ft_wr16(d, DS_MAP_HEIGHT, rows);
+                ft_wr16(d, DS_DECOMP_DI_END, behind);
+                d[DS_LEVEL_FLAGS] = flags;
+            };
+            c.mirror = [&](uint16_t*) {
+                v2_fntest_call_sub_173c7(g_scratch);
+                if (g_engine.mem.reg_fs != fs && budget-- > 0) fprintf(stderr, "FNSELFTEST-DIFF[level_blocks sub_173c7 %s]: FS is %04X, not ds:2E69h's %04X\n", group, g_engine.mem.reg_fs, fs);
+            };
+            ft_lb_case(B, c, group, st, budget);
+        };
+        const uint16_t TD = B.seg[V2_DOS_TILEDATA];
+        static const uint16_t WH[][2] = { {1, 1}, {2, 3}, {0x2B, 0x19}, {0x40, 0x20}, {0x70, 0x37}, {0x37, 0x70},   // inside the block; 1810h cells fill it
+                                          {0x80, 0x60}, {0x100, 0x40}, {0x123, 0x45}, {1, 0x2100}, {0x2100, 1},      // over 64K: round the segment
+                                          {0, 1}, {4, 0} };                                                          // a dimension of 0 is 10000h
+        for (const uint16_t* wh : WH) one(wh[0], wh[1], MAP, TD, FS, (uint16_t)(wh[0] * wh[1] * 2), 0, "size", grid);
+        for (uint16_t off : ft_lb_seams(B, MAP)) one(8, 8, MAP, TD, FS, off, 0, "seam-behind", grid);
+        for (uint8_t f : { 0x42, 0x40, 0x02 }) one(0x40, 0x20, MAP, TD, FS, 0x1000, f, "chunk-screen", grid);
+        for (int i = 0; i < 250; i++) {
+            uint16_t cols = (uint16_t)(1 + n(0x180)), rows = (uint16_t)(1 + n(0x60));
+            const uint32_t bytes = (uint32_t)cols * rows * 8u;
+            if (bytes > B.bytes[V2_DOS_FS] && bytes <= 0x10000u) rows = 1;
+            one(cols, rows, (i & 1) ? MAP : any_seg(), (i & 2) ? TD : any_seg(), (i & 4) ? FS : any_seg(), rng.w(), (i % 9) ? 0 : 0x42, "fuzz", fuzz);
+        }
+        report(FT_SUB_173C7, grid, fuzz);
+    }
+    // --- sub_1689E: one tile of the tile graphics
+    {
+        FtSynthStats grid, fuzz; long budget = 12;
+        auto one = [&](uint16_t seg, uint16_t word, const char* group, FtSynthStats& st) {
+            FtLbCase c; c.id = FT_SUB_1689E; c.fs = FS; c.picture = true;
+            c.in.si = word; c.in.di = n(0xF000);
+            c.poke = [=](uint8_t* d) { ft_wr16(d, DS_SEG_TILEGFX, seg); };
+            c.mirror = [&](uint16_t*) { v2_fntest_call_sub_1689e(g_scratch, c.in.si, c.in.di); };
+            ft_lb_case(B, c, group, st, budget);
+        };
+        const uint16_t TG = B.seg[V2_DOS_TILEGFX];
+        for (uint16_t off : ft_lb_seams(B, TG)) for (uint16_t flip = 0; flip < 0x40; flip += 0x10) one(TG, (uint16_t)((off & 0xFFC0) | flip), "seam", grid);
+        for (int i = 0; i < 300; i++) one((i & 3) ? TG : any_seg(), rng.w(), "fuzz", fuzz);
+        report(FT_SUB_1689E, grid, fuzz);
+    }
+    // --- sub_16DC1 and sub_16DD9: a row, a column of the render map's cells
+    for (int col = 0; col < 2; col++) {
+        FtSynthStats grid, fuzz; long budget = 12;
+        const FtId id = col ? FT_SUB_16DD9 : FT_SUB_16DC1;
+        auto one = [&](uint16_t bx, uint16_t stride, const char* group, FtSynthStats& st) {
+            FtLbCase c; c.id = id; c.fs = FS; c.picture = true;
+            const uint16_t di = n(col ? 0x1000 : 0xB000);
+            c.in.bx = bx; c.in.di = di;
+            c.poke = [=, &stray_fs](uint8_t* d) {
+                ft_wr16(d, DS_FS_PAGE_STRIDE, stride);
+                ft_wr16(d, (uint16_t)(col ? 0x9315 : 0x930B), di);   // the caller's copy of di, which the mirror takes
+                stray_fs(d);
+            };
+            c.mirror = [&](uint16_t*) { if (col) v2_fntest_call_sub_16dd9(g_scratch, c.in.bx); else v2_fntest_call_sub_16dc1(g_scratch, c.in.bx); };
+            ft_lb_case(B, c, group, st, budget);
+        };
+        for (uint16_t off : ft_lb_seams(B, FS)) one(col ? off : (uint16_t)(off - 0x2A), 0x00AC, "seam", grid);
+        for (int i = 0; i < 200; i++) one(any_off(FS), rng.w(), "fuzz", fuzz);
+        report(id, grid, fuzz);
+    }
+    // --- sub_1406D: the changed cells' four tiles
+    {
+        FtSynthStats grid, fuzz; long budget = 12;
+        auto one = [&](uint16_t bp, uint16_t stride, const char* group, FtSynthStats& st) {
+            FtLbCase c; c.id = FT_SUB_1406D; c.fs = FS; c.picture = true;
+            const uint16_t vx = (uint16_t)(n(0x20) * 8), vy = (uint16_t)(n(0x10) * 8), entries = (uint16_t)(1 + n(3));
+            uint16_t e[9]; for (int k = 0; k < 3; k++) { e[k * 3] = k ? any_off(FS) : bp; e[k * 3 + 1] = (uint16_t)(vx + n(0x16) * 16); e[k * 3 + 2] = (uint16_t)(vy + n(0x0D) * 16); }
+            const uint16_t shown = page(), bg = page(), draw = page();
+            c.poke = [=, &stray_fs](uint8_t* d) {
+                ft_wr16(d, DS_FS_PAGE_STRIDE, stride); ft_wr16(d, DS_COUNTER_8734, (uint16_t)(entries * 3));
+                ft_wr16(d, 0x0044, vx); ft_wr16(d, 0x0046, vy);
+                ft_wr16(d, 0x92F7, draw); ft_wr16(d, 0x92F9, shown); ft_wr16(d, 0x92FB, bg);
+                for (int k = 0; k < 9; k++) ft_wr16(d, (uint16_t)(k * 2 - 0x78CA), e[k]);
+                stray_fs(d);
+            };
+            c.mirror = [&](uint16_t*) { v2_fntest_call_sub_1406d(g_scratch); };
+            ft_lb_case(B, c, group, st, budget);
+        };
+        for (uint16_t off : ft_lb_seams(B, FS)) one(off, 0x00AC, "seam", grid);
+        for (int i = 0; i < 200; i++) one(any_off(FS), rng.w(), "fuzz", fuzz);
+        report(FT_SUB_1406D, grid, fuzz);
+    }
+    // --- sub_1C8F1: the window's marks cleared, its marked front tiles painted through their masks
+    {
+        FtSynthStats grid, fuzz; long budget = 12;
+        auto one = [&](uint16_t top, uint16_t width, const char* group, FtSynthStats& st) {
+            FtLbCase c; c.id = FT_SUB_1C8F1; c.fs = FS; c.picture = true; c.far_call = true;
+            c.image = n(2) ? FT_LB_SPARSE : FT_LB_DENSE;
+            c.in.ax = MARKS_MASK[n(5)];
+            const uint16_t row = n(0x20), left = n(0x60), shown = page();
+            const uint16_t masks = n(8) ? B.seg[V2_DOS_GS] : any_seg(), tiles = n(8) ? B.seg[V2_DOS_TILEGFX] : any_seg();
+            c.poke = [=, &stray_fs, &lut](uint8_t* d) {
+                ft_wr16(d, DS_SCROLL_ROW, row); ft_wr16(d, DS_SCROLL_COL, left); ft_wr16(d, DS_MAP_BP, width);
+                lut(d, (uint16_t)(row * 2), (uint16_t)((top >> 1) - left));      // the window's first cell stands at `top`
+                ft_wr16(d, 0x92F9, shown);
+                ft_wr16(d, DS_SEG_GS, masks); ft_wr16(d, DS_SEG_TILEGFX, tiles);
+                stray_fs(d);
+            };
+            c.mirror = [&](uint16_t*) { v2_fntest_call_sub_1c8f1(g_scratch, c.in.ax); };
+            ft_lb_case(B, c, group, st, budget);
+        };
+        for (uint16_t off : ft_lb_seams(B, FS)) one((uint16_t)(off & 0xFFFE), 0x0070, "seam", grid);
+        for (int i = 0; i < 250; i++) one((uint16_t)(any_off(FS) & 0xFFFE), (i & 1) ? n(0x200) : rng.w(), "fuzz", fuzz);
+        report(FT_SUB_1C8F1, grid, fuzz);
+    }
+    // a sprite's rectangle: its place in pixels, its height and width in cells before the two routines take one off
+    // for a place on a cell's edge. (Neither is let come to 0 with the other: 2^32 cells, the original's as well.)
+    auto on_edges = [](uint16_t x, uint16_t y) { return !(x & 7) && !(y & 7); };
+    auto rows_lut = [&](uint8_t* d, uint32_t keep_seed) { FtRng r(keep_seed | 1u); for (uint16_t i = 0; i < 0x100; i++) lut(d, (uint16_t)(i * 2), r.w()); };
+    // --- sub_1CD7D: the rectangle's cells marked
+    {
+        FtSynthStats grid, fuzz; long budget = 12;
+        auto one = [&](uint16_t x, uint16_t y, uint16_t h, uint16_t w, uint16_t lim_x, uint16_t lim_y, const char* group, FtSynthStats& st) {
+            if (h == 1 && w == 1 && on_edges(x, y)) x++;
+            FtLbCase c; c.id = FT_SUB_1CD7D; c.fs = FS; c.image = FT_LB_BLANK;
+            c.in.cx = x; c.in.dx = y; c.in.si = h; c.in.bp = w;
+            const uint32_t rows = rng.next();
+            c.poke = [=, &stray_fs, &rows_lut](uint8_t* d) { rows_lut(d, rows); ft_wr16(d, DS_CLIP_LIMIT_X, lim_x); ft_wr16(d, DS_CLIP_LIMIT_Y, lim_y); stray_fs(d); };
+            c.mirror = [&](uint16_t*) { v2_fntest_call_sub_1cd7d(g_scratch, c.in.cx, c.in.dx, c.in.si, c.in.bp); };
+            ft_lb_case(B, c, group, st, budget);
+        };
+        for (uint16_t x : { 0, 1, 8, 0xFFF8, 0xFFFF, 0xFFE0, 0x157, 0x158, 0x160 })
+            for (uint16_t y : { 0, 1, 8, 0xFFF8, 0xFFFF, 0xC7, 0xC8 })
+                for (uint16_t s : { 1, 2, 5, 9 }) one(x, y, s, s > 5 ? 5 : s, 0x2B, 0x19, "edge", grid);
+        for (int i = 0; i < 400; i++) one((uint16_t)(rng.next() % 0x500 - 0x40), (uint16_t)(rng.next() % 0x500 - 0x40), (uint16_t)(1 + n(9)), (uint16_t)(1 + n(5)), (uint16_t)(1 + n(0x100)), (uint16_t)(1 + n(0xA0)), "fuzz", fuzz);
+        report(FT_SUB_1CD7D, grid, fuzz);
+    }
+    // --- sub_1CDEF: is one of the rectangle's cells marked (the original answers by ZF: set = none)
+    {
+        FtSynthStats grid, fuzz; long budget = 12;
+        auto one = [&](uint16_t x, uint16_t y, uint16_t strips, int image, uint16_t lim_x, uint16_t lim_y, const char* group, FtSynthStats& st) {
+            if (strips < 8 && on_edges(x, y)) x++;
+            FtLbCase c; c.id = FT_SUB_1CDEF; c.fs = FS; c.image = image;
+            const uint16_t slot = (uint16_t)(n(0x80) * 2);
+            c.in.di = slot;
+            const uint32_t rows = rng.next();
+            c.poke = [=, &stray_fs, &rows_lut](uint8_t* d) {
+                rows_lut(d, rows); ft_wr16(d, DS_CLIP_LIMIT_X, lim_x); ft_wr16(d, DS_CLIP_LIMIT_Y, lim_y);
+                ft_wr16(d, (uint16_t)(slot + 0x64D), x); ft_wr16(d, (uint16_t)(slot + 0x74D), y); ft_wr16(d, (uint16_t)(slot + 0xC4D), strips);
+                stray_fs(d);
+            };
+            c.mirror = [&](uint16_t* r) { r[0] = (uint16_t)v2_fntest_call_sub_1cdef(g_scratch, c.in.di); };
+            c.zf = true;
+            ft_lb_case(B, c, group, st, budget);
+        };
+        for (int image : { FT_LB_DENSE, FT_LB_SPARSE, FT_LB_BLANK })
+            for (uint16_t x : { 0, 1, 8, 0xFFF8, 0xFFFF, 0x157, 0x158 })
+                for (uint16_t y : { 0, 1, 8, 0xFFFF, 0xC7, 0xC8 })
+                    for (uint16_t s : { 0, 8, 16, 40 }) one(x, y, s, image, 0x2B, 0x19, "edge", grid);
+        for (int i = 0; i < 400; i++) one((uint16_t)(rng.next() % 0x500 - 0x40), (uint16_t)(rng.next() % 0x500 - 0x40), n(0x50), FT_LB_SPARSE + (i & 1), (uint16_t)(1 + n(0x100)), (uint16_t)(1 + n(0xA0)), "fuzz", fuzz);
+        report(FT_SUB_1CDEF, grid, fuzz);
+    }
+    // --- sub_1DE05 and sub_1DF6A: the dirty sprites' rectangles marked, the window's marked cells copied from page to page
+    for (int rotation = 0; rotation < 2; rotation++) {
+        FtSynthStats grid, fuzz; long budget = 12;
+        const FtId id = rotation ? FT_SUB_1DF6A : FT_SUB_1DE05;
+        auto one = [&](uint16_t top, uint16_t width, int dirty, const char* group, FtSynthStats& st) {
+            FtLbCase c; c.id = id; c.fs = FS; c.picture = true; c.far_call = true;
+            c.image = n(3);
+            const uint16_t row = n(0x20), left = n(0x60);
+            const uint16_t p = n(3), draw = (uint16_t)(p * 0x34), shown = (uint16_t)((p + 1) % 3 * 0x34), bg = (uint16_t)((p + 2) % 3 * 0x34);
+            const uint32_t rows = rng.next(), sprites = rng.next();
+            c.poke = [=, &stray_fs, &rows_lut, &lut, &on_edges](uint8_t* d) {
+                rows_lut(d, rows);
+                ft_wr16(d, DS_SCROLL_ROW, row); ft_wr16(d, DS_SCROLL_COL, left); ft_wr16(d, DS_MAP_BP, width);
+                lut(d, (uint16_t)(row * 2), (uint16_t)((top >> 1) - left));
+                ft_wr16(d, DS_CLIP_LIMIT_X, 0x70); ft_wr16(d, DS_CLIP_LIMIT_Y, 0x37);
+                ft_wr16(d, 0x92F7, draw); ft_wr16(d, 0x92F9, shown); ft_wr16(d, 0x92FB, bg);
+                FtRng r(sprites | 1u);
+                for (uint16_t s = 0; s < 0x100; s += 2) d[(uint16_t)(s + 0x114E)] = 0;
+                for (int k = 0; k < dirty; k++) {
+                    const uint16_t s = (uint16_t)((r.next() & 0x7F) * 2);
+                    uint16_t x = (uint16_t)(r.next() % 0x3C0 - 0x20);
+                    const uint16_t y = (uint16_t)(r.next() % 0x1E0 - 0x20), strips = (uint16_t)((r.next() & 7) ? (1 + r.next() % 9) * 8 : r.next() % 8);
+                    if (strips < 8 && on_edges(x, y)) x++;
+                    d[(uint16_t)(s + 0x114E)] = (uint8_t)(1 + r.next() % 3);
+                    ft_wr16(d, (uint16_t)(s + 0xC4D), strips);
+                    ft_wr16(d, (uint16_t)(s + 0xF4D), x); ft_wr16(d, (uint16_t)(s + 0x104D), y);
+                    ft_wr16(d, (uint16_t)(s + 0xD4D), r.w()); ft_wr16(d, (uint16_t)(s + 0xE4D), r.w());
+                }
+                stray_fs(d);
+            };
+            c.mirror = [&](uint16_t*) { if (rotation) v2_fntest_call_sub_1df6a(g_scratch); else v2_fntest_call_sub_1de05(g_scratch); };
+            ft_lb_case(B, c, group, st, budget);
+        };
+        for (uint16_t off : ft_lb_seams(B, FS)) one((uint16_t)(off & 0xFFFE), 0x0070, 0, "seam", grid);
+        for (int i = 0; i < 250; i++) one((uint16_t)(any_off(FS) & 0xFFFE), (i & 1) ? n(0x200) : rng.w(), n(7), "fuzz", fuzz);
+        report(id, grid, fuzz);
+    }
+    // --- sub_1E0C7: the text layer's glyphs, their cells marked
+    {
+        FtSynthStats grid, fuzz; long budget = 12;
+        // last: that many glyphs end with the buffer's last cell. Behind it stands ds:98DCh, the count of the flushes
+        // of a screen with a flag of E0h: where it is not 0 the original paints on through the memory behind the
+        // buffer, until a divide error ends the program — no case of this unit.
+        auto one = [&](int runs, int last, uint8_t flags, uint16_t full, const char* group, FtSynthStats& st) {
+            FtLbCase c; c.id = FT_SUB_1E0C7; c.fs = FS; c.picture = true; c.far_call = true; c.image = FT_LB_BLANK;
+            const uint16_t row = n(0x20), left = n(0x60), shown = page(), times = last ? 0 : n(6);
+            const uint32_t rows = rng.next(), text = rng.next();
+            const uint8_t dirty = (uint8_t)(n(16) ? 1 : 0);
+            c.poke = [=, &stray_fs, &rows_lut](uint8_t* d) {
+                rows_lut(d, rows);
+                ft_wr16(d, DS_SCROLL_ROW, row); ft_wr16(d, DS_SCROLL_COL, left); ft_wr16(d, 0x92F9, shown);
+                d[DS_LEVEL_FLAGS] = flags; d[0x956B] = dirty; ft_wr16(d, 0x9569, full); ft_wr16(d, 0x98DC, times);
+                memset(d + DS_GLYPH_BUF, 0, 0x370);
+                FtRng r(text | 1u);
+                for (int k = 0; k < runs; k++) {
+                    const uint32_t at = r.next() % 0x370, len = 1 + r.next() % 24;
+                    for (uint32_t i = at; i < at + len && i < 0x370; i++) d[DS_GLYPH_BUF + i] = (uint8_t)(0x10 + r.next() % 0x60);
+                }
+                for (int i = 1; i <= last; i++) d[DS_GLYPH_BUF + 0x370 - i] = (uint8_t)(0x10 + r.next() % 0x60);
+                if (!last && ((times & 0xFF) || (flags & 0xE0))) d[DS_GLYPH_BUF + 0x36F] = 0;
+                stray_fs(d);
+            };
+            c.mirror = [&](uint16_t*) { v2_fntest_call_sub_1e0c7(g_scratch); };
+            ft_lb_case(B, c, group, st, budget);
+        };
+        for (uint8_t f : { 0x00, 0x20, 0x80, 0xE0, 0x42 }) for (uint16_t full : { 0, 1 }) for (int runs : { 0, 1, 30 }) one(runs, 0, f, full, "gate", grid);
+        for (int last : { 1, 2, 40, 0x370 }) for (uint16_t full : { 0, 1 }) for (int runs : { 0, 3 }) one(runs, last, 0, full, "last-cell", grid);
+        for (int i = 0; i < 250; i++) one(1 + n(12), 0, (i & 3) ? 0 : (uint8_t)rng.next(), (i & 7) ? 0 : 1, "fuzz", fuzz);
+        report(FT_SUB_1E0C7, grid, fuzz);
+    }
+    // the engine's memory as the other units expect it: no block of this world left
+    ft_carrier_settle();
+    g_ft_flat_zones = true;
+    memset(g_engine.mem.mcb_stored, 0, sizeof g_engine.mem.mcb_stored);
+    ft_blocks_bind(g_scratch);
+    memcpy(m + FT_LB_AT, kept.data(), kept.size());
+    memcpy(m + 0xA0000, kept_a000.data(), kept_a000.size());
+    return rc;
+}
+
 // ---- Unit 67: sub_14207 — full VM sweep + priority drain queue --------------
 // vmops-style context: bytecode in the shared test segment (yield carpet),
 // two live objects in slots 0/2. Directed queue cases pre-load [376]/[378]
@@ -15309,6 +15802,7 @@ int v2_fntest_selftest_env(void) {
     if (all || strstr(env, "sub_12549")) { matched = true; rc |= ft_selftest_sub_12549(); }
     if (all || strstr(env, "sub_11cbb")) { matched = true; rc |= ft_selftest_sub_11cbb(); }
     if (all || strstr(env, "sub_173c7")) { matched = true; rc |= ft_selftest_sub_173c7(); }
+    if (all || strstr(env, "level_blocks")) { matched = true; rc |= ft_selftest_level_blocks(ft_seed(0x1EB10C01u)); }
     if (all || strstr(env, "sub_14207")) { matched = true; rc |= ft_selftest_sub_14207(); }
     if (all || strstr(env, "sub_112ae")) { matched = true; rc |= ft_selftest_sub_112ae(); }
     if (all || strstr(env, "sub_1167a")) { matched = true; rc |= ft_selftest_seg_loader(0); }

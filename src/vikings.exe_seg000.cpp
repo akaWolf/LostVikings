@@ -386,6 +386,13 @@ extern "C" void* v2_fntest_orig_fnptr(int id) {
     case 468: return (void*)&sub_10130;         // vsync spin (inline 1797b tick model)
     case 469: return (void*)&sub_104a1;         // pw/quit prompt blocking loop
     case 470: return (void*)&sub_1086f;         // dialog command loop
+    // the drawing passes of 0E25h (unit level_blocks); far procedures but for 1CD7D and 1CDEF
+    case 471: return (void*)&sub_1c8f1;         // the front tiles' repaint, the marks' clearing
+    case 472: return (void*)&sub_1cd7d;         // the marks of a sprite's rectangle
+    case 473: return (void*)&sub_1cdef;         // is a cell under the sprite marked
+    case 474: return (void*)&sub_1de05;         // the moved sprites' cells back from the background page
+    case 475: return (void*)&sub_1df6a;         // the rotated-in background page's cells
+    case 476: return (void*)&sub_1e0c7;         // the text layer's glyphs
     case 343: return (void*)&sub_15f2c;         // op2C partner-scan (direct, no dispatcher)
     default: return 0;
     }
@@ -511,6 +518,10 @@ extern "C" { uint16_t v2_fntest_last_es = 0; }
 // fs for orig functions that rely on a caller-loaded fs (e.g. sub_13fc2:
 // fs = ds:2E69 is loaded by the caller, not the function itself).
 extern "C" { uint16_t v2_fntest_fs_override = 0; }
+// The function of the call is a far procedure (the drawing passes of 0E25h): its RETF takes a segment too.
+extern "C" { int v2_fntest_orig_far = 0; }
+// ZF after the isolated call (sub_1CDEF answers by it).
+extern "C" { uint8_t v2_fntest_last_zf = 0; }
 extern "C" int v2_fntest_set_data_file(const char* path) {
     if (data_handle) { fclose(data_handle); data_handle = 0; }
     data_handle = fopen(path, "rb");
@@ -583,6 +594,7 @@ static bool v2_fntest_orig_isolated_body(void* fn, uint8_t* ds_image, uint16_t* 
     // CALL_ frame and RETN "returns" early with no escape marker) leave sp
     // off-balance — count that as an orig-UB escape.
     m2c::MWORDSIZE sp_ref = sp;
+    if (v2_fntest_orig_far) PUSH(cs);        // the far call's segment, below the return word CALL_ pushes
     bool ok;
     if (v2_fntest_watchdog_enable) {
 #ifdef _WIN32
@@ -644,6 +656,7 @@ static bool v2_fntest_orig_isolated_body(void* fn, uint8_t* ds_image, uint16_t* 
     io_regs[4] = si; io_regs[5] = di; io_regs[6] = bp;
     io_regs[7] = st.CF ? 1 : 0;
     v2_fntest_last_es = es;   // ES-out probe (unit sub_10e85: para advance)
+    v2_fntest_last_zf = st.ZF ? 1 : 0;
 
 
     memcpy(ds_image, ds_ptr, 0x10000);
@@ -704,6 +717,7 @@ struct FtForkShared {
     long     d_mismatch;     // child's shadow-stack ret-mismatch delta
     uint16_t last_es;        // ES-out probe (unit sub_10e85)
     uint16_t w10980;         // cs-global word_10980 after the call (units 31/32)
+    uint8_t  last_zf;        // ZF-out probe (sub_1CDEF)
     uint8_t  ok;
     uint8_t  exports[FT_FORK_EXPORT_BYTES];   // declared windows, packed in order
 };
@@ -748,6 +762,7 @@ extern "C" bool v2_fntest_orig_isolated(void* fn, uint8_t* ds_image, uint16_t* i
         sh->d_escapes  = v2_fntest_start_escapes - esc0;
         sh->d_mismatch = m2c::shadow_stack.m_fntest_ret_mismatch - mm0;
         sh->last_es    = v2_fntest_last_es;
+        sh->last_zf    = v2_fntest_last_zf;
         sh->w10980     = (uint16_t)word_10980;
         sh->ok         = ok ? 1 : 0;
         {   // export the declared oracle channels
@@ -792,6 +807,7 @@ extern "C" bool v2_fntest_orig_isolated(void* fn, uint8_t* ds_image, uint16_t* i
     v2_fntest_start_escapes += sh->d_escapes;
     m2c::shadow_stack.m_fntest_ret_mismatch += sh->d_mismatch;
     v2_fntest_last_es = sh->last_es;
+    v2_fntest_last_zf = sh->last_zf;
     word_10980 = sh->w10980;
     {   // import the declared oracle channels back
         uint32_t off = 0;

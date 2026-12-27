@@ -317,7 +317,8 @@ void v2_page_lists_erase_cells_all(uint16_t fs_off, int ncells, uint16_t step, c
 // pixels in any of the spans (keep = those cells) — instead of a copy per span per record.
 // fs_off = the render-map offset of the span's first cell, (map_col, map_row) its map cell, fs = the render map
 void v2_page_cells_copy_begin(uint16_t dst, uint16_t src, const char* tag = "");
-void v2_page_cells_copy_span(uint16_t fs_off, int ncells, int map_col, int map_row, const uint8_t* fs);
+struct V2Seg;   // engine/memory.h: the render map's segment
+void v2_page_cells_copy_span(uint16_t fs_off, int ncells, int map_col, int map_row, const V2Seg& fs);
 void v2_page_cells_copy_end(void);
 void v2_page_tile_set(uint16_t page, uint16_t fs_off, uint16_t word);
 void v2_page_tile_set_all(uint16_t fs_off, uint16_t word);
