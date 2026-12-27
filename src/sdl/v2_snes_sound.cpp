@@ -559,10 +559,10 @@ void handle(const Cmd& c) {
     case CMD_LEVEL_EXIT:  glue_level_exit(c.b); break;
     case CMD_SFX:         if (E->sfx_on) fn_play(c.a, 0xFFFF, vol_scaled(c.b, v2_options.sfx_volume.load())); break;      // $88E5 (SFX VOL)
     case CMD_STOP:        if (E->sfx_on) fn_param(c.a, 0xFFFF); break;          // $88F9
-    case CMD_PARAM:       if (E->sfx_on) fn_param(c.a, c.b); break;
+    case CMD_PARAM:       if (E->sfx_on) fn_param(c.a, c.b); break;             // $C302
     case CMD_MUSIC:       if (E->music_on) { E->last_music_id = c.a; g_music_vol_base = 0x30; fn_play(c.a, 0xFFFF, vol_scaled(0x30, v2_options.music_volume.load())); } break;   // $C314 (MUSIC VOL)
     case CMD_MUSIC_VOL:   snes_music_volume_live((int)c.a); break;                // MUSIC VOL changed on the game thread
-    case CMD_FADE:        if (E->music_on) fn_param(c.a, 0x0080); break;        // $C330
+    case CMD_FADE:        if (E->music_on) fn_param((uint8_t)E->last_music_id, 0x0080); break;        // $C330 (the song that plays: the PC's opcode names none)
     case CMD_MUSIC_ON:    E->music_on = c.a != 0; break;
     case CMD_SFX_ON:      E->sfx_on = c.a != 0; break;
     case CMD_MENU_OPEN:   glue_menu_open(); break;
@@ -693,7 +693,7 @@ uint32_t v2_snes_snd_wall_ms() { return wall_ms(); }
 void v2_snes_snd_stop_sfx(uint8_t id)              { if (live()) push(CMD_STOP, id, 0xFFFF); }
 void v2_snes_snd_sfx_param(uint8_t id, uint16_t v) { if (live()) push(CMD_PARAM, id, v); }
 void v2_snes_snd_play_music(uint8_t id)            { if (live()) push(CMD_MUSIC, id, 0); }
-void v2_snes_snd_fade_music(uint8_t id)            { if (live()) push(CMD_FADE, id, 0); }
+void v2_snes_snd_fade_music()                      { if (live()) push(CMD_FADE, 0, 0); }
 void v2_snes_snd_set_music_on(bool on)             { if (live()) push(CMD_MUSIC_ON, on ? 1 : 0, 0); }
 void v2_snes_snd_set_sfx_on(bool on)               { if (live()) push(CMD_SFX_ON, on ? 1 : 0, 0); }
 void v2_snes_snd_menu_open()                       { if (live()) push(CMD_MENU_OPEN, 0, 0); }

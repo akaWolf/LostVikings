@@ -773,6 +773,8 @@ bash tests/wide_canon.sh                      # the wide view: the canon replays
 bash tests/quit_chain_check.sh                # the quit to DOS (make quit-chain-check): the title's F10 and the
                                               # prompt's "End game" leave by the original's loc_10e35 chain — the
                                               # archive closed, [92FF] = 0 in the state image saved at the exit
+bash tests/snes_sound_check.sh                # the console's sound hears the scripts' calls: the ship's hum in the
+                                              # end's scene starts and fades out (needs content/)
 bash tests/leave_check.sh                     # the end of the process (make leave-check): an input recording ends
                                               # with the frame it reached, by the frame budget and by a signal; a
                                               # signal with the console's sound on leaves with the exit code 0

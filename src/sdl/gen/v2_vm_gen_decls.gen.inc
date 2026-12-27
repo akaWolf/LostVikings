@@ -200,7 +200,7 @@ void v2_vm_search_35_core(V2VM& vm, uint16_t filter_idx, uint16_t jump_target);
 void v2_vm_search_d1_core(V2VM& vm, uint16_t filter, uint16_t target);
 void v2_vm_sfx_core(V2VM& vm, uint16_t seq);
 void v2_vm_sfx_stop_core(V2VM& vm, uint8_t param);
-void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq);
+void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq, uint16_t console_step);
 void v2_vm_tile_dirty_13fc2(V2VM& vm, uint16_t si, uint16_t di, uint16_t ax);
 uint16_t v2_vm_tile_low_141b3(V2VM& vm, uint16_t si, uint16_t di);
 uint16_t v2_vm_tile_read_141ba(V2VM& vm, uint16_t si, uint16_t di);

@@ -2813,7 +2813,7 @@
   ],
   "pc_sets": 0,
   "exits": false,
-  "operand_reads": 0,
+  "operand_reads": 1,
   "do_jump": 0,
   "do_call_jump": 0,
   "op_bytes": 0,

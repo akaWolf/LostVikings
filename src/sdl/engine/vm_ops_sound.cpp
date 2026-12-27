@@ -104,28 +104,33 @@ void v2_vm_op_D6_music_fade_out(V2VM& vm) {
     // ramps the sequence volume to 0 over 1000 ms. (This VM channel had
     // NO native branch and still called the SDL pool fade — divergence fixed.)
     if (vm.ds_read(DS_MUSIC_MUTE) != 0) return;  // music muted/off
+    if (v2_snes_lane(vm.g)) v2_snes_snd_fade_music();   // UX stage 10: $C330 — function 4 (the song, 0080h); no script of the game has this opcode
     if (v2_ail_booted(vm.g)) v2_ail_music_fade(vm.g);
     // not-booted (unit world): the orig fnB1 CALLF is deaf — nothing to mirror
 }
 
 // 0xD7 (sub_1787f): Sound sequence check + clear slot. 3 bytes consumed.
 // Original sub_1787f (vikings.exe_seg000.cpp:16020-16061): reads 1 byte (seq),
-// ADD bx,3. If ds:0x304 != 0 → skip. Searches ds:[si-0x66EA] for matching seq.
+// ADD bx,3 — over the word behind it, which is the console's: its sub at $C302
+// hands the word to the driver's function 4, the step a tick by which the
+// effect fades out (FFFFh stops it). If ds:0x304 != 0 → skip. Searches ds:[si-0x66EA] for matching seq.
 // If found: AIL stop+release (sub_1C79F + sub_1C769) — orig SDL port LEFT THESE
 // AS AIL stubs (no SDL replacement). Then clears slots.
 // V2 uses adlmidi via stored handle (v2_vm_op_02_sfx stored player num).
-void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq);
+void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq, uint16_t console_step);
 void v2_vm_op_D7_sfx_stop_slots(V2VM& vm) {
     uint8_t seq = vm.es[vm.pc] & 0xFF;
+    uint16_t console_step = vm.es.word(vm.pc + 1);
     vm.pc += 3;
-    v2_vm_sfx_stopslots_core(vm, seq);
+    v2_vm_sfx_stopslots_core(vm, seq, console_step);
 }
-void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq) {
+void v2_vm_sfx_stopslots_core(V2VM& vm, uint8_t seq, uint16_t console_step) {
     // the engine's game_frame: engine/engine.h
     uint16_t cur_obj = vm.global_r(DS_CUR_OBJ);
     bool muted = vm.ds_read(DS_SFX_MUTE) != 0;
     int matched = 0;
     uint16_t hs[4] = {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF};
+    if (!muted && v2_snes_lane(vm.g)) { int m = v2_snes_sfx_map(seq); if (m) v2_snes_snd_sfx_param((uint8_t)m, console_step); }   // UX stage 10: $C302
     // Native AIL: same shared slot-scan body as sub_1782a.
     if (!muted && v2_ail_native_on() && v2_ail_booted(vm.g)) {
         v2_ail_sfx_stop_seq(vm.g, seq);

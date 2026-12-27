@@ -1053,7 +1053,7 @@ def inline_wave6(op, body, kind, tgt, nxt, pc):
         return [f'v2_vm_sfx_stop_core(vm, 0x{body[0]:02X});',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0xD7:
-        return [f'v2_vm_sfx_stopslots_core(vm, 0x{body[0]:02X});',
+        return [f'v2_vm_sfx_stopslots_core(vm, 0x{body[0]:02X}, 0x{body[1] | body[2] << 8:04X});',
                 f'vm.pc = 0x{nxt:04X};']
     if op == 0x39:
         return [f'vm.pc = 0x{nxt:04X};   // discard 3 operand bytes']

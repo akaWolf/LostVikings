@@ -26,7 +26,7 @@ void v2_snes_snd_play_sfx(uint8_t id, uint8_t vol);  // $88E5: function 3 (id, F
 void v2_snes_snd_stop_sfx(uint8_t id);               // $88F9 with FFFF: function 4 (id, FFFF)
 void v2_snes_snd_sfx_param(uint8_t id, uint16_t v);  // $88F9: function 4 (id, v)
 void v2_snes_snd_play_music(uint8_t id);             // op 213 ($C314): function 3 (id, FFFF, 0x30) when music is on
-void v2_snes_snd_fade_music(uint8_t id);             // op 214 ($C330): function 4 (id, 0x80) when music is on
+void v2_snes_snd_fade_music();             // op 214 ($C330): function 4 (id, 0x80) when music is on
 void v2_snes_snd_set_music_on(bool on);              // the console's $0302 (music enabled)
 void v2_snes_snd_set_sfx_on(bool on);                // the console's $0304 (effects enabled)
 void v2_snes_snd_set_music_volume(uint8_t pct);      // 2026-09-11: MUSIC VOL changed — the playing music track's volume follows (its start volume x pct / 100)

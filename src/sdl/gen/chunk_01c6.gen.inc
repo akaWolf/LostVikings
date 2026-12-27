@@ -95320,7 +95320,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p17(V2VM& vm) {
         g_last_pc = 0x9531;
         G_PRE(0x9531, 0xD7);
         // inlined v2_vm_op_D7_sfx_stop_slots: sfx_stop_slots(0x40) (2B pad)
-        v2_vm_sfx_stopslots_core(vm, 0x40);
+        v2_vm_sfx_stopslots_core(vm, 0x40, 0x0400);
         vm.pc = 0x9535;
         G_POST(0x9531, 0xD7);
         continue;
@@ -95920,7 +95920,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p17(V2VM& vm) {
         g_last_pc = 0x95F6;
         G_PRE(0x95F6, 0xD7);
         // inlined v2_vm_op_D7_sfx_stop_slots: sfx_stop_slots(0x3B) (2B pad)
-        v2_vm_sfx_stopslots_core(vm, 0x3B);
+        v2_vm_sfx_stopslots_core(vm, 0x3B, 0x0100);
         vm.pc = 0x95FA;
         G_POST(0x95F6, 0xD7);
         continue;
@@ -101773,7 +101773,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p18(V2VM& vm) {
         g_last_pc = 0x9DA6;
         G_PRE(0x9DA6, 0xD7);
         // inlined v2_vm_op_D7_sfx_stop_slots: sfx_stop_slots(0x3B) (2B pad)
-        v2_vm_sfx_stopslots_core(vm, 0x3B);
+        v2_vm_sfx_stopslots_core(vm, 0x3B, 0x0018);
         vm.pc = 0x9DAA;
         G_POST(0x9DA6, 0xD7);
         continue;
@@ -102660,7 +102660,7 @@ static __attribute__((noinline)) bool v2_gen_exec_1c6_p18(V2VM& vm) {
         g_last_pc = 0x9E5B;
         G_PRE(0x9E5B, 0xD7);
         // inlined v2_vm_op_D7_sfx_stop_slots: sfx_stop_slots(0x4F) (2B pad)
-        v2_vm_sfx_stopslots_core(vm, 0x4F);
+        v2_vm_sfx_stopslots_core(vm, 0x4F, 0x0100);
         vm.pc = 0x9E5F;
         G_POST(0x9E5B, 0xD7);
         continue;
