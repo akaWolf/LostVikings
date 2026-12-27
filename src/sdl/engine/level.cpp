@@ -142,7 +142,6 @@ static uint16_t v2_load_sprites_1167a(GameState& g, uint16_t di) {
     v2_probe_sprite_seg(spr_seg);           // a line when the sprite segment changes
     if (spr_seg) {
         g.eng.mem.sprite_base = (uint32_t)spr_seg << 4;
-        g.eng.mem.sprite_active = true;
     }
     uint16_t si = 0;
     uint16_t bx = 0; // offset within sprite segment
@@ -853,7 +852,6 @@ static void v2_load_level_data(GameState& g) {
         // 1. tile_chunk → tilegfx (ds:0x2E5F)
         g.eng.mem.tilegfx_loaded_end = 0;
         v2_read_chunk(g, g.chunk_tile() /* word_2AAC3 */, g.seg_tilegfx(), 0);
-        g.eng.mem.tilegfx_valid = true;
 
         // 2. tile_chunk+1 → GS masks (ds:0x2E61)
         v2_read_chunk(g, (uint16_t)(g.chunk_tile() + 1), g.seg_gs(), 0);
@@ -862,12 +860,10 @@ static void v2_load_level_data(GameState& g) {
         // 3. main_chunk → tilemap (ds:0x2E63); save decompressed size to ds:0x2E65
         g.eng.mem.tilemap_loaded_end = 0;
         uint32_t sz3 = v2_read_chunk(g, g.chunk_cur() /* word_2AAC1 */, g.seg_tilemap(), 0);
-        g.eng.mem.tilemap_valid = true;
         g.decomp_di_end((uint16_t)sz3); // word_2B345 = di after decomp
 
         // 4. bg_chunk → gs_tiledata (ds:0x2E5D) — tail call in orig
         v2_read_chunk(g, g.chunk_bg() /* word_2AAC5 */, g.seg_tiledata(), 0);
-        g.eng.mem.gs_tiledata_valid = true;
 
         // Interludes: a TILE level with HUD off ([25CF] bit0 = 0) never
         // exists in the canon (every canonical tile level runs the HUD, the
@@ -880,14 +876,6 @@ static void v2_load_level_data(GameState& g) {
             memset(g.eng.frame.hud_buf, 0, sizeof(uint8_t) * 320 * 64);
         }
     }
-}
-
-// Combined loader for backward compatibility (called from game loop)
-[[maybe_unused]] static void v2_load_level(GameState& g) {
-    uint16_t level = g.level_load();
-    if (level == g.eng.current_level) return;
-    v2_load_template(g);
-    v2_load_level_data(g);
 }
 
 // Load pristine EXE data segment from ds_static.bin into shadow DS.

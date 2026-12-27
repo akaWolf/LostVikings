@@ -95,7 +95,7 @@ static void v2_music_play_176bd_v2(GameState& g, uint16_t bx_seg) {
     uint32_t size = 0;
     uint8_t* xmidi = v2_resolve_snd_seg(g, bx_seg, &size);
     if (!xmidi || size == 0) return;
-    // --- native AIL path (V2_NATIVE_AIL=1, V2_ONLY) -----------------
+    // --- the native AIL path ----------------------------------------
     // Replays the EXACT orig sub_176bd tail on the interpreted Miles driver:
     // fn97 → handle → [990C]; fn9B/17512/fn9C timbre loop; fnAA. Music call
     // sites use ax=0, si=0 (verified: sub_178d6 eip 0x78E1-0x78EB and the

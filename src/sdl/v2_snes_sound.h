@@ -17,7 +17,6 @@
 
 bool v2_snes_sound_enabled();                        // the F1 option (v2_options.sound_mode == SoundMode::Snes)
 void v2_snes_sound_start();                          // game thread: load the assets, start the thread (idempotent)
-void v2_snes_sound_shutdown();
 
 // game-thread events = the console's glue
 void v2_snes_snd_level_start(uint16_t level);        // $9BCC: $87E1 (function 7 + dispatch by head+4) + $88B1

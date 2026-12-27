@@ -461,15 +461,6 @@ void v2_phase_pre_vm(GameState& g, uint16_t ds_val) {
     // so that orig+v2 see same the engine's game_frame throughout the entire outer
     // frame — including sub_115d2 internal sub-frames where orig doesn't signal.
     v2_watch_phase_entry(V2_AT_PRE_VM);
-    // Arm HW WP on real_ds[0x8FB8] (row_offset[40] entry) at frame 1.
-    // We want to catch the writer that produces orig's value 0x2E20 vs shadow's 0x2D00.
-    // DISABLED: v2_watch_302 arms on real_ds[0x302] for music mute investigation.
-    // { static int _f = 0; _f++;
-    //   if (_f == 1 && v2_vm_real_ds_ptr) {
-    //       fprintf(stderr, "HW-WP-PREARM[f%d]: arming real_ds[0x8FB8] (row_offset[40])\n", _f);
-    //       v2_hw_wp_arm(v2_vm_real_ds_ptr + 0x8FB8, "real_ds[0x8FB8]");
-    //   }
-    // }
     // Snapshot ds:0x32F BEFORE pre-VM modifies it (sub_10138 INC)
     g.eng.pre_vm_transition = g.transition();
     v2_game_loop_pre_vm(g, ds_val);

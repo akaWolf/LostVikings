@@ -37,14 +37,14 @@
 // Control flow opcodes
 // ============================================================================
 
-// 0x00: Yield — save PC to v2 state, exit VM loop
-// Exact replica of sub_142b7: POP ax; si = ds:0x42; [si+0x132D] = bx; RETN
-// sub_141f7/fb/ff/4203: Skip N bytes stubs. DEAD CODE.
+// sub_141f7/fb/ff/4203: Skip N bytes stubs. DEAD CODE: no opcode's place in the table and no call leads to them.
 [[maybe_unused]] static void v2_vm_skip2_141f7(V2VM& vm) { vm.pc += 2; }   // ADD bx, 2; RETN
 [[maybe_unused]] static void v2_vm_skip3_141fb(V2VM& vm) { vm.pc += 3; }   // ADD bx, 3; RETN
 [[maybe_unused]] static void v2_vm_skip8_141ff(V2VM& vm) { vm.pc += 8; }   // ADD bx, 8; RETN
 [[maybe_unused]] static void v2_vm_skip10_14203(V2VM& vm) { vm.pc += 0xA; } // ADD bx, 0Ah; RETN
 
+// 0x00: Yield — save PC to v2 state, exit VM loop
+// Exact replica of sub_142b7: POP ax; si = ds:0x42; [si+0x132D] = bx; RETN
 static void v2_vm_op_00_yield(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     vm.obj_at(si).pc(vm.pc);  // write PC to shadow DS, exactly like original
@@ -142,33 +142,6 @@ void v2_vm_op_0F_exit(V2VM& vm) {
     v2_probe_op_0f(vm);                     // the first ten exits with the flag
     vm.g.frame_flags(vm.g.frame_flags() | FRAMEF_LOAD);
     vm.running = false;
-}
-
-// Generic skip helpers (used by various opcodes)
-[[maybe_unused]] static void v2_vm_op_skip1(V2VM& vm) { vm.pc += 1; }
-[[maybe_unused]] static void v2_vm_op_skip2(V2VM& vm) { vm.pc += 2; }
-[[maybe_unused]] static void v2_vm_op_skip3(V2VM& vm) { vm.pc += 3; }
-
-// --- Field operation helpers (for 0x61-0xBB range) ---
-// Pattern A address: indexed byte → off_30CA2 lookup → + [si+0x1995] → addr
-uint16_t v2_field_addr_A(V2VM& vm) {
-    uint8_t idx = vm.read_u8();
-    uint16_t off = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
-    uint16_t si = vm.global_r(DS_CUR_OBJ);
-    uint16_t di = (uint16_t)(off + vm.obj_at(si).partner());
-    vm.si_track = si;               // orig: MOV si,ds:42h
-    vm.di_track = di;               // orig: slot address left in DI
-    return di;
-}
-// Pattern B address: indexed byte → off_30CA2 lookup → + ds:0x42 → addr
-uint16_t v2_field_addr_B(V2VM& vm) {
-    uint8_t idx = vm.read_u8();
-    uint16_t off = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
-    return (uint16_t)(off + vm.global_r(DS_CUR_OBJ));
-}
-// Direct address: 2-byte literal address from bytecode
-[[maybe_unused]] static uint16_t v2_field_addr_D(V2VM& vm) {
-    return vm.read_u16();
 }
 
 // 0x06: Load saved alt PC — from v2 state

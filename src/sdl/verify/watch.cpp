@@ -108,7 +108,6 @@ void v2_verify_frame_begin(V2FrameBeginPoint at) {
     case V2_FRAME_BEGIN_COUNTED:
         break;
     case V2_FRAME_BEGIN_BEFORE_PUMP:
-        v2_audit_reset_fire_counters();
         break;
     case V2_FRAME_BEGIN_AFTER_PUMP:
         // AIL call-parity + OPL-stream parity barrier check (both worlds
@@ -654,12 +653,6 @@ void v2_watch_vm_frame_update(void) {
 // An effect starts in the mirror: the SFX audit's record of it (the original's side logs its own from inside
 // sub_177bb, seg000).
 void v2_watch_sfx_start(uint16_t seq, uint16_t obj) {
-    // Compute deterministic handle: same input on orig + v2 → same handle.
-    // obj from VM context (cur_obj = ds[0x42]).
-    // the engine's game_frame: engine/engine.h
-    int fire_idx = v2_audit_v2_next_fire_idx(obj);
-    uint16_t handle = v2_audit_compute_handle(seq, obj, g_engine.game_frame, fire_idx);
-    (void)handle;   // the deterministic-handle slot store is gone with the SDL pool — nothing takes the handle
     // Audit log: mirror orig sub_177bb internal audit hook (seg000:16352).
     // Orig logs from inside sub_177bb so all callers (op_sound + pause/inventory/
     // transition mirror sites) get audited. v2 must do the same here, NOT at

@@ -4895,14 +4895,6 @@ const uint16_t FT_AX_FADE[]     = { 0x0000, 0x0101, 0x3F3F, 0x4040, 0x7F7F,
 const uint16_t FT_AX_BLINK[]    = { 0, 1, 0x10, 0x11, 0x1F, 0x20, 0x21, 0xFF };
 const uint16_t FT_AX_STATE01[]  = { 0, 1, 2 };
 
-// sub_13a0e spawn unit: the tail runs the 13ae0 spawn loop over the [25F6]
-// table; the base image carries the EXE-static table. Fuzz is base-only —
-// noise in the spawn table drives sub_13809 (VM object init) on garbage
-// code_seg indices, which is the vmops unit's territory.
-[[maybe_unused]] void ft_norm_13a0e(uint8_t* img) {
-    ft_wr16(img, 0x032F, 0);   // creation gate open (orig checks it in 13809)
-}
-
 // sub_11c52 fuzz domain: the orig callees sub_1183d/sub_120d1/sub_118ad are
 // renderers indexing LUTs by DS fields — the call contract is HUD slot 0..11
 // ([443]), item id 0..0x17 ([441]), viking selector indices 0..5
@@ -12897,7 +12889,6 @@ bool ft_synth_case_14207(int nobj, uint16_t prio_n, const uint8_t* prio_q,
     memcpy(zone, g_vm_es_in, FT_VM_ZONE);
 
     memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
-    [[maybe_unused]] uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
     FtRegs in{};
     ft_scratch_load(g_synth_in);
     v2_fntest_call_sub_14207(g_scratch);

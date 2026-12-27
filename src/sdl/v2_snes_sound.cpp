@@ -674,14 +674,6 @@ void v2_snes_sound_start() {
     g_out_wr.store(0); g_out_rd.store(0);
     g_engine_on.store(true, std::memory_order_release);
 }
-void v2_snes_sound_shutdown() {
-    if (!g_engine_on.load()) return;
-    g_engine_on.store(false);
-    while (g_in_mix.load()) std::this_thread::sleep_for(std::chrono::milliseconds(1));   // a callback still inside the mix
-    if (g_loader.joinable()) g_loader.join();                                             // a set load still running
-    if (E->port_log) fclose(E->port_log);
-    delete E; E = nullptr;
-}
 namespace {
 inline bool live() { return g_engine_on.load(std::memory_order_acquire); }
 }  // namespace

@@ -552,7 +552,6 @@ bool v2_net_active() { return g_active.load(); }
 int  v2_net_delay()  { return g_delay; }
 int  v2_net_peer_count() { std::lock_guard<std::mutex> lk(g_peers_mx); return (int)g_peers.size(); }
 bool v2_net_is_host() { return g_host; }
-int  v2_net_rtt_ms() { return g_rtt_ms.load(); }
 
 const char* v2_net_status() {
     static char buf[96];

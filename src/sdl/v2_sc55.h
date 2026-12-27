@@ -15,7 +15,6 @@
 bool v2_sc55_enabled();                  // the option (v2_options.sound_mode == SoundMode::Sc55)
 bool v2_sc55_start();                    // game thread: load the ROMs once, boot the module, GS reset (idempotent); false = see v2_sc55_status()
 void v2_sc55_stop();
-bool v2_sc55_running();
 const char* v2_sc55_status();            // "SC-55mk2 running" / the last error
 void v2_sc55_observe(uint16_t status, uint16_t d1, uint16_t d2);   // always (v2_midi): tracks the channels' bank/program/controllers/pitch for a later (re)start
 void v2_sc55_service();                                             // game thread, every tick: the boot gate (channel state replayed once the firmware is up)

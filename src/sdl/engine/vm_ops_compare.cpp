@@ -110,7 +110,6 @@ void v2_vm_op_B2_calle_bit_imm(V2VM& vm) {
 // acc >= val (signed) → jump, else skip 2.
 void v2_vm_op_7E_jge_glob(V2VM& vm) {
     uint16_t val = v2_vm_read_indirect(vm);
-    [[maybe_unused]] int16_t dx = (int16_t)vm.acc - (int16_t)val;
     if ((int16_t)vm.acc >= (int16_t)val) {
         v2_vm_do_jump(vm);
     } else {

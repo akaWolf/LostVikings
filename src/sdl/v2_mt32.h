@@ -31,7 +31,6 @@
 #include <cstdint>
 
 bool v2_mt32_enabled();                 // the option (v2_options.sound_mode: MT32, or SC55 — the stream feeds it)
-const char* v2_mt32_status();           // "MT-32: ..." for the menu / toasts
 
 // game thread — the producers
 void v2_mt32_note_call(uint16_t fn_code, const uint16_t* args, int argc, uint16_t ret);   // every driver call the audible driver got (+ what it returned)

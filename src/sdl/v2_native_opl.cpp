@@ -51,8 +51,7 @@
 // every register write as "<tick> <chip> <reg> <val>" — byte-comparable
 // across runs and against the standalone interpreter smoke rig.
 //
-// Activation: V2_NATIVE_AIL=1 in the environment (checked by v2_ail_native_on
-// on the glue side; this file's entry points are inert until ticked/written).
+// This file's entry points are inert until ticked/written.
 
 #include "app/log.h"
 #include "v2_mt32.h"   // UX stage 11: the MT-32 world pump

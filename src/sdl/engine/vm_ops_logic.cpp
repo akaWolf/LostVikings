@@ -143,9 +143,9 @@ void v2_vm_op_1B_vel_obj0(V2VM& vm) {
 }
 
 // 0x61 (sub_147cb): AND [field_A + 0x14E5], acc. 1 byte.
-void v2_vm_op_61_and_partner(V2VM& vm) { uint16_t a = (uint16_t)(v2_field_addr_A(vm) + OBJ_FIELD_BASE); vm.ds_write(a, vm.ds_read(a) & vm.acc); }
+void v2_vm_op_61_and_partner(V2VM& vm) { uint16_t a = v2_vm_indexed_1995_target(vm); vm.ds_write(a, vm.ds_read(a) & vm.acc); }
 // 0x65 (sub_14827): XOR [field_B + 0x14E5], acc. 1 byte.
-void v2_vm_op_65_xor_self(V2VM& vm) { uint16_t a = (uint16_t)(v2_field_addr_B(vm) + OBJ_FIELD_BASE); vm.ds_write(a, vm.ds_read(a) ^ vm.acc); }
+void v2_vm_op_65_xor_self(V2VM& vm) { uint16_t a = v2_vm_indexed_field_b_target(vm); vm.ds_write(a, vm.ds_read(a) ^ vm.acc); }
 
 // 0x15 (sub_150fc): Relative position to active viking → 2 sub_154bf writes. 1 byte.
 void v2_vm_op_15_delta_active_vik(V2VM& vm) {

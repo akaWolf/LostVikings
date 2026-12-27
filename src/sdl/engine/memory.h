@@ -20,8 +20,6 @@ uint8_t* v2_vm_get_shadow_ds();
 // real-vs-shadow diagnostic compares.
 uint8_t* v2_vm_get_real_ds();
 
-// Sync shadow DS from real DS before rendering. Call right before v2_draw_tiles.
-void v2_vm_sync_for_render();
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The level's segments
@@ -98,9 +96,8 @@ struct V2FarMemory {
     uint8_t fs[V2_FS_SHADOW_SIZE];
     uint8_t sprite[V2_SPRITE_SHADOW_SIZE];
     // a loader has filled the segment (the game build's passes and probes ask before they read one)
-    bool tilemap_valid, tilegfx_valid, animdata_valid, gs_valid, gs_tiledata_valid, sound_valid, chunk_valid, fs_valid;
+    bool animdata_valid, gs_valid, chunk_valid, fs_valid;
     uint32_t sprite_base;    // the linear address the sprite buffer starts at: the sprite segment << 4
-    bool sprite_active;
     uint32_t sprite_loaded_end, tilegfx_loaded_end, tilemap_loaded_end, fs_stream_end, fs_loaded_end;   // (above)
     // the control block of each allocation once a far store has reached it (memory.cpp v2_dos_mcb)
     uint8_t mcb[V2_DOS_BLOCKS][16];
@@ -121,24 +118,13 @@ struct V2FarMemory {
 
 // The game's engine's segments, for what has no state at hand: the function tests' runners, the verification.
 uint8_t* v2_vm_get_shadow_tilemap();
-bool v2_vm_is_tilemap_shadow_valid();
 uint8_t* v2_vm_get_shadow_tilegfx();
-bool v2_vm_is_tilegfx_shadow_valid();
 // V2 VM shadow animation data (ds:0x2E67)
 uint8_t* v2_vm_get_shadow_animdata();
-bool v2_vm_is_animdata_shadow_valid();
 // V2 VM shadow GS segment (ds:0x2E61, tile masks)
 uint8_t* v2_vm_get_shadow_gs();
-bool v2_vm_is_gs_shadow_valid();
-// V2 VM shadow sound data (ds:0x2E6B)
-uint8_t* v2_vm_get_shadow_sound();
-bool v2_vm_is_sound_shadow_valid();
 // V2 VM shadow chunk buffer (ds:0x2E77)
 uint8_t* v2_vm_get_shadow_chunk();
-bool v2_vm_is_chunk_shadow_valid();
-// V2 VM shadow sprite data — 256KB buffer for decompressed sprites.
-// Returns pointer to shadow sprite data if the address falls in shadow range, else nullptr.
-uint8_t* v2_vm_get_shadow_sprite(uint32_t linear_addr);
 // V2 VM shadow GS tile data segment (ds:0x2E5D): the per-tile lookup data sub_173c7 builds FS from
 uint8_t* v2_vm_get_shadow_gs_tiledata();
 

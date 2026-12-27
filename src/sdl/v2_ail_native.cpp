@@ -35,11 +35,9 @@ using ST = ail::state_table;   // a sequence's state: [si].status of the source 
 // ---------------------------------------------------------------------------
 // Far memory (timbre cache, sequence state) lives OUTSIDE the blob — the
 // native port reaches it through a read hook (seg:off -> byte), far writes (the sequence state struct is game
-// memory) through a write hook; the XMIDI callback (controller 0x77) — the blob far-calls cs:0x2957 with
-// ds=cs:0x2955 — is routed through a hook as well.
+// memory) through a write hook.
 typedef uint8_t (*nat_far_rd_fn)(uint16_t seg, uint16_t off);
 typedef void (*nat_far_wr_fn)(uint16_t seg, uint16_t off, uint8_t val);
-typedef void (*nat_cb77_fn)(uint16_t seq_handle, uint16_t value);
 // Built-in far resolver for the LIVE integration: paragraph ranges into
 // host memory, the same shape as the interpreter's segment map. Explicit
 // hooks (the unit judge) take precedence when installed.
@@ -59,7 +57,6 @@ struct V2NatWorld {
     nat_far_rd_fn far_rd = nullptr;
     nat_far_wr_fn far_wr = nullptr;
     NatSeg map[8]; int map_n = 0;
-    nat_cb77_fn cb77 = nullptr;
     // The blob records its own code segment (fn64 stores cs at device_name_s,
     // cs:0xD1, and returns the descriptor DDT as cs:0xC7). The native port carries that identity
     // as a configurable value so images stay byte-comparable with any executor.
@@ -556,10 +553,6 @@ static inline void fw16(uint16_t seg, uint16_t off, uint16_t v) {
     fw8(seg, off, (uint8_t)v); fw8(seg, (uint16_t)(off + 1), (uint8_t)(v >> 8));
 }
 
-// XMIDI callback (controller 0x77) — the blob far-calls cs:0x2957 with
-// ds=cs:0x2955; the native port routes it through a hook.
-void v2_ailnat_set_cb77(nat_cb77_fn f) { g_natw->cb77 = f; }
-
 // ---------------------------------------------------------------------------
 // 2477: note-off scan — every active slot holding (channel, note).
 // ---------------------------------------------------------------------------
@@ -950,10 +943,9 @@ uint16_t v2_ailnat_xmidi_control_2ee9(uint16_t sg, uint16_t so,
     }
     case ail::CALLBACK_TRIG:                      // 2FD7 callback trigger
         fw16(sg, (uint16_t)(so + ST::cur_callback), dl);
-        if ((uint16_t)(rd16n(ail::trigger_fn) | rd16n((ail::trigger_fn + 2))) != 0) {
-            if (g_natw->cb77)
-                g_natw->cb77(fr16(sg, (uint16_t)(so + ST::seq_handle)), dl);
-        }
+        // 2FE0.. with a callback installed (cs:2957h) the driver calls it — far, ds = cs:2955h, the sequence's handle
+        // and the value pushed. fn BDh installs one (v2_ailnat_fnBD_install_callback_37ae), and no code of the game
+        // calls that: its stub in seg002 (0D2Fh) has no reference. The port has nothing at a far address to call.
         return 3;
     case ail::FOR_LOOP: {                         // 3004 FOR: push loop point
         uint16_t sl = 0;

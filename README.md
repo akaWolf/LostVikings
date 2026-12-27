@@ -184,6 +184,16 @@ the engine);
 file declares another file's function or variable for itself — `make
 declarations-check` (`tests/declarations_check.py`, a text scan the CI runs).
 
+Every function has a caller: `make unused-functions-check`
+(`tests/unused_functions_check.py`, a text scan the CI runs). A replica of a
+procedure the port has nothing to call for — an interrupt's vector, a busy
+wait — stays, marked `[[maybe_unused]]`, with the procedure named above it.
+
+A replica carries the address of its original at the end of its name
+(`v2_apply_velocity_1386b` is sub_1386B). `docs2/ref/V2_FUNCTION_NAMES.md`
+lists them by address; `make replica-names` writes the table from the
+sources, and the CI holds it to them.
+
 The environment variables the sources read — debug traces and dumps, the
 test hooks, the switches of the function tests — are read through
 `src/sdl/debug/vars.h` (`dbg::is_set("V2_LADDER_TRACE")` and its kin) and

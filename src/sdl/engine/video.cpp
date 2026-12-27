@@ -297,6 +297,34 @@ static void v2_page_copy_row_1712b(GameState& g) {
 // Then JMP loc_1CF39 → complex glyph rendering dispatch (switch on glyph pixel pattern).
 // Each dispatch path: OUT(0x3C4, plane); writes to es:0xA000 via indexed addressing.
 // All writes go to VGA (es) and cs temporaries — NO DS writes.
+//
+// Verified with seg003 lines 3116-3142 (eip 0x193D..0x1966).
+// Renders one glyph (72 bytes: 8 strips x 9 bytes) to VGA.
+//
+// Glyph data offset computation:
+//   si = si_glyph;
+//   si <<= 3;                    // SHL si, 3
+//   bx = si;                     // save si*8
+//   si <<= 3;                    // SHL si, 3 (now si = original * 64)
+//   si += bx;                    // si = original * 72 (9 bytes/strip x 8 strips)
+//   si += 0x687E;                // glyph data table base in seg003 code segment
+//
+// VGA setup:
+//   cs:word_1C830 = 0xFFFF;      // full mask (no clipping)
+//   cs:word_1C834 = 0;           // no vertical clip
+//   cs:word_1C832 = 0;           // no horizontal clip
+//   cs:byte_1C83A = 4;           // 4 strips per plane pass
+//
+// JMP loc_1CF39: glyph pixel render dispatcher.
+// For each of 8 strips (4 per plane pass x 2 passes):
+//   mask = cs:[si]; si++;         // 1 mask byte: bits 7-0 control 8 pixel columns
+//   data[0..7] = cs:[si..si+7]; si += 8;  // 8 data bytes
+//   For each set bit N in mask (7 downto 0):
+//     OUT(0x3C4, plane_for_column_N);  // select VGA write plane
+//     es:[di + col_offset] = data[N];  // write pixel byte to VGA
+//   di += 0x56;                  // advance to next VGA scanline
+//
+// All writes to es:0xA000 (VGA) and cs temporaries. NO DS/FS writes.
 static void v2_glyph_draw_1e16d(GameState& g, uint16_t si_glyph, uint16_t di_vga) {
     // shadow-VGA: replay the orig glyph render into the shadow VGA at the EXACT
     // orig address stream. Glyph data: ds:0x687E + idx*72 (mask at [si-1] =
@@ -326,36 +354,6 @@ static void v2_glyph_draw_1e16d(GameState& g, uint16_t si_glyph, uint16_t di_vga
             }
         }
     }
-    // (original doc kept below — VGA out/write map of the orig routine)
-}
-[[maybe_unused]] static void v2_glyph_draw_1e16d_doc(GameState& /*g*/, uint16_t /*si_glyph*/, uint16_t /*di_vga*/) {
-    // Verified with seg003 lines 3116-3142 (eip 0x193D..0x1966).
-    // Renders one glyph (72 bytes: 8 strips x 9 bytes) to VGA.
-    //
-    // Glyph data offset computation:
-    //   si = si_glyph;
-    //   si <<= 3;                    // SHL si, 3
-    //   bx = si;                     // save si*8
-    //   si <<= 3;                    // SHL si, 3 (now si = original * 64)
-    //   si += bx;                    // si = original * 72 (9 bytes/strip x 8 strips)
-    //   si += 0x687E;                // glyph data table base in seg003 code segment
-    //
-    // VGA setup:
-    //   cs:word_1C830 = 0xFFFF;      // full mask (no clipping)
-    //   cs:word_1C834 = 0;           // no vertical clip
-    //   cs:word_1C832 = 0;           // no horizontal clip
-    //   cs:byte_1C83A = 4;           // 4 strips per plane pass
-    //
-    // JMP loc_1CF39: glyph pixel render dispatcher.
-    // For each of 8 strips (4 per plane pass x 2 passes):
-    //   mask = cs:[si]; si++;         // 1 mask byte: bits 7-0 control 8 pixel columns
-    //   data[0..7] = cs:[si..si+7]; si += 8;  // 8 data bytes
-    //   For each set bit N in mask (7 downto 0):
-    //     OUT(0x3C4, plane_for_column_N);  // select VGA write plane
-    //     es:[di + col_offset] = data[N];  // write pixel byte to VGA
-    //   di += 0x56;                  // advance to next VGA scanline
-    //
-    // All writes to es:0xA000 (VGA) and cs temporaries. NO DS/FS writes.
 }
 
 // sub_1C939 / loc_1C939 (seg003): VGA flagged tile render with mask.
@@ -407,6 +405,39 @@ static void v2_vga_masked_tile(GameState& g, uint16_t tile_word, uint16_t di_vga
         }
     }
 }
+// Verified with seg003 lines 65-310 (eip 0x0109..0x0540).
+// Renders flagged/animated tile with transparency mask to VGA.
+// Called from sub_1C8F1 when fs:[di] has bit 3 set.
+//
+// VGA address computation:
+//   row = 0x19 - bx + ds:0x2581;  // tile row in scroll coords
+//   col = 0x2B - cx + ds:0x257F;  // tile col in scroll coords
+//   page_row = row*2 + ds:0x92F9; // page-relative row index
+//   vga_base = ds:[page_row - 0x7608]; // VGA row base from lookup table
+//   di = vga_base + col*2 + 8;    // VGA destination offset
+//
+// Segment setup:
+//   gs = ds:0x2E61;               // tile mask segment
+//   ds = ds:0x2E5F;               // tile GFX segment
+//   es = 0xA000;                  // VGA
+//   ecx = (si & 0xFFC0) >> 3;    // mask data offset (same tile index, mask table)
+//
+// Flip dispatch (si & 0x30):
+//   0x00 (loc_1C99B): normal
+//     For each plane P = {0x0102, 0x0202, 0x0402, 0x0802}:
+//       OUT(0x3C4, P);
+//       mask = gs:[ecx + plane_offset];  // 1-byte transparency mask per plane
+//       Dispatch by mask value (jpt_1C9B1, 256-entry jump table):
+//         For each set bit in mask: es:[di + row*0x56] = ds:[tile_off + row*2]
+//         For each clear bit: skip (transparent, leave existing VGA pixel)
+//   0x10 (loc_1CA91): hflip — OUT planes 0x0802 .. 0x0102, the handlers of the table at cs:1B70h
+//   0x20 (loc_1CB87): vflip — the lower strip first (di + 0x158), the handlers of the table at cs:1D70h
+//   0x30 (loc_1CC81): hflip+vflip — both, the handlers of the table at cs:1F70h
+//   (`test si, 30h / jz loc_1C99B`; `test si, 20h / jz loc_1CA91`; `test si, 10h / jz loc_1CB87`;
+//   `jmp loc_1CC81`)
+//
+// POP ds, es; RETF
+// All writes to VGA (es:0xA000). NO DS/FS writes.
 static void v2_masked_tile_1c939(GameState& g, uint16_t fs_val, uint16_t row_vis, uint16_t col_vis) {
     // shadow-VGA: VGA address per orig loc_1C939 (eips 0x110..0x137):
     //   di = LUT[(row_vis+2581)*2 + 92F9 − 0x7608] + (((col_vis+257F)*2)+8)&~1
@@ -416,41 +447,6 @@ static void v2_masked_tile_1c939(GameState& g, uint16_t fs_val, uint16_t row_vis
     uint16_t base = g.word((uint16_t)(idx - 0x7608));
     uint16_t di_vga = (uint16_t)(base + (uint16_t)(((uint16_t)(cw * 2 + 8)) & 0xFFFE));
     v2_vga_masked_tile(g, fs_val, di_vga);
-}
-[[maybe_unused]] static void v2_masked_tile_1c939_doc(GameState& /*g*/, uint16_t /*fs_val*/, uint16_t /*di_fs*/) {
-    // Verified with seg003 lines 65-310 (eip 0x0109..0x0540).
-    // Renders flagged/animated tile with transparency mask to VGA.
-    // Called from sub_1C8F1 when fs:[di] has bit 3 set.
-    //
-    // VGA address computation:
-    //   row = 0x19 - bx + ds:0x2581;  // tile row in scroll coords
-    //   col = 0x2B - cx + ds:0x257F;  // tile col in scroll coords
-    //   page_row = row*2 + ds:0x92F9; // page-relative row index
-    //   vga_base = ds:[page_row - 0x7608]; // VGA row base from lookup table
-    //   di = vga_base + col*2 + 8;    // VGA destination offset
-    //
-    // Segment setup:
-    //   gs = ds:0x2E61;               // tile mask segment
-    //   ds = ds:0x2E5F;               // tile GFX segment
-    //   es = 0xA000;                  // VGA
-    //   ecx = (si & 0xFFC0) >> 3;    // mask data offset (same tile index, mask table)
-    //
-    // Flip dispatch (si & 0x30):
-    //   0x00 (loc_1C99B): normal
-    //     For each plane P = {0x0102, 0x0202, 0x0402, 0x0802}:
-    //       OUT(0x3C4, P);
-    //       mask = gs:[ecx + plane_offset];  // 1-byte transparency mask per plane
-    //       Dispatch by mask value (jpt_1C9B1, 256-entry jump table):
-    //         For each set bit in mask: es:[di + row*0x56] = ds:[tile_off + row*2]
-    //         For each clear bit: skip (transparent, leave existing VGA pixel)
-    //   0x10 (loc_1CA91): hflip — OUT planes 0x0802 .. 0x0102, the handlers of the table at cs:1B70h
-    //   0x20 (loc_1CB87): vflip — the lower strip first (di + 0x158), the handlers of the table at cs:1D70h
-    //   0x30 (loc_1CC81): hflip+vflip — both, the handlers of the table at cs:1F70h
-    //   (`test si, 30h / jz loc_1C99B`; `test si, 20h / jz loc_1CA91`; `test si, 10h / jz loc_1CB87`;
-    //   `jmp loc_1CC81`)
-    //
-    // POP ds, es; RETF
-    // All writes to VGA (es:0xA000). NO DS/FS writes.
 }
 
 // If bit 3 also set: render flagged tile to VGA — VGA only, skipped for v2.
@@ -1775,11 +1771,6 @@ void v2_page_flip_16775(GameState& g) {
     v2_compose_page(v2_current_ds_val, g.word(0x92F9));
     // VGA buffer swap (equivalent of page flip)
     v2_swap_render_buf(g);
-}
-
-[[maybe_unused]] static void v2_do_render_and_swap(GameState& g) {
-    v2_do_render(g);
-    v2_page_flip_16775(g);
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.

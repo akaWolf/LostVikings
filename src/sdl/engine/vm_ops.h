@@ -7,8 +7,6 @@
 struct V2VM;
 
 void v2_vm_ch67_ub_guard(V2VM& vm, const char* site);
-uint16_t v2_field_addr_A(V2VM& vm);
-uint16_t v2_field_addr_B(V2VM& vm);
 uint16_t v2_vm_indexed_1995_target(V2VM& vm);   // Helper: compute indexed+1995 write target address.
 uint16_t v2_vm_indexed_field_b_target(V2VM& vm);
 uint16_t v2_vm_bittest_153ea(V2VM& vm);   // sub_153ea / sub_15403 / sub_1542a / sub_15445 — bit-test core family.

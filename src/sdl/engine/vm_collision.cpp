@@ -133,29 +133,6 @@ bool v2_vm_obj_search_up_15fb1(V2VM& vm, uint16_t filter_si, uint16_t obj_di);
 bool v2_vm_obj_search_left_15de5(V2VM& vm, uint16_t filter_si, uint16_t obj_di);
 bool v2_vm_obj_search_right_15df2(V2VM& vm, uint16_t filter_si, uint16_t obj_di);
 
-// Helper: vikings-only object search wrapper.
-// Temporarily sets ds:0x372=6 (only search 3 vikings), runs search, restores.
-// Used by 0xC0-0xC6 opcodes.
-[[maybe_unused]] static void v2_vm_vikings_obj_search(V2VM& vm, uint16_t off_c8e_idx,
-    void (*search_fn)(V2VM&, uint16_t, uint16_t)) {
-    vm.ds_write(DS_SEARCH_RES_SLOT, 0xFFFF);
-    uint16_t saved_372 = vm.ds_read(DS_OBJ_COUNT);
-    vm.ds_write(DS_OBJ_COUNT, 6);
-    uint8_t filter = vm.read_u8();
-    uint16_t di = vm.global_r(DS_CUR_OBJ);
-    // Manually handle different search functions
-    (void)search_fn; (void)filter; (void)di;
-    vm.ds_write(DS_OBJ_COUNT, saved_372);
-    // off_30C8E dispatch
-    if (off_c8e_idx == 0) {
-        if (vm.carry) { uint16_t target = vm.es.word(vm.pc); vm.pc = target; }
-        else { vm.pc += 2; }
-    } else {
-        if (vm.carry) { vm.pc += 2; }
-        else { v2_vm_do_call_jump(vm); }
-    }
-}
-
 // 0xC0 (sub_1518a): vikings-only sub_15fbe (Y_end+1) + off_30C8E[0]. 1 byte.
 void v2_vm_op_C0_j_scan_c0(V2VM& vm) {
     vm.ds_write(DS_SEARCH_RES_SLOT, 0xFFFF);
@@ -399,7 +376,6 @@ static bool v2_vm_tile_search(V2VM& vm, uint16_t filter_si, uint16_t obj_di, uin
     vm.ds_write(DS_SCRATCH_34, filter_si);
     uint16_t x_right = vm.g.obj_at(obj_di).bbox_x1();
     uint16_t x_left = vm.g.obj_at(obj_di).bbox_x0();
-    [[maybe_unused]] uint16_t table_end = vm.global_r(DS_OBJ_COUNT);
 
     for (uint16_t si = x_left; ; ) {
         // sub_14199: tile type lookup at (si/16, y_start/16)
@@ -691,9 +667,6 @@ static void v2_vm_xsnap_1592d(V2VM& vm, uint16_t di, uint16_t ax) {
 // Entry points for loc_159f6:
 static bool v2_vm_tile_search_right_159df(V2VM& vm, uint16_t filter_si, uint16_t obj_di) {
     return v2_vm_tile_scan_x_159f6(vm, filter_si, obj_di, vm.obj_at(obj_di).bbox_x1() + 1);
-}
-[[maybe_unused]] static bool v2_vm_tile_search_x_159df_at(V2VM& vm, uint16_t filter_si, uint16_t obj_di, uint16_t x) {
-    return v2_vm_tile_scan_x_159f6(vm, filter_si, obj_di, x);
 }
 
 // loc_15dfd: X-axis object search core (common for sub_15df2 and sub_15de5). It begins at the store of the probe

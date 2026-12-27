@@ -17481,7 +17481,7 @@ cs=0x1a2;eip=0x00793b; 	X(PUSH(si));	// 17557 push    si ;~ 01A2:793B
 cs=0x1a2;eip=0x00793c; 	X(PUSH(*(dw*)(raddr(ds,si-0x66F4))));	// 17558 push    word ptr [si-66F4h] ;~ 01A2:793C
 cs=0x1a2;eip=0x007940; 	X(PUSH(*(dw*)(raddr(ds,0x98E6))));	// 17559 push    word ptr ds:98E6h ;~ 01A2:7940
  // SDL replacement for AIL sub_1C79F (stop_sequence): mark slot need_close.
- // Handle is at ds:[si-0x66F4] (deterministic from v2_audit_compute_handle).
+ // Handle is at ds:[si-0x66F4].
 cs=0x1a2;eip=0x007944; 	J(CALLF(sub_1c79f,0));	// 17560 call    sub_1C79F ;~ 01A2:7944
 cs=0x1a2;eip=0x007949; 	T(ADD(sp, 4));	// 17561 add     sp, 4 ;~ 01A2:7949
 cs=0x1a2;eip=0x00794c; 	X(POP(si));	// 17562 pop     si ;~ 01A2:794C

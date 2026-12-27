@@ -112,18 +112,6 @@ int16_t v2_fntest_call_delta(int which, int16_t d) {
     return which == 0 ? v2_delta_1227e(d)
          : which == 1 ? v2_delta_122c0(d) : v2_delta_122f3(d);
 }
-// Units 33-36: spawn/despawn slot family — pure DS leaf mirrors, no VM state.
-// which: 0=sub_13c0c (despawn cull), 1=sub_13d68 (slot run alloc, returns CF),
-//        2=sub_13dd6 (slot init), 3=sub_13e15 (slot size/type init).
-int32_t v2_fntest_call_snapfam(uint8_t* test_shadow, int which, uint16_t si) {
-    GameState w{test_shadow};
-    switch (which) {
-    case 0: v2_despawn_bounds_13c0c(w); return -1;
-    case 1: return v2_slot_alloc_13d68(w, si) ? 1 : 0;
-    case 2: v2_slot_init_13dd6(w, si); return -1;
-    default: v2_slot_size_init_13e15(w, si); return -1;
-    }
-}
 void v2_fntest_call_sub_13dd6(uint8_t* test_shadow, uint16_t si) {
     GameState w{test_shadow};
     v2_slot_init_13dd6(w, si);

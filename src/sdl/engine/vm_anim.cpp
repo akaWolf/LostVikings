@@ -430,7 +430,6 @@ bool v2_vm_exec_anim_cmd(V2VM& vm, uint16_t handler, uint16_t& anim_bx, uint8_t 
             // Destination setup in v2 shadow sprite buffer
             uint16_t dst_seg = subs.spr_seg();
             uint16_t dst_off = subs.spr_off() - 1;
-            [[maybe_unused]] uint32_t dst_abs = ((uint32_t)dst_seg << 4) + dst_off;
 
             // dst_seg may be the sprite segment (0x2E73) OR another segment (gs_tiledata etc.)
             const uint8_t* dst_base = V2Seg(vm.g, dst_seg).base;                  // (for the probe below)

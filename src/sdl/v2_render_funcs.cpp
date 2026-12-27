@@ -390,13 +390,6 @@ int v2_vga_parity_check(const uint8_t* real_drawbuffer, int log_limit) {
     return diffs;
 }
 
-void v2_chunk_bg_update_from_render() {
-    V2Frame& frame = v2_render_eng().frame;
-    v2_fbw = 320;   // UX stage 9 step 4: a chunk screen's frame is the 320-px raster (the backup below is 320-stride)
-    memcpy(frame.chunk_bg_backup, frame.render_buf, 320 * 176);
-    frame.chunk_bg_valid = true;
-}
-
 // v2 shadow DAC: byte-exact model of the VGA DAC state, updated by
 // the v2 mirrors of the orig OUT 3C8/3C9 sites from SHADOW data — the same
 // sites whose setPalette mirrors feed drawPalette on the orig side:
@@ -412,7 +405,9 @@ void v2_chunk_bg_update_from_render() {
 
 // the orig side's draw info (render.h myDrawInfo): the V2_VGA_DUMP forensics below writes its VGA
 // memory next to the shadow VGA (same layout)
+#ifndef V2_ONLY
 static void v2_dbg_role_bases(const GameState& g, uint16_t rb[3]);   // below v2_effective_camera
+#endif
 
 static void v2_publish_dac_palette_locked(void);   // below: the DAC into the presenter's palette, v2_display_mutex held
 void v2_swap_render_buf(GameState& g) {
@@ -861,9 +856,10 @@ void v2_camera_shake(const GameState& g, int* dx, int* dy) {
     *dx = (int)(int16_t)c.x_eff - (int)(int16_t)g.viewport_x();
     *dy = (int)(int16_t)c.y_eff - (int)(int16_t)g.viewport_y();
 }
+#ifndef V2_ONLY
 // debug (V2_VGA_DUMP): the window base of each page role (0 / 0x34 / 0x68) by the
 // sub_16775 formula — LUT[0x89F8 + role + (y>>3)*2] + LUT[0x8E58 + (y&7)*2] + (x>>2) + 8
-[[maybe_unused]] static void v2_dbg_role_bases(const GameState& g, uint16_t rb[3]) {
+static void v2_dbg_role_bases(const GameState& g, uint16_t rb[3]) {
     V2Camera cam = v2_effective_camera(g);
     const int ye = (int)(int16_t)cam.y_eff, xe = (int)(int16_t)cam.x_eff;
     for (int r = 0; r < 3; r++) {
@@ -872,6 +868,7 @@ void v2_camera_shake(const GameState& g, int* dx, int* dy) {
                            g.word((uint16_t)(0x8E58 + ((ye & 7) * 2))) + (xe >> 2) + 8);
     }
 }
+#endif
 
 // UX stage 2: the SNES parallax layer under the level tiles (display lane).
 // par = (viewport * f) >> 8 per axis (8.8 multiplier from the head), the
@@ -2231,19 +2228,6 @@ void v2_page_list_draw(uint16_t page, const V2DrawCmd& cmd0) {
     v2_pl_hist(page, L);
     if (v2_pl_trace_on(cmd.slot)) v2_log(Log::Render, "V2-PL f%d draw page=%02X slot=%02X xy=(%d,%d) off=%04X t=%d epoch=%u n=%d\n", g_engine.game_frame, page, cmd.slot, cmd.x, cmd.y, cmd.off, cmd.type, cmd.epoch, L.n);
 }
-// sub_1DF6A part 2: the rotated-in background page is cleaned of every cell that ever
-// carried a sprite (render-map bit 1) — no sprite survives on it
-void v2_page_list_clear(uint16_t page) {
-    V2Pages& pages = v2_render_eng().pages;
-    if (g_pl_trace_slot >= 0) v2_log(Log::Render, "V2-PL f%d clear page=%02X n=%d\n", g_engine.game_frame, page, pages.list[v2_page_idx(page)].n);
-    pages.list[v2_page_idx(page)].n = 0;
-}
-// sub_16880: the level transition clears the VGA
-void v2_page_lists_clear_all(void) {
-    V2Pages& pages = v2_render_eng().pages;
-    if (g_pl_trace_slot >= 0) v2_log(Log::Render, "V2-PL f%d clear-all\n", g_engine.game_frame);
-    for (int i = 0; i < 3; i++) pages.list[i].n = 0;
-}
 
 // The frame of a flip: what the shown page holds. Tiles from the map at the camera (the
 // chunk picture on a chunk screen), the page's sprite list in its order, the flagged
@@ -2407,7 +2391,6 @@ static void v2_draw_sprites_impl(uint16_t ds_val, int late_gate, int only_obj) {
     V2Camera cam = v2_effective_camera(g);
     int viewport_x = (int)(int16_t)cam.x_eff;
     int viewport_y = (int)(int16_t)cam.y_eff;
-    [[maybe_unused]] static int spr_dbg = 0; spr_dbg++;
     // The late layer draws the pass's own late set when the sub_1dd9c mirror reported it
     // (v2_late_list_begin/add, the mirror's dispatch order) — the decision the pass made,
     // not a re-derivation from the state after it (a count that reached 0 in the pass, a

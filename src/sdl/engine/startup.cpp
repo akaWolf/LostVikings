@@ -468,7 +468,6 @@ void v2_startup(GameState& g) {
 // Still used for segment data copy and for verification (v2_vm_real_ds_ptr).
 void v2_vm_init_shadow_early(uint16_t ds_val) {
     if (!v2_m2c_base) return;
-    [[maybe_unused]] uint8_t* ds = v2_m2c_base + ((uint32_t)ds_val << 4);
     v2_current_ds_val = ds_val;
 #ifdef V2_ONLY
     // V2_ONLY: orig m2c main loop disabled, real DS not updated per-frame.
@@ -477,34 +476,12 @@ void v2_vm_init_shadow_early(uint16_t ds_val) {
     v2_vm_real_ds_ptr = nullptr;
     v2_log_out(Log::Game, "V2: init_shadow_early: V2_ONLY mode — real DS verify disabled\n");
 #else
-    v2_vm_real_ds_ptr = ds;
+    v2_vm_real_ds_ptr = v2_m2c_base + ((uint32_t)ds_val << 4);
     // DS is NOT copied — loaded from ds_static.bin + v2_startup instead.
     // Only set real_ds_ptr for verification comparisons.
     v2_log_out(Log::Game, "V2: init_shadow_early: real DS at 0x%04X (for verify only)\n", ds_val);
 #endif
     // (HW WP disabled — using ANIMDATA full compare instead.)
-}
-
-void v2_vm_run_init(GameState& g, uint16_t ds_val) {
-    if (!g.eng.world_loaded) return;
-    v2_vm_init_table(); // ensure VM opcode table initialized before sub_115d2
-    v2_current_ds_val = ds_val;
-#ifndef V2_ONLY
-    // Don't reset real_ds_ptr in V2_ONLY mode — keep nullptr to disable verify.
-    v2_vm_real_ds_ptr = v2_m2c_base + ((uint32_t)ds_val << 4);
-#endif
-    v2_log_out(Log::Game, "V2: running v2_load_level_11080 on shadow DS (level=%d)...\n", g.eng.current_level);
-    v2_log_out(Log::Game, "V2: shadow seg ptrs: ES=%04X TG=%04X AN=%04X GS=%04X FS=%04X CH=%04X\n",
-           g.seg_tilemap(), g.seg_tilegfx(),
-           g.seg_anim(), g.seg_gs(),
-           g.seg_fs(), g.seg_chunk());
-    v2_load_level_11080(g);
-    // Mirror orig seg000.cpp:1934 eip 0x18 (right after first CALL sub_11080):
-    //   MOV word_3287C, 1   ; arms vsync counter for first main-loop iteration
-    // Without this, shadow[0xA39C]=0 (last sub_10130 in fade-in DECd it) while
-    // real[0xA39C]=1 → 1-byte verify diff at frame 1.
-    g.vsync_count(1);
-    v2_log_out(Log::Game, "V2: v2_load_level_11080 complete, level=%d\n", g.eng.current_level);
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.

@@ -14,8 +14,5 @@ void v2_exit_reports_off();
 // ---------------------------------------------------------------------------------------------------------------------
 // Between the engine's files
 // ---------------------------------------------------------------------------------------------------------------------
-uint16_t v2_audit_compute_handle(uint16_t seq, uint16_t obj, int frame, int fire_idx);
-void v2_audit_reset_fire_counters();
-int v2_audit_v2_next_fire_idx(uint16_t obj);
 void v2_audit_check_frame_end();
 void v2_audit_periodic();

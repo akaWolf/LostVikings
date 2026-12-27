@@ -30,7 +30,7 @@ std::atomic<bool> g_on{false};     // the module runs (ROMs loaded, work thread 
 uint8_t g_fifo[0x10000]; uint32_t g_fifo_wr = 0, g_fifo_rd = 0; bool g_fifo_overflow = false;   // the MT-32 world's bytes while the firmware boots
 std::atomic<bool> g_ready{false};  // its firmware has booted (lcd_stub's signal) and the channel state is replayed
 uint32_t g_t0 = 0;                // SDL ticks at start
-[[maybe_unused]] std::atomic<uint64_t> g_events{0}, g_frames_pulled{0};
+std::atomic<uint64_t> g_frames_pulled{0};
 bool trace_on() { static const bool on = dbg::has_value("V2_SC55_TRACE"); return on; }   // V2_SC55_TRACE=1: boot / UART / ring diagnostics on stderr
 std::mutex g_mix_mtx;             // start/stop (game thread) vs mix (audio thread): the ring lives only while running
 bool g_loaded = false;
@@ -38,7 +38,6 @@ char g_status[160] = "SC-55: off";
 }  // namespace
 
 bool v2_sc55_enabled() { return v2_options.sound_mode.load() == SoundMode::Sc55; }
-bool v2_sc55_running() { return g_on.load(std::memory_order_acquire); }
 const char* v2_sc55_status() { return g_status; }
 
 // ---------------------------------------------------------------------------

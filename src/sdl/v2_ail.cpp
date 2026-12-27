@@ -34,11 +34,8 @@
 // itself updates shadow_ds[0x9950..] exactly like the DOS driver updated the
 // real DS.
 //
-// Activation: V2_NATIVE_AIL=1 and V2_ONLY build — in default (verify) mode
-// the orig world plays SDL adlmidi and v2 mirrors muted slots; running the
-// native driver there would desync shadow DS from real DS. The test-mode
-// symmetric design (a second interpreter instance fed from real memory) is a
-// later stage.
+// In test mode the original's world drives an instance of its own, fed from its own memory (v2_ail_orig_bridge):
+// both worlds make the same calls and take the same ticks, and the DS verify compares what the driver wrote.
 
 #include "v2_midi.h"        // UX stage 11: the MIDI lane on the audible instance
 #include <atomic>
@@ -323,11 +320,8 @@ int v2_ail_native_on() {
     // REAL world drives the same interpreted driver through the sub_1bec2
     // bridge (audible) — same call+tick order in both worlds gives
     // byte-equal driver state, checked by the DS verify.
-    // V2_NATIVE_AIL=0 is the emergency fallback while the legacy SDL channel
-    // is being dismantled. The unit world stays OFF: synthetic DS holds
-    // garbage segment words and must never boot the interpreter.
-    // The emergency fallback env gate is gone with the legacy channel —
-    // native is unconditional outside the unit world.
+    // The unit world stays OFF: synthetic DS holds garbage segment words and
+    // must never boot the interpreter. Native is unconditional outside it.
     return !v2_fntest_running;
 }
 
@@ -880,9 +874,10 @@ void v2_ail_sink_publish(uint8_t* base, uint16_t blob_seg,
     g_sink_base.store(base, std::memory_order_release);
 }
 
+#ifndef HEADLESS   // a headless build has no audio device and no consumer (v2_ail_orig_bridge)
 // Game-thread side: enqueue one bridged call for the sink. Drop-on-full is
 // loud — a lost start/stop desyncs what the user HEARS (never the verify).
-[[maybe_unused]] static void v2_ail_sink_note_call(uint16_t off, const uint16_t* args, int argc) {
+static void v2_ail_sink_note_call(uint16_t off, const uint16_t* args, int argc) {
     size_t wr = g_sink_wr.load(std::memory_order_relaxed);
     size_t nx = (wr + 1) & (SINK_RING - 1);
     if (nx == g_sink_rd.load(std::memory_order_acquire)) {
@@ -899,6 +894,7 @@ void v2_ail_sink_publish(uint8_t* base, uint16_t blob_seg,
     for (int i = 0; i < c.argc; i++) c.args[i] = args[i];
     g_sink_wr.store(nx, std::memory_order_release);
 }
+#endif
 
 // --- everything below runs on the AUDIO thread only ------------------------
 static bool     g_sink_built = false;

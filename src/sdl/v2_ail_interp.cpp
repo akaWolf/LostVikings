@@ -25,8 +25,6 @@
 //     cli/sti/cld, in/out/outsb/outsw, rep/repe/repne movs/stos/cmps, xchg,
 //     test, not/neg, cbw/cwd, loop/jcxz, retf/ret) — jpe means the parity
 //     flag must be real.
-//
-// Activation: like v2_native_opl.cpp this is inert unless V2_NATIVE_AIL=1.
 
 #include <cstdint>
 #include <cstring>
@@ -822,8 +820,7 @@ prefix:
 }
 
 // ---------------------------------------------------------------------------
-// Instances + C entry points (inert unless V2_NATIVE_AIL=1, same contract as
-// v2_native_opl.cpp). TWO instances back the default (verify) mode: index 0
+// Instances + C entry points. TWO instances back the default (verify) mode: index 0
 // drives the shadow world, index 1 the real (m2c) world — each carries its
 // own blob copy, cache bookkeeping and sequencer state, so the two worlds
 // evolve independently yet identically (same call+tick order → byte-equal
@@ -849,11 +846,6 @@ void v2_ail_interp_unlock() { g_ail_mtx.unlock(); }
 // Which instance is currently selected (0=shadow, 1=real) — the
 // silent-IO hook uses it to attribute the OPL stream hash per world.
 int v2_ail_interp_current(void) { return g_ail_cur; }
-
-int v2_ail_interp_enabled() {
-    static const bool en = dbg::is_one("V2_NATIVE_AIL");
-    return en;
-}
 
 void v2_ail_interp_load(const uint8_t* blob, uint32_t blob_size,
                                    const uint8_t* bank, uint32_t bank_size) {
@@ -1031,7 +1023,6 @@ uint16_t v2_ail_mt32i_fn_lookup(uint16_t fn_code) {
     }
     return 0;
 }
-uint16_t v2_ail_mt32i_drv_para(void) { return AilInterp::DRV_PARA; }
 
 void v2_ail_interp_map_segment(uint16_t para, uint8_t* ptr, uint32_t size) {
     g_ail.map_segment(para, ptr, size);

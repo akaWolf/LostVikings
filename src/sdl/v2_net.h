@@ -63,7 +63,6 @@ bool v2_net_is_host();
 bool v2_net_joined_late();    // client: the game was running when it joined (the host's image comes first)
 bool v2_net_synced();         // this client runs the shared simulation (a late joiner: once the image is applied)
 const char* v2_net_status();  // one line for the menu ("NET: OFF", "NET: HOST ...", "NET: PLAYER 2 ...")
-int  v2_net_rtt_ms();         // a client's last round trip to the host, -1 = unknown
 
 // the read pipeline (game thread, from v2_input_tick_12352)
 void v2_net_send_batch(long read_n, const std::vector<V2NetEvent>& evs);   // this client's batch for read_n (queued locally too)

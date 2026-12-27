@@ -61,7 +61,6 @@ void v2_host_loop_keys(GameState& g, const char* site);
 // ---------------------------------------------------------------------------------------------------------------------
 void v2_host_retrace_wait(GameState& g);                     // one turn of sub_10130's wait for the retrace: the display's pace
 void v2_host_loop_wait(GameState& g);                        // one turn of a prompt's or the pause's loop: the same pace
-void v2_host_delay(GameState& g, uint32_t ms);               // a loop that paces itself by the clock
 void v2_host_dac(GameState& g);                              // the DAC changed inside a frame: the presenter's palette follows
 
 // ---------------------------------------------------------------------------------------------------------------------

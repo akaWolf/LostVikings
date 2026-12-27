@@ -408,10 +408,6 @@ void enter_trace_sub12352() {
 #endif
 }
 
-[[maybe_unused]] static bool sdl_spec_is_modifier(uint16_t off) {
-    return off == DS_KEY_ALT /* ALT */ || off == 0x9189 /* CTRL */;
-}
-
 uint8_t sdl_spec_get(uint16_t off) {
     // Read frame-frozen snap so orig+v2 mirror see SAME value (race-free).
     // snap_take fires at frame_begin AND on first sub_12352 of each pause/dialog
@@ -432,13 +428,6 @@ uint8_t sdl_spec_state_get(uint16_t off) {
 // F5/F6 level cheat — handled by orig's existing eip 0x106 check (which reads
 // sdl_spec_snap via the same path as F4/F10/etc.) and v2's mirror in
 // v2_phase_frame_end. No extra wiring needed — both already work like orig DOS.
-
-// Refresh ONLY sdl_spec_snap (per-scancode held state). DEPRECATED — caused
-// orig+v2 race when state changes between orig main thread read and v2 thread
-// read of same snap. Kept as no-op to avoid breaking callers.
-void sdl_spec_snapshot_refresh_only() {
-    // No-op: snap_take at frame_begin only (race-free).
-}
 
 // A key of the byte table went down (a typematic repeat is a make code like the press) or up: the INT 9
 // handler's store into its byte. Called by the window's event handling of either build and by the replay's
@@ -515,28 +504,6 @@ uint16_t sdl_spec_snapshot_latch() {
 
 
 
-unsigned int plane4_to_linear(unsigned int plane, unsigned int offset)
-{
-  return offset * 4 + plane;
-}
-uint32_t planar_to_linear(uint32_t x, uint32_t y)
-{
-  return (y * RENDER_WIDTH + x);
-}
-/*void drawPixel(uint32_t offset, uint8_t color)
-{
-  myDrawInfo->drawBuffer[offset] = color;
-}
-void drawPixel(uint32_t x, uint32_t y, uint8_t color)
-{
-  int offset = planar_to_linear(x, y);
-
-  myDrawInfo->drawBuffer[offset] = color;
-}
-void setPalette(uint8_t color, uint8_t r, uint8_t g, uint8_t b)
-{
-  myDrawInfo->drawPalette[color] = {r, g, b, 255};
-}*/
 void updateDraw()
  {
    auto offset = myDrawInfo->myOffset * 4 + myDrawInfo->myPixelOffset;

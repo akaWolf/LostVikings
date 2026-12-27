@@ -138,7 +138,6 @@ uint16_t v2_input_intro_mask(Engine::IntroKeys& ik, uint16_t prev_ax_or, uint16_
     if (intro_signal_sticky) return prev_ax_or | 0xFFFF;
     return prev_ax_or | input;
 }
-[[maybe_unused]] static uint16_t v2_word30BBE_snapshot = 0; // snapshot of word_30BBE at barrier sync point
 
 // Mirror of the orig INT9 line eip 0x647F-0x6483 —
 //   ax = ds:[si-0x7198] (si = scancode*2); word_2876C = ax.

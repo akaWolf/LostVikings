@@ -642,6 +642,18 @@ opcode-names-check:
 state-access-check:
 	python3 tests/state_access_check.py
 
+# Every function of the port has a caller; what stands uncalled is a replica of a procedure the port has nothing to call
+# for, and says so (a text scan).
+unused-functions-check:
+	python3 tests/unused_functions_check.py
+
+# The table of the engine's replicas by the original's procedures, docs2/ref/V2_FUNCTION_NAMES.md: written from the
+# sources; the check says when it is out of date (a text scan).
+replica-names:
+	python3 tools/dev/replica_names.py
+replica-names-check:
+	python3 tools/dev/replica_names.py --check
+
 # compile_commands.json for clangd / clang-tidy: the compile lines of this
 # configuration as make itself would run them (the same variables as the build:
 # `TEST=1 HEADLESS=1 make compdb` describes the canon judge's sources).

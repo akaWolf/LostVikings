@@ -26,8 +26,6 @@ const V2PresentLayers* v2_present_layers_cur = nullptr;   // frame_callback.h: t
 bool v2_present_ref_valid = false;                        // frame_callback.h: stableBuffer holds the flat frame beside the layers (V2_KX_SELFTEST)
 void render_callback_v2(void* state)
 {
-    [[maybe_unused]] static bool palette_copied = false;
-
     if (!myDrawInfo_v2) return;
 
     // Read palette from v2_display_palette SNAPSHOT (captured from SHADOW DS
@@ -38,7 +36,6 @@ void render_callback_v2(void* state)
         if (v2_display_palette_valid) {
             std::lock_guard<std::mutex> lock(v2_display_mutex);
             memcpy(myDrawInfo_v2->drawPalette, v2_display_palette, 256 * sizeof(SDL_Color));
-            palette_copied = true;
         }
         // Pre-game (no swap yet) → palette stays zero (window black) until first swap
     }

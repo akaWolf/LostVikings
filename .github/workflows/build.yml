@@ -42,13 +42,16 @@ jobs:
         run: python3 tools/data/gen_vm_decls.py --check
       - name: The disassembler's opcode table is current (tools/data/gen_optable.py --check)
         run: python3 tools/data/gen_optable.py --check
-      - name: Unit tests that need no game data (the call-order audit, the declarations of the sources, the table of the environment variables, the opcode handlers' names, the engine's access to the game's state, the function-by-function compare, the DATA.DAT diagnostics, the scenario runner, the content tools as the bundles ship them)
+      - name: The table of the engine's replicas is current (tools/dev/replica_names.py --check)
+        run: python3 tools/dev/replica_names.py --check
+      - name: Unit tests that need no game data (the call-order audit, the declarations of the sources, the table of the environment variables, the opcode handlers' names, the engine's access to the game's state, the functions nobody calls, the function-by-function compare, the DATA.DAT diagnostics, the scenario runner, the content tools as the bundles ship them)
         run: |
           python3 tests/test_call_order_audit.py
           python3 tests/test_declarations_check.py
           python3 tests/test_debug_vars_check.py
           python3 tests/test_opcode_names_check.py
           python3 tests/test_state_access_check.py
+          python3 tests/test_unused_functions_check.py
           python3 tests/test_fnasm.py
           python3 tests/test_extract_datadat.py
           python3 tests/test_reference_dat.py

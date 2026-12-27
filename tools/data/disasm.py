@@ -55,8 +55,8 @@ OPERAND_SCHEMES = {
     0xC0: (4, 'br', 2),       # search family
     0xC1: (4, 'br', 2),       # search family
     0x13: (4, 'fall', None),  # sub-cmd byte + 2 param bytes; body always pc+=3
-    0x61: (2, 'fall', None),  # partner.field &= acc (v2_field_addr_A: 1 idx byte)
-    0x65: (2, 'fall', None),  # self.field ^= acc (v2_field_addr_B: 1 idx byte)
+    0x61: (2, 'fall', None),  # partner.field &= acc (v2_vm_indexed_1995_target: 1 idx byte)
+    0x65: (2, 'fall', None),  # self.field ^= acc (v2_vm_indexed_field_b_target: 1 idx byte)
     0x5B: (2, 'fall', None),  # partner.field += acc (indexed_1995_target: 1B)
     0x5E: (2, 'fall', None),  # partner.field -= acc (indexed_1995_target: 1B)
     0x64: (2, 'fall', None),  # partner.field |= acc (indexed_1995_target: 1B)

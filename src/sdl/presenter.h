@@ -24,7 +24,6 @@ struct myDrawInfoS_v2
 // Глобальные переменные (extern)
 extern struct myDrawInfoS_v2* myDrawInfo_v2;
 extern std::atomic<uint16_t> input_keys_v2;   // (written beside input_keys of render.h, the same way)
-extern bool need_quit_v2;
 extern SDL_Window* myWindow_v2;   // the game's window (NULL: none)
 
 // Функции API

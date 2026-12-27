@@ -1,200 +1,288 @@
-# V2 function naming map (phase B, task #38)
+# The replicas by the original's procedures
 
-Scheme: `v2_<meaning>_<orig-hex-addr>[_<variant>]` — the address suffix keeps
-`grep sub_XXXXX`-ability; meaning is verified against the function BODY and
-original asm (doc comments are NOT trusted — see feedback_docs_inaccurate).
-`_v2` tail marks the production fx:: side-effect variant of an AIL routine.
-v2_fntest_call_sub_* wrappers keep raw orig names by design (paired with
-string unit names in the FNSELFTEST env dispatcher) and are excluded here.
-Generated from source on 2026-07-22 (waves 1, 2, 2b, fx, 2c).
+A function of the engine that replicates one of the original's carries its address: `v2_<meaning>_<address>[_<variant>]`,
+so that a search for the address finds both. The meaning is taken from the body and the original's code, not from old
+comments. The function tests' wrappers, `v2_fntest_call_sub_*`, keep the original's name and are not listed.
 
-| orig | v2 name |
-|------|--------|
-| sub_100bb | `v2_render_pass3_100bb` |
-| sub_10130 | `v2_vsync_wait_10130` |
-| sub_10138 | `v2_frame_flags_10138` |
-| loc_10169 | `v2_viking_wait_10169` |
-| sub_101be | `v2_pal_ui_cycle_101be` |
-| sub_1020f | `v2_pal_rotate_back_1020f` |
-| sub_10255 | `v2_pal_rotate_fwd_10255` |
-| sub_10350 | `v2_quit_keys_10350` |
-| sub_103ca | `v2_quit_prompt_103ca` |
-| sub_1041c | `v2_quit_prompt_1041c` |
-| sub_1047c | `v2_quit_prompt_1047c` |
-| sub_104a1 | `v2_quit_prompt_104a1` |
-| sub_10555 | `v2_quit_blink_10555` |
-| sub_1064b | `v2_camera_follow_1064b` |
-| sub_10704 | `v2_scroll_step1_10704` |
-| sub_10753 | `v2_scroll_step2_10753` |
-| sub_10813 | `v2_viking_blink_10813` |
-| sub_1086f | `v2_cmd_loop_1086f` |
-| sub_108b8 | `v2_start_level_set_108b8` |
-| sub_108c8 | `v2_audio_tick_108c8` |
-| sub_10cd8 | `v2_load_chunk_10cd8` |
-| sub_10d9f | `v2_alloc_recorded_10d9f` |
-| loc_10e35 | `v2_quit_to_dos_10e35` |
-| sub_10e99 | `v2_pal_correct_10e99` |
-| sub_10e99 | `v2_vm_pal_correct_10e99` |
-| sub_10f03 | `v2_pal_shade_10f03` |
-| sub_10fa0 | `v2_pal_fade_seq_10fa0` |
-| sub_10fe6 | `v2_pal_dac_write_10fe6` |
-| sub_10ffc | `v2_pal_anim_10ffc` |
-| sub_11080 | `v2_load_level_11080` |
-| sub_11192 | `v2_clear_bit_flags_11192` |
-| sub_111a1 | `v2_clear_sprite_table_111a1` |
-| sub_111df | `v2_clear_viking_state_111df` |
-| sub_112ae | `v2_load_viking_cfg_112ae` |
-| sub_1133a | `v2_hud_init_1133a` |
-| sub_11383 | `v2_spawn_table_end_11383` |
-| sub_11397 | `v2_collision_lut_init_11397` |
-| sub_113b0 | `v2_scroll_limits_113b0` |
-| sub_113d8 | `v2_viewport_init_113d8` |
-| sub_11439 | `v2_render_flag_init_11439` |
-| sub_11446 | `v2_game_mode_init_11446` |
-| sub_11569 | `v2_spawn_vikings_11569` |
-| sub_115d2 | `v2_level_init_render_115d2` |
-| sub_115d2 | `v2_save_115d2_snapshot` |
-| sub_1167a | `v2_load_sprites_1167a` |
-| sub_116ae | `v2_load_anims_116ae` |
-| sub_116e3 | `v2_level_desc_init_116e3` |
-| sub_11784 | `v2_active_viking_init_11784` |
-| sub_11792 | `v2_hud_update_11792` |
-| sub_117d0 | `v2_vga_healthbar_117d0` |
-| sub_11aa4 | `v2_vga_portrait_11aa4` |
-| sub_11b0b | `v2_portrait_sync_11b0b` |
-| sub_11b0b | `v2_portrait_sync_11b0b_per_frame` |
-| sub_11c52 | `v2_selector_blink_11c52` |
-| sub_11cbb | `v2_pause_items_11cbb` |
-| sub_1227e | `v2_delta_1227e` |
-| sub_122c0 | `v2_delta_122c0` |
-| sub_122f3 | `v2_delta_122f3` |
-| sub_12352 | `v2_read_input_12352_iter` |
-| sub_1237f | `v2_busy_wait_1237f` |
-| sub_12388 | `v2_text_frame_12388` |
-| sub_1241e | `v2_glyph_put_1241e` |
-| sub_124a9 | `v2_text_box_124a9` |
-| sub_124c5 | `v2_text_render_124c5` |
-| sub_1250b | `v2_vm_ch_dispatch_1250b` |
-| sub_12515 | `v2_text_lookup_12515` |
-| sub_12529 | `v2_text_dims_12529` |
-| sub_12549 | `v2_text_align_12549` |
-| sub_125a3 | `v2_vm_ch_escape_125a3` |
-| sub_12816 | `v2_glyph_list_clear_12816` |
-| sub_128a9 | `v2_dos_call_128a9` |
-| sub_1292f | `v2_dos_int24_restore_1292f` |
-| sub_12948 | `v2_dos_init_12948` |
-| sub_12989 | `v2_open_data_dat_12989` |
-| sub_12ab8 | `v2_alloc_segments_12ab8` |
-| sub_12ca3 | `v2_game_state_init_12ca3` |
-| sub_12ce4 | `v2_viking_health_init_12ce4` |
-| sub_12d2c | `v2_flash_timers_12d2c` |
-| sub_12fb3 | `v2_clear_sprite_res_12fb3` |
-| sub_12fc6 | `v2_subsprite_walk_12fc6` |
-| sub_12fc6 | `v2_subsprite_walk_12fc6_family` |
-| sub_12fcb | `v2_subsprite_walk_12fcb` |
-| sub_12fd0 | `v2_subsprite_walk_12fd0` |
-| sub_12fe5 | `v2_subsprite_catchup_12fe5` |
-| sub_1303a | `v2_vm_anim_interp_1303a` |
-| sub_135cf | `v2_vm_anim_tail_135cf` |
-| sub_136a0 | `v2_vm_hflip_body_136a0` |
-| sub_13757 | `v2_vm_vflip_body_13757` |
-| sub_137f1 | `v2_clear_velocities_137f1` |
-| sub_13809 | `v2_spawn_object_13809` |
-| sub_13a0e | `v2_spawn_visible_13a0e` |
-| sub_13a94 | `v2_spawn_bounds_scan_13a94` |
-| sub_13ba5 | `v2_spawn_table_13ba5` |
-| sub_13c0c | `v2_despawn_bounds_13c0c` |
-| sub_13d68 | `v2_slot_alloc_13d68` |
-| sub_13dd6 | `v2_slot_init_13dd6` |
-| sub_13e15 | `v2_slot_size_init_13e15` |
-| sub_13fc2 | `v2_vm_tile_dirty_13fc2` |
-| sub_141b3 | `v2_vm_tile_low_141b3` |
-| sub_141ba | `v2_vm_tile_read_141ba` |
-| sub_141e0 | `v2_vm_tile_write_141e0` |
-| sub_141f7 | `v2_vm_skip2_141f7` |
-| sub_141fb | `v2_vm_skip3_141fb` |
-| sub_141ff | `v2_vm_skip8_141ff` |
-| sub_14203 | `v2_vm_skip10_14203` |
-| sub_14207 | `v2_vm_pass_14207` |
-| sub_14207 | `v2_vm_pass_14207_init` |
-| sub_1450b | `v2_shade_on_1450b` |
-| sub_146de | `v2_vm_field_add_146de` |
-| sub_1474b | `v2_vm_field_sub_1474b` |
-| sub_15403 | `v2_vm_bittest_15403` |
-| sub_15445 | `v2_vm_bittest_15445` |
-| sub_154bf | `v2_vm_setter_154bf` |
-| sub_15505 | `v2_vm_damage_15505` |
-| sub_155d6 | `v2_vm_collision_check_155d6` |
-| sub_156c0 | `v2_vm_collision_check_156c0` |
-| sub_15788 | `v2_vm_collision_check_15788` |
-| sub_157eb | `v2_vm_collision_check_157eb` |
-| sub_1584e | `v2_vm_collision_check_1584e` |
-| sub_1589b | `v2_vm_probe_at_pos_1589b` |
-| sub_158aa | `v2_vm_probe_left_158aa` |
-| sub_158b9 | `v2_vm_probe_right_158b9` |
-| sub_158c8 | `v2_vm_probe_up_158c8` |
-| sub_158d7 | `v2_vm_probe_down_158d7` |
-| sub_158e6 | `v2_vm_probe_front_158e6` |
-| sub_15911 | `v2_tile_coll_y_15911` |
-| sub_15972 | `v2_vm_y_snap_tile_15972` |
-| sub_159df | `v2_vm_tile_search_right_159df` |
-| sub_159df | `v2_vm_tile_search_x_159df_at` |
-| sub_159f6 | `v2_vm_tile_scan_x_159f6` |
-| sub_15a57 | `v2_vm_tile_search_up_15a57` |
-| sub_15a64 | `v2_vm_tile_search_top_15a64` |
-| sub_15a70 | `v2_vm_tile_search_down_15a70` |
-| sub_15a7d | `v2_vm_tile_search_bottom_15a7d` |
-| sub_15ae9 | `v2_vm_tile_at_pos_15ae9` |
-| sub_15afd | `v2_vm_tile_coll_down_15afd` |
-| sub_15c37 | `v2_vm_xvel_obj_search_15c37` |
-| sub_15c93 | `v2_yvel_obj_search_15c93` |
-| sub_15d3c | `v2_y_overlap_start_15d3c` |
-| sub_15d42 | `v2_y_overlap_end_15d42` |
-| sub_15d6b | `v2_vm_x_snap_obj_15d6b` |
-| sub_15da8 | `v2_vm_y_snap_obj_15da8` |
-| sub_15de5 | `v2_vm_obj_search_left_15de5` |
-| sub_15dfd | `v2_vm_obj_scan_x_15dfd` |
-| sub_15fb1 | `v2_vm_obj_search_up_15fb1` |
-| sub_15fbe | `v2_gameloop_obj_search_down_15fbe` |
-| sub_15fbe | `v2_vm_obj_search_down_15fbe` |
-| sub_160cf | `v2_vm_obj_at_pos_160cf` |
-| sub_1614e | `v2_vm_obj_coll_scan_1614e` |
-| sub_161a1 | `v2_vm_bbox_check_161a1` |
-| sub_163ac | `v2_vm_platform_check_163ac` |
-| sub_16528 | `v2_int9_install_16528` |
-| sub_165aa | `v2_page_rotate_165aa` |
-| sub_16775 | `v2_page_flip_16775` |
-| sub_167ff | `v2_vga_modex_init_167ff` |
-| sub_1686f | `v2_vga_mode_restore_1686f` |
-| sub_16880 | `v2_clear_pages_16880` |
-| sub_1689e | `v2_tile_blit_1689e` |
-| sub_16dc1 | `v2_tile_row_16dc1` |
-| sub_16dd9 | `v2_tile_col_16dd9` |
-| sub_1712b | `v2_page_copy_row_1712b` |
-| sub_171dc | `v2_page_copy_col_171dc` |
-| sub_172d3 | `v2_vga_crtc_batch_172d3` |
-| sub_17337 | `v2_vga_seq_gc_batch_17337` |
-| sub_173c7 | `v2_orig_fs_after_173c7` |
-| sub_173c7 | `v2_orig_fs_after_173c7_valid` |
-| sub_173c7 | `v2_scroll_init_173c7` |
-| sub_1746c | `v2_scroll_right_1746c` |
-| sub_17496 | `v2_scroll_left_17496` |
-| sub_174bf | `v2_scroll_down_174bf` |
-| sub_174e9 | `v2_scroll_up_174e9` |
-| sub_17512 | `v2_snd_xmi_setup_17512` |
-| sub_17561 | `v2_ail_init_17561` |
-| sub_176bd | `v2_music_play_176bd_v2` |
-| sub_1775d | `v2_music_load_1775d_helper` |
-| sub_177bb | `v2_sfx_play_177bb_v2` |
-| sub_1782a | `v2_sfx_stop_all_1782a_v2` |
-| sub_178d6 | `v2_music_start_178d6_v2` |
-| sub_178f1 | `v2_music_fade_178f1_helper` |
-| sub_17912 | `v2_seq_stop_all_17912_v2` |
-| sub_1c8f1 | `v2_dirty_tile_scan_1c8f1` |
-| sub_1c939 | `v2_masked_tile_1c939` |
-| sub_1cd7d | `v2_sprite_draw_1cd7d` |
-| sub_1dd9c | `v2_late_sprites_1dd9c` |
-| sub_1de05 | `v2_bg_latch_1de05` |
-| sub_1df6a | `v2_dirty_obj_pos_1df6a` |
-| sub_1e0c7 | `v2_glyph_flush_1e0c7` |
-| sub_1e16d | `v2_glyph_draw_1e16d` |
+Written by `tools/dev/replica_names.py` from the sources; `--check` (CI) says when it is out of date.
+
+| original | the engine's | in |
+|----------|--------------|----|
+| sub_10130 | `v2_vsync_wait_10130` | engine/loop.cpp |
+| sub_10138 | `v2_frame_flags_10138` | engine/loop.cpp |
+| loc_10169 | `v2_viking_wait_10169` | engine/loop.cpp |
+| sub_101be | `v2_pal_ui_cycle_101be` | engine/palette.cpp |
+| sub_1020f | `v2_pal_rotate_back_1020f` | engine/palette.cpp |
+| sub_10255 | `v2_pal_rotate_fwd_10255` | engine/palette.cpp |
+| sub_102ad | `v2_transition_kick_102ad` | engine/loop.cpp |
+| sub_10350 | `v2_quit_keys_10350` | engine/loop.cpp |
+| sub_103ca | `v2_quit_prompt_103ca` | engine/loop.cpp |
+| sub_1041c | `v2_quit_prompt_1041c` | engine/loop.cpp |
+| sub_1047c | `v2_quit_prompt_1047c` | engine/loop.cpp |
+| sub_104a1 | `v2_quit_prompt_104a1` | engine/loop.cpp |
+| sub_10555 | `v2_pw_blink_10555` | engine/loop.cpp |
+| sub_105cb | `v2_pw_exit_check_105cb` | engine/loop.cpp |
+| sub_1064b | `v2_camera_follow_1064b` | engine/camera.cpp |
+| sub_10704 | `v2_scroll_step1_10704` | engine/camera.cpp |
+| sub_10753 | `v2_scroll_step2_10753` | engine/camera.cpp |
+| sub_10813 | `v2_viking_blink_10813` | engine/hud.cpp |
+| sub_1086f | `v2_cmd_loop_1086f` | engine/text.cpp |
+| sub_108b8 | `v2_start_level_set_108b8` | engine/startup.cpp |
+| sub_108c8 | `v2_audio_tick_108c8` | engine/sound.cpp |
+| sub_10982 | `v2_chunk_10982` | engine/resources.cpp |
+| sub_10a0b | `v2_lzss_10a0b` | engine/resources.cpp |
+| sub_10cd8 | `v2_load_chunk_10cd8` | engine/level.cpp |
+| sub_10d9f | `v2_alloc_recorded_10d9f` | engine/memory.cpp |
+| sub_10dba | `v2_fatal_10dba` | engine/startup.cpp |
+| loc_10e35 | `v2_quit_to_dos_10e35` | engine/startup.cpp |
+| sub_10e85 | `v2_para_advance_10e85` | engine/memory.cpp |
+| sub_10e99 | `v2_pal_correct_10e99` | engine/palette.cpp |
+| sub_10f03 | `v2_pal_shade_10f03` | engine/palette.cpp |
+| sub_10f5d | `v2_pal_fade_in_10f5d` | engine/palette.cpp |
+| sub_10fa0 | `v2_pal_fade_seq_10fa0` | engine/palette.cpp |
+| sub_10fe6 | `v2_pal_dac_write_10fe6` | engine/palette.cpp |
+| sub_10ffc | `v2_pal_anim_10ffc` | engine/palette.cpp |
+| sub_11080 | `v2_load_level_11080` | engine/level.cpp |
+| sub_11192 | `v2_clear_bit_flags_11192` | engine/level.cpp |
+| sub_111a1 | `v2_clear_sprite_table_111a1` | engine/level.cpp |
+| sub_111df | `v2_clear_viking_state_111df` | engine/level.cpp |
+| sub_112ae | `v2_load_viking_cfg_112ae` | engine/level.cpp |
+| sub_1133a | `v2_hud_init_1133a` | engine/hud.cpp |
+| sub_11383 | `v2_spawn_table_end_11383` | engine/objects.cpp |
+| sub_11397 | `v2_collision_lut_init_11397` | engine/level.cpp |
+| sub_113b0 | `v2_scroll_limits_113b0` | engine/camera.cpp |
+| sub_113d8 | `v2_viewport_init_113d8` | engine/camera.cpp |
+| sub_11439 | `v2_render_flag_init_11439` | engine/level.cpp |
+| sub_11446 | `v2_game_mode_init_11446` | engine/level.cpp |
+| sub_11569 | `v2_spawn_vikings_11569` | engine/objects.cpp |
+| sub_115d2 | `v2_level_init_render_115d2` | engine/level.cpp |
+| sub_1167a | `v2_load_sprites_1167a` | engine/level.cpp |
+| sub_116ae | `v2_load_anims_116ae` | engine/level.cpp |
+| sub_116e3 | `v2_level_desc_init_116e3` | engine/level.cpp |
+| sub_11784 | `v2_active_viking_init_11784` | engine/hud.cpp |
+| sub_11792 | `v2_hud_update_11792` | engine/hud.cpp |
+| sub_117ad | `v2_hud_full_reinit_117ad` | engine/hud.cpp |
+| sub_117d0 | `v2_vga_healthbar_117d0` | engine/hud.cpp |
+| sub_1183d | `v2_vga_hud_item_1183d` | engine/hud.cpp |
+| sub_118ad | `v2_vga_selector_118ad` | engine/hud.cpp |
+| sub_11aa4 | `v2_vga_portrait_11aa4` | engine/hud.cpp |
+| sub_11b0b | `v2_portrait_sync_11b0b` | engine/hud.cpp |
+| sub_11ba5 | `v2_inventory_11ba5` | engine/loop.cpp |
+| sub_11c52 | `v2_selector_blink_11c52` | engine/hud.cpp |
+| sub_11cbb | `v2_pause_items_11cbb` | engine/hud.cpp |
+| sub_11f47 | `v2_viking_proximity_11f47` | engine/hud.cpp |
+| sub_11f93 | `v2_item_place_11f93` | engine/hud.cpp |
+| sub_1200a | `v2_hud_reset_1200a` | engine/hud.cpp |
+| sub_1201d | `v2_hud_items_full_1201d` | engine/hud.cpp |
+| sub_12034 | `v2_hud_reset_12034` | engine/hud.cpp |
+| loc_1205b | `v2_hud_sel_sync_1205b` | engine/hud.cpp |
+| sub_120d1 | `v2_hud_selectors_120d1` | engine/hud.cpp |
+| sub_120ff | `v2_hud_status_120ff` | engine/hud.cpp |
+| sub_12199 | `v2_hud_item_sync_12199` | engine/hud.cpp |
+| sub_121b9 | `v2_item_pop_121b9` | engine/hud.cpp |
+| sub_121f6 | `v2_item_take_next_121f6` | engine/hud.cpp |
+| sub_12250 | `v2_hud_cat_probe_12250` | engine/hud.cpp |
+| sub_1227e | `v2_delta_1227e` | engine/objects.cpp |
+| sub_122c0 | `v2_delta_122c0` | engine/objects.cpp |
+| sub_122f3 | `v2_delta_122f3` | engine/objects.cpp |
+| sub_12345 | `v2_input_clear_12345` | engine/input.cpp |
+| sub_12352 | `v2_input_tick_12352` | v2_input_recorder.cpp |
+| sub_12352 | `v2_read_input_12352_iter` | engine/input.cpp |
+| sub_1237f | `v2_busy_wait_1237f` | engine/startup.cpp |
+| sub_12388 | `v2_text_frame_12388` | engine/text.cpp |
+| sub_1241e | `v2_glyph_put_1241e` | engine/text.cpp |
+| loc_124a9 | `v2_text_box_124a9` | engine/text.cpp |
+| loc_124c5 | `v2_text_render_124c5` | engine/text.cpp |
+| sub_1250b | `v2_vm_ch_dispatch_1250b` | engine/vm_ops_text.cpp |
+| sub_12515 | `v2_text_lookup_12515` | engine/text.cpp |
+| sub_12529 | `v2_text_dims_12529` | engine/text.cpp |
+| sub_12549 | `v2_text_align_12549` | engine/text.cpp |
+| sub_125a3 | `v2_vm_ch_escape_125a3` | engine/vm_ops_text.cpp |
+| sub_125fa | `v2_vm_text_xy_125fa` | engine/vm_ops_text.cpp |
+| sub_12613 | `v2_vm_glyph_clamp_12613` | engine/vm_ops_text.cpp |
+| sub_1265b | `v2_text_print_1265b` | engine/text.cpp |
+| sub_12709 | `v2_cmd_text_12709` | engine/text.cpp |
+| sub_12816 | `v2_glyph_list_clear_12816` | engine/text.cpp |
+| sub_128a9 | `v2_dos_call_128a9` | engine/startup.cpp |
+| sub_1292f | `v2_dos_int24_restore_1292f` | engine/startup.cpp |
+| sub_12948 | `v2_dos_init_12948` | engine/startup.cpp |
+| sub_12989 | `v2_open_data_dat_12989` | engine/startup.cpp |
+| sub_12ab8 | `v2_alloc_segments_12ab8` | engine/memory.cpp |
+| sub_12ca3 | `v2_game_state_init_12ca3` | engine/startup.cpp |
+| sub_12ce4 | `v2_viking_health_init_12ce4` | engine/level.cpp |
+| sub_12d2c | `v2_flash_timers_12d2c` | engine/hud.cpp |
+| sub_12d72 | `v2_demo_input_12d72` | engine/input.cpp |
+| sub_12e16 | `v2_viking_death_next_12e16` | engine/hud.cpp |
+| sub_12e2d | `v2_viking_pick_next_12e2d` | engine/hud.cpp |
+| sub_12e79 | `v2_viking_cycle_12e79` | engine/hud.cpp |
+| sub_12e84 | `v2_viking_cycle_12e84` | engine/hud.cpp |
+| sub_12f82 | `v2_sprite_res_lookup_12f82` | engine/objects.cpp |
+| sub_12fb3 | `v2_clear_sprite_res_12fb3` | engine/level.cpp |
+| sub_12fc6 | `v2_subsprite_walk_12fc6` | engine/objects.cpp |
+| sub_12fc6 | `v2_subsprite_walk_12fc6_family` | engine/objects.cpp |
+| sub_12fcb | `v2_subsprite_walk_12fcb` | engine/objects.cpp |
+| sub_12fd0 | `v2_subsprite_walk_12fd0` | engine/objects.cpp |
+| sub_12fe5 | `v2_subsprite_catchup_12fe5` | engine/objects.cpp |
+| sub_1303a | `v2_vm_anim_interp_1303a` | engine/vm_anim.cpp |
+| sub_135cf | `v2_vm_anim_tail_135cf` | engine/vm_anim.cpp |
+| sub_136a0 | `v2_vm_hflip_body_136a0` | engine/vm_ops_logic.cpp |
+| sub_13757 | `v2_vm_vflip_body_13757` | engine/vm_ops_logic.cpp |
+| sub_137f1 | `v2_clear_obj_slots_137f1` | engine/level.cpp |
+| sub_13809 | `v2_spawn_object_13809` | engine/objects.cpp |
+| sub_1386b | `v2_apply_velocity_1386b` | engine/objects.cpp |
+| sub_13916 | `v2_collision_resolve_13916` | engine/objects.cpp |
+| sub_139ef | `v2_viewport_bounds_139ef` | engine/camera.cpp |
+| sub_13a0e | `v2_spawn_visible_13a0e` | engine/objects.cpp |
+| sub_13a14 | `v2_scroll_spawn_up_13a14` | engine/camera.cpp |
+| sub_13a34 | `v2_scroll_spawn_down_13a34` | engine/camera.cpp |
+| loc_13a54 | `v2_scroll_spawn_right_13a54` | engine/camera.cpp |
+| loc_13a74 | `v2_scroll_spawn_left_13a74` | engine/camera.cpp |
+| loc_13a94 | `v2_spawn_bounds_scan_13a94` | engine/objects.cpp |
+| sub_13ae0 | `v2_spawn_visible_entry_13ae0` | engine/objects.cpp |
+| sub_13ba5 | `v2_spawn_table_13ba5` | engine/objects.cpp |
+| sub_13bbd | `v2_spawn_permanent_entry_13bbd` | engine/objects.cpp |
+| sub_13c0c | `v2_despawn_bounds_13c0c` | engine/objects.cpp |
+| sub_13c93 | `v2_despawn_13c93` | engine/vm_ops_logic.cpp |
+| sub_13d30 | `v2_spawn_gate_13d30` | engine/objects.cpp |
+| sub_13d52 | `v2_spawn_slot_13d52` | engine/objects.cpp |
+| sub_13d68 | `v2_slot_alloc_13d68` | engine/objects.cpp |
+| sub_13dd6 | `v2_slot_init_13dd6` | engine/objects.cpp |
+| sub_13e15 | `v2_slot_size_init_13e15` | engine/objects.cpp |
+| sub_13e52 | `v2_obj_template_init_13e52` | engine/objects.cpp |
+| sub_13fc2 | `v2_vm_tile_dirty_13fc2` | engine/vm_core.cpp |
+| sub_1406d | `v2_anim_queue_1406d` | engine/objects.cpp |
+| sub_14199 | `v2_tile_type_at_14199` | engine/vm_core.cpp |
+| sub_141a7 | `v2_vm_tile_type_141a7` | engine/vm_core.cpp |
+| sub_141b3 | `v2_vm_tile_low_141b3` | engine/vm_core.cpp |
+| sub_141ba | `v2_tile_read_141ba` | engine/vm_core.cpp |
+| sub_141ba | `v2_vm_tile_read_141ba` | engine/vm_core.cpp |
+| sub_141e0 | `v2_vm_tile_write_141e0` | engine/vm_core.cpp |
+| sub_141f7 | `v2_vm_skip2_141f7` | engine/vm_ops.cpp |
+| sub_141fb | `v2_vm_skip3_141fb` | engine/vm_ops.cpp |
+| sub_141ff | `v2_vm_skip8_141ff` | engine/vm_ops.cpp |
+| sub_14203 | `v2_vm_skip10_14203` | engine/vm_ops.cpp |
+| sub_14207 | `v2_vm_pass_14207` | engine/vm_core.cpp |
+| sub_1450b | `v2_shade_on_1450b` | engine/palette.cpp |
+| sub_14590 | `v2_shade_off_14590` | engine/palette.cpp |
+| sub_146de | `v2_vm_field_add_146de` | engine/vm_ops_logic.cpp |
+| sub_1474b | `v2_vm_field_sub_1474b` | engine/vm_ops_logic.cpp |
+| sub_153ea | `v2_vm_bittest_153ea` | engine/vm_ops.cpp |
+| sub_15403 | `v2_vm_bittest_15403` | engine/vm_ops.cpp |
+| sub_1542a | `v2_vm_bittest_1542a` | engine/vm_ops.cpp |
+| sub_15445 | `v2_vm_bittest_15445` | engine/vm_ops.cpp |
+| sub_154bf | `v2_vm_setter_154bf` | engine/vm_ops.cpp |
+| sub_15505 | `v2_vm_damage_15505` | engine/vm_ops_logic.cpp |
+| sub_15517 | `v2_clear_velocities_15517` | engine/objects.cpp |
+| sub_15530 | `v2_coll_sweep_15530` | engine/vm_collision.cpp |
+| sub_15546 | `v2_clear_coll_run_vm_15546` | engine/vm_collision.cpp |
+| sub_1555c | `v2_coll_pass_1555c` | engine/vm_collision.cpp |
+| sub_15569 | `v2_coll_pass_15569` | engine/vm_collision.cpp |
+| sub_155d6 | `v2_vm_collision_155d6_f` | engine/vm_collision.cpp |
+| sub_155d6 | `v2_vm_collision_check_155d6` | engine/vm_collision.cpp |
+| sub_155d6 | `v2_vm_op_1A_call_155d6_coll_vik` | engine/vm_collision.cpp |
+| sub_155d6 | `v2_vm_op_37_call_155d6_coll` | engine/vm_collision.cpp |
+| sub_156c0 | `v2_vm_collision_156c0_f` | engine/vm_collision.cpp |
+| sub_156c0 | `v2_vm_collision_check_156c0` | engine/vm_collision.cpp |
+| sub_156c0 | `v2_vm_op_1D_call_156c0_coll_vik` | engine/vm_collision.cpp |
+| sub_156c0 | `v2_vm_op_38_call_156c0_coll` | engine/vm_collision.cpp |
+| sub_15788 | `v2_vm_collision_15788_f` | engine/vm_collision.cpp |
+| sub_15788 | `v2_vm_collision_check_15788` | engine/vm_collision.cpp |
+| sub_15788 | `v2_vm_op_32_call_15788_coll` | engine/vm_collision.cpp |
+| sub_157eb | `v2_vm_collision_157eb_f` | engine/vm_collision.cpp |
+| sub_157eb | `v2_vm_collision_check_157eb` | engine/vm_collision.cpp |
+| sub_157eb | `v2_vm_op_33_call_157eb_coll_up` | engine/vm_collision.cpp |
+| sub_1584e | `v2_vm_collision_1584e_f` | engine/vm_collision.cpp |
+| sub_1584e | `v2_vm_collision_check_1584e` | engine/vm_collision.cpp |
+| sub_1584e | `v2_vm_op_3C_call_1584e_coll_down` | engine/vm_collision.cpp |
+| sub_1589b | `v2_vm_probe_at_pos_1589b` | engine/vm_collision.cpp |
+| sub_158aa | `v2_vm_probe_left_158aa` | engine/vm_collision.cpp |
+| sub_158b9 | `v2_vm_probe_right_158b9` | engine/vm_collision.cpp |
+| sub_158c8 | `v2_vm_probe_up_158c8` | engine/vm_collision.cpp |
+| sub_158d7 | `v2_vm_probe_down_158d7` | engine/vm_collision.cpp |
+| sub_158e6 | `v2_vm_probe_front_158e6` | engine/vm_collision.cpp |
+| sub_158f5 | `v2_vm_xdir_tile_check_158f5` | engine/vm_collision.cpp |
+| sub_15911 | `v2_tile_coll_y_15911` | engine/vm_collision.cpp |
+| sub_1592d | `v2_vm_xsnap_1592d` | engine/vm_collision.cpp |
+| sub_15972 | `v2_vm_y_snap_tile_15972` | engine/vm_collision.cpp |
+| sub_159df | `v2_vm_tile_search_right_159df` | engine/vm_collision.cpp |
+| loc_159f6 | `v2_vm_tile_scan_x_159f6` | engine/vm_collision.cpp |
+| sub_15a57 | `v2_vm_tile_search_up_15a57` | engine/vm_collision.cpp |
+| loc_15a64 | `v2_vm_tile_search_top_15a64` | engine/vm_collision.cpp |
+| loc_15a70 | `v2_vm_tile_search_down_15a70` | engine/vm_collision.cpp |
+| loc_15a7d | `v2_vm_tile_search_bottom_15a7d` | engine/vm_collision.cpp |
+| sub_15ac4 | `v2_vm_tile_probe_15ac4` | engine/vm_collision.cpp |
+| sub_15ae9 | `v2_vm_tile_at_pos_15ae9` | engine/vm_collision.cpp |
+| sub_15afd | `v2_vm_tile_coll_down_15afd` | engine/vm_collision.cpp |
+| sub_15c37 | `v2_vm_xvel_obj_search_15c37` | engine/vm_collision.cpp |
+| sub_15c93 | `v2_yvel_obj_search_15c93` | engine/vm_collision.cpp |
+| sub_15cef | `v2_x_bbox_vel_15cef` | engine/vm_collision.cpp |
+| sub_15d3c | `v2_y_overlap_start_15d3c` | engine/vm_collision.cpp |
+| sub_15d42 | `v2_y_overlap_end_15d42` | engine/vm_collision.cpp |
+| sub_15d6b | `v2_vm_x_snap_obj_15d6b` | engine/vm_collision.cpp |
+| sub_15da8 | `v2_vm_y_snap_obj_15da8` | engine/vm_collision.cpp |
+| sub_15de5 | `v2_vm_obj_search_left_15de5` | engine/vm_collision.cpp |
+| sub_15df2 | `v2_vm_obj_search_right_15df2` | engine/vm_collision.cpp |
+| loc_15dfd | `v2_vm_obj_scan_x_15dfd` | engine/vm_collision.cpp |
+| sub_15fb1 | `v2_vm_obj_search_up_15fb1` | engine/vm_collision.cpp |
+| sub_15fbe | `v2_vm_obj_search_down_15fbe` | engine/vm_collision.cpp |
+| sub_1603e | `v2_vm_obj_probe_1603e` | engine/vm_collision.cpp |
+| sub_160cf | `v2_vm_obj_at_pos_160cf` | engine/vm_collision.cpp |
+| sub_1614e | `v2_vm_obj_coll_scan_1614e` | engine/vm_collision.cpp |
+| sub_161a1 | `v2_vm_bbox_check_161a1` | engine/vm_collision.cpp |
+| sub_16235 | `v2_vm_partner_stash_16235` | engine/vm_collision.cpp |
+| sub_16243 | `v2_vm_partner_fetch_16243` | engine/vm_collision.cpp |
+| sub_1625d | `v2_ground_snap_1625d` | engine/objects.cpp |
+| sub_16390 | `v2_slope_diff_16390` | engine/vm_collision.cpp |
+| sub_163ac | `v2_vm_platform_check_163ac` | engine/vm_collision.cpp |
+| sub_16528 | `v2_int9_install_16528` | engine/input.cpp |
+| sub_165aa | `v2_page_rotate_165aa` | engine/video.cpp |
+| sub_16661 | `v2_scroll_tracker_16661` | engine/camera.cpp |
+| loc_16694 | `v2_mark_dirty_top_16694` | engine/video.cpp |
+| loc_166bc | `v2_mark_dirty_bottom_166bc` | engine/video.cpp |
+| sub_166e8 | `v2_mark_dirty_left_166e8` | engine/video.cpp |
+| sub_16710 | `v2_mark_dirty_right_16710` | engine/video.cpp |
+| sub_1673c | `v2_scroll_spawn_tracker_1673c` | engine/camera.cpp |
+| sub_16775 | `v2_page_flip_16775` | engine/video.cpp |
+| sub_167ff | `v2_vga_modex_init_167ff` | engine/video.cpp |
+| sub_1686f | `v2_vga_mode_restore_1686f` | engine/video.cpp |
+| sub_16880 | `v2_clear_pages_16880` | engine/video.cpp |
+| sub_1689e | `v2_tile_blit_1689e` | engine/video.cpp |
+| sub_1689e | `v2_vga_tile_1689e` | engine/video.cpp |
+| sub_16dc1 | `v2_tile_row_16dc1` | engine/video.cpp |
+| sub_16dd9 | `v2_tile_col_16dd9` | engine/video.cpp |
+| sub_16ded | `v2_vga_band_16ded` | engine/video.cpp |
+| sub_16e75 | `v2_vga_scroll_col_left_16e75` | engine/video.cpp |
+| sub_16f5f | `v2_vga_scroll_col_right_16f5f` | engine/video.cpp |
+| sub_17049 | `v2_vga_scroll_row_top_17049` | engine/video.cpp |
+| sub_170b9 | `v2_vga_scroll_row_bottom_170b9` | engine/video.cpp |
+| sub_1712b | `v2_page_copy_row_1712b` | engine/video.cpp |
+| sub_171dc | `v2_page_copy_col_171dc` | engine/video.cpp |
+| sub_172d3 | `v2_vga_crtc_batch_172d3` | engine/video.cpp |
+| sub_17337 | `v2_vga_seq_gc_batch_17337` | engine/video.cpp |
+| sub_173c7 | `v2_scroll_init_173c7` | engine/camera.cpp |
+| sub_1746c | `v2_scroll_right_1746c` | engine/camera.cpp |
+| sub_17496 | `v2_scroll_left_17496` | engine/camera.cpp |
+| loc_174bf | `v2_scroll_down_174bf` | engine/camera.cpp |
+| loc_174e9 | `v2_scroll_up_174e9` | engine/camera.cpp |
+| sub_17512 | `v2_ail_scan_bank_17512` | v2_ail.cpp |
+| sub_1754c | `v2_ail_exit_1754c` | engine/sound.cpp |
+| sub_17561 | `v2_ail_init_17561` | engine/sound.cpp |
+| sub_176bd | `v2_music_play_176bd_v2` | engine/sound.cpp |
+| sub_1775d | `v2_music_load_1775d_helper` | engine/sound.cpp |
+| sub_177bb | `v2_sfx_play_177bb_v2` | engine/sound.cpp |
+| sub_178d6 | `v2_music_start_178d6_v2` | engine/sound.cpp |
+| sub_178f1 | `v2_music_fade_178f1_helper` | engine/sound.cpp |
+| sub_17912 | `v2_seq_stop_all_17912_v2` | engine/sound.cpp |
+| sub_1c22e | `v2_ail_shutdown_1c22e` | v2_ail.cpp |
+| sub_1c8f1 | `v2_dirty_tile_scan_1c8f1` | engine/video.cpp |
+| loc_1c939 | `v2_masked_tile_1c939` | engine/video.cpp |
+| sub_1cd7d | `v2_sprite_draw_1cd7d` | engine/video.cpp |
+| sub_1cdef | `v2_sprite_visible_1cdef` | engine/video.cpp |
+| loc_1ce78 | `v2_draw_type1_1ce78` | engine/video.cpp |
+| sub_1d3b2 | `v2_draw_type4_1d3b2` | engine/video.cpp |
+| sub_1d8a8 | `v2_draw_type2_1d8a8` | engine/video.cpp |
+| sub_1dd9c | `v2_late_sprites_1dd9c` | engine/video.cpp |
+| sub_1de05 | `v2_bg_latch_1de05` | engine/video.cpp |
+| sub_1df6a | `v2_dirty_obj_pos_1df6a` | engine/video.cpp |
+| sub_1e0c7 | `v2_glyph_flush_1e0c7` | engine/video.cpp |
+| sub_1e16d | `v2_glyph_draw_1e16d` | engine/video.cpp |

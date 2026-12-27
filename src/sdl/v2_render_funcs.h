@@ -150,7 +150,6 @@ void v2_draw_viewport_chunk(uint16_t chunk_seg, uint16_t plane_size);
 void v2_draw_sprites_late(uint16_t ds_val);
 // Refresh static intro/menu chunk_bg backup from the current frame.render_buf (call after
 // op_13/0x11 menu activation to capture cleared+moved state as new static background).
-void v2_chunk_bg_update_from_render();
 void v2_draw_hud_item(uint16_t ds_val, uint16_t slot_di, uint16_t item_ax);
 void v2_draw_hud_portrait(uint16_t ds_val, uint16_t viking_di, uint16_t portrait_si);
 void v2_draw_hud_selector(uint16_t ds_val, uint16_t slot_di);
@@ -280,8 +279,8 @@ void v2_camera_shake(const GameState& g, int* dx, int* dy);
 //   sub_1DF6A part 2 (page rotation): the new background page [92FB] gets the clean
 //     background copied into every cell with render-map bit 1 — every sprite handler ORs 3
 //     into its cells at draw time and only pass 2 clears bit 1, so the page loses all its
-//     sprites → v2_page_list_clear(page);
-//   sub_16880 (level transition, clears the VGA) → v2_page_lists_clear_all().
+//     sprites → v2_page_cells_copy (below): the cells' content is the background page's then;
+//   sub_16880 (level transition, clears the VGA) → v2_page_lists_black() (below).
 // The frame of a flip is the composition of the shown page: tiles from the map at the
 // camera, the page's commands in their order with the dead cells skipped, the flagged
 // tiles, the UI (v2_compose_page, called by the sub_16775 mirror right before it publishes;
@@ -372,8 +371,6 @@ extern thread_local bool v2_tls_ui_cells_from_page;
 // these and never looks at the game's list; nullptr there = no items.
 struct V2TextItem;
 extern thread_local const V2TextItem* v2_tls_text_items;
-void v2_page_list_clear(uint16_t page);
-void v2_page_lists_clear_all(void);
 void v2_compose_page(uint16_t ds_val, uint16_t page);
 // debug: V2_PAGELIST_TRACE=<hex slot> — every page-list event of that slot (erase / draw /
 // clear) and its record at each flip's composition, plus the DS fields the pass mirrors

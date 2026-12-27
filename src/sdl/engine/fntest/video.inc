@@ -17,54 +17,33 @@ void v2_fntest_call_sub_171dc(uint8_t* test_shadow) {
 // Units 137-140: scroll bands (column left/right, row top/bottom).
 void v2_fntest_call_sub_17049(uint8_t* test_shadow) {
     GameState w{test_shadow};
-    bool saved_tv = g_engine.mem.tilegfx_valid;
-    g_engine.mem.tilegfx_valid = true;   // v2 own tilegfx copy (runner-seeded)
     v2_vga_scroll_row_top_17049(w);
-    g_engine.mem.tilegfx_valid = saved_tv;
 }
 void v2_fntest_call_sub_170b9(uint8_t* test_shadow) {
     GameState w{test_shadow};
-    bool saved_tv = g_engine.mem.tilegfx_valid;
-    g_engine.mem.tilegfx_valid = true;   // v2 own tilegfx copy (runner-seeded)
     v2_vga_scroll_row_bottom_170b9(w);
-    g_engine.mem.tilegfx_valid = saved_tv;
 }
 void v2_fntest_call_sub_16e75(uint8_t* test_shadow) {
     GameState w{test_shadow};
-    bool saved_tv = g_engine.mem.tilegfx_valid;
-    g_engine.mem.tilegfx_valid = true;   // v2 own tilegfx copy (runner-seeded)
     v2_vga_scroll_col_left_16e75(w);
-    g_engine.mem.tilegfx_valid = saved_tv;
 }
 void v2_fntest_call_sub_16f5f(uint8_t* test_shadow) {
     GameState w{test_shadow};
-    bool saved_tv = g_engine.mem.tilegfx_valid;
-    g_engine.mem.tilegfx_valid = true;   // v2 own tilegfx copy (runner-seeded)
     v2_vga_scroll_col_right_16f5f(w);
-    g_engine.mem.tilegfx_valid = saved_tv;
 }
 // Unit 136: sub_16ded — full-viewport band render (25 rows x 43 tiles x 3 pages).
 void v2_fntest_call_sub_16ded(uint8_t* test_shadow) {
     GameState w{test_shadow};
-    bool saved_tv = g_engine.mem.tilegfx_valid;
-    g_engine.mem.tilegfx_valid = true;   // v2 own tilegfx copy (runner-seeded)   // tilegfx resolve -> shared m2c zone
     v2_vga_band_16ded(w);
-    g_engine.mem.tilegfx_valid = saved_tv;
 }
 // Units 132-133: sub_16dc1 (tile row ×43) / sub_16dd9 (tile column ×25).
 void v2_fntest_call_sub_16dc1(uint8_t* test_shadow, uint16_t bx) {
     GameState w{test_shadow};
-    bool saved_tv = g_engine.mem.tilegfx_valid;
-    g_engine.mem.tilegfx_valid = true;   // v2 own tilegfx copy (runner-seeded)
     v2_tile_row_16dc1(w, bx, 0);
-    g_engine.mem.tilegfx_valid = saved_tv;
 }
 void v2_fntest_call_sub_16dd9(uint8_t* test_shadow, uint16_t bx) {
     GameState w{test_shadow};
-    bool saved_tv = g_engine.mem.tilegfx_valid;
-    g_engine.mem.tilegfx_valid = true;   // v2 own tilegfx copy (runner-seeded)
     v2_tile_col_16dd9(w, bx);
-    g_engine.mem.tilegfx_valid = saved_tv;
 }
 // Unit 131: sub_1689e — VGA tile blit (shadow-VGA channel vs oracle drawBuffer).
 void v2_fntest_call_sub_1689e(uint8_t* test_shadow, uint16_t si, uint16_t di) {

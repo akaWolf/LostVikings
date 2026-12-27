@@ -506,7 +506,6 @@ bool load_data() {
 
 // the world runs for MT32 (Munt) and for SC55 (the same MPU stream into the SC-55 — the 1992 SC-55 owner's setup)
 bool v2_mt32_enabled() { const SoundMode m = v2_options.sound_mode.load(); return m == SoundMode::Mt32 || m == SoundMode::Sc55; }
-const char* v2_mt32_status() { return g_status; }
 
 // ---------------------------------------------------------------------------
 // producers (game thread)

@@ -86,13 +86,6 @@ uint16_t v2_vm_step_per_obj[128] = {};
 // Deferred init verification: save original's values THIS frame,
 // compare with v2's values NEXT frame.
 // ============================================================================
-struct V2VMInitSaved {
-    uint16_t es;
-    uint16_t pc;
-    bool valid;
-};
-[[maybe_unused]] static V2VMInitSaved v2_vm_prev_init[128] = {};
-
 // Called from original VM's loc_142a2: saves original's es + pc for this object.
 // On the NEXT frame, v2 will start from DS that reflects these values,
 // so we can compare v2's init with these saved values.
@@ -670,82 +663,3 @@ void v2_vm_replay_anim_cmd(uint8_t* ds_before, uint8_t* ds_after, uint8_t* es_pt
     }
 }
 
-// Per-opcode verification: called from original VM's opcode loop.
-// obj_idx = current object, step = opcode index within this object's frame,
-// orig_opcode = opcode the original just executed,
-// orig_pc_before = bx before opcode dispatch (after reading opcode byte),
-// orig_pc_after = bx after execution,
-// orig_acc = ds:0x8A after execution.
-// Returns true if match, false on mismatch.
-bool v2_vm_verify_opcode(uint16_t obj_idx, int step,
-                         uint8_t orig_opcode, uint16_t orig_pc_before,
-                         uint16_t orig_pc_after, uint16_t orig_acc_before,
-                         uint16_t orig_acc_after, uint16_t orig_es) {
-    int slot = obj_idx / 2;
-    if (slot < 0 || slot >= 128) return true;
-    if (step >= v2_vm_trace_count[slot]) {
-        // v2 ran fewer opcodes than original — trace exhausted
-        static bool logged = false;
-        if (!logged) {
-            printf("V2-VERIFY: obj=%d step=%d — v2 trace exhausted (v2 ran %d ops, orig opcode=0x%02X)\n",
-                   obj_idx, step, v2_vm_trace_count[slot], orig_opcode);
-            logged = true;
-        }
-        return false;
-    }
-    V2VMTraceEntry& e = v2_vm_trace[slot][step];
-    // Check es segment first
-    if (e.es_seg != orig_es) {
-        static int es_count = 0;
-        if (es_count < 5) {
-            printf("V2-VERIFY: obj=%d step=%d ES MISMATCH: orig=0x%04X v2=0x%04X (pc orig=0x%04X v2=0x%04X)\n",
-                   obj_idx, step, orig_es, e.es_seg, orig_pc_before, e.pc_before);
-        }
-        es_count++;
-        return false;
-    }
-    // Check pc_before — catches silent divergences where opcodes coincidentally match
-    if (e.pc_before != orig_pc_before) {
-        static int silent_count = 0;
-        if (silent_count < 5) {
-            printf("V2-VERIFY: obj=%d step=%d PC_BEFORE diverged: orig=0x%04X v2=0x%04X"
-                   " (opcode orig=0x%02X v2=0x%02X)\n",
-                   obj_idx, step, orig_pc_before, e.pc_before,
-                   orig_opcode, e.opcode);
-        }
-        silent_count++;
-        return false;
-    }
-    if (e.opcode != orig_opcode || e.pc_after != orig_pc_after) {
-        static int mismatch_count = 0;
-        if (mismatch_count < 10) {
-            printf("V2-VERIFY: obj=%d step=%d MISMATCH: orig opcode=0x%02X pc=0x%04X->0x%04X acc=0x%04X->0x%04X"
-                   " | v2 opcode=0x%02X pc=0x%04X->0x%04X acc=0x%04X->0x%04X\n",
-                   obj_idx, step, orig_opcode, orig_pc_before, orig_pc_after, orig_acc_before, orig_acc_after,
-                   e.opcode, e.pc_before, e.pc_after, e.acc_before, e.acc_after);
-        }
-        mismatch_count++;
-        return false;
-    }
-    // Check acc: compare before AND after states
-    // If acc_before matches → acc_after MUST match (opcode bug if not)
-    // If acc_before differs → input was different, can't judge opcode correctness
-    if (e.acc_before == orig_acc_before && e.acc_after != orig_acc_after) {
-        // SAME input, DIFFERENT output → OPCODE BUG
-        static int acc_bug = 0;
-        if (acc_bug < 5) {
-            printf("V2-VERIFY: obj=%d step=%d ACC BUG: same input=0x%04X, orig_out=0x%04X v2_out=0x%04X (opcode=0x%02X)\n",
-                   obj_idx, step, orig_acc_before, orig_acc_after, e.acc_after, orig_opcode);
-        }
-        acc_bug++;
-    } else if (e.acc_before != orig_acc_before) {
-        // Different input — expected from execution order
-        static int acc_input = 0;
-        if (acc_input < 3) {
-            printf("V2-VERIFY: obj=%d step=%d ACC input differs: orig=0x%04X v2=0x%04X (opcode=0x%02X)\n",
-                   obj_idx, step, orig_acc_before, e.acc_before, orig_opcode);
-        }
-        acc_input++;
-    }
-    return true;
-}

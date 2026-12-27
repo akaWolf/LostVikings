@@ -565,7 +565,6 @@ void v2_alloc_segments_12ab8(GameState& g) {
         g.eng.sound.chunk_sizes[es] = sz;
         es = v2_para_advance_10e85(es, (uint16_t)sz);                                 // 2B40 call sub_10E85
         g.seg_sound(es);                                                              // 2B43 mov [2E6Bh], es
-        g.eng.mem.sound_valid = true;
     }
 
     // sub_10d9f(0x2ABA) → ds:0x2E77 (chunk buffer)
@@ -647,12 +646,6 @@ uint8_t* v2_vm_get_shadow_gs_tiledata() { return g_engine.mem.gs_tiledata; }
 uint16_t v2_para_advance_10e85(uint16_t es_in, uint16_t di_in) {
     return (uint16_t)(es_in + (di_in >> 4) + 1);
 }
-// Sync shadow DS from real DS for rendering. Called right before v2_draw_tiles/sprites.
-// Copies all game-loop-updated fields that the renderer needs but v2 VM doesn't produce.
-void v2_vm_sync_for_render() {
-    // PERSISTENT shadow — NO memcpy. Renderer reads from shadow as-is.
-    // Shadow DS, tilemap, tilegfx maintained by v2 game loop.
-}
 
 // Accessor for shadow DS — used by v2 renderer when V2_RENDER_FROM_SHADOW is enabled.
 // (Test mode's: its verification and the translated original's hooks take the image by it.)
@@ -673,35 +666,13 @@ uint8_t* v2_vm_get_shadow_tilemap() {
     return g_engine.mem.tilemap;
 }
 
-bool v2_vm_is_tilemap_shadow_valid() {
-    return g_engine.mem.tilemap_valid;
-}
-
 uint8_t* v2_vm_get_shadow_tilegfx() {
     return g_engine.mem.tilegfx;
 }
 
-bool v2_vm_is_tilegfx_shadow_valid() {
-    return g_engine.mem.tilegfx_valid;
-}
-
 uint8_t* v2_vm_get_shadow_animdata() { return g_engine.mem.animdata; }
-bool v2_vm_is_animdata_shadow_valid() { return g_engine.mem.animdata_valid; }
 uint8_t* v2_vm_get_shadow_gs() { return g_engine.mem.gs; }
-bool v2_vm_is_gs_shadow_valid() { return g_engine.mem.gs_valid; }
-uint8_t* v2_vm_get_shadow_sound() { return g_engine.mem.sound; }
-bool v2_vm_is_sound_shadow_valid() { return g_engine.mem.sound_valid; }
 uint8_t* v2_vm_get_shadow_chunk() { return g_engine.mem.chunk; }
-bool v2_vm_is_chunk_shadow_valid() { return g_engine.mem.chunk_valid; }
-
-uint8_t* v2_vm_get_shadow_sprite(uint32_t linear_addr) {
-    const V2FarMemory& mem = g_engine.mem;
-    if (!mem.sprite_active) return nullptr;
-    if (linear_addr < mem.sprite_base) return nullptr;
-    uint32_t off = linear_addr - mem.sprite_base;
-    if (off >= V2_SPRITE_SHADOW_SIZE) return nullptr;
-    return g_engine.mem.sprite + off;
-}
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.
 #ifndef V2_ONLY

@@ -39,11 +39,6 @@
 static const uint16_t v2_audio_slot_h_off[4] = {0x990E, 0x9910, 0x9912, 0x9914};
 static const uint16_t v2_audio_slot_s_off[4] = {0x9918, 0x991A, 0x991C, 0x991E};
 
-// Per-(side, slot) stale-frame counters: side=0 real, 1=shadow. Reset on clear.
-[[maybe_unused]] static int v2_audio_stale_streak[2][4] = {{0}};
-// Per-(side, slot) one-shot first-leak log gate.
-[[maybe_unused]] static bool v2_audio_first_leak_logged[2][4] = {{false}};
-
 // v2_verify_audio_slots (SDL-pool leak checker) removed with the pools —
 // the native driver owns slot lifecycle; the DS-vs-DS symmetry check remains.
 
@@ -478,38 +473,6 @@ void v2_vm_verify_tilemap(uint16_t ds_val) {
         if (rv != sv) {
             printf("V2-TILEMAP: DIFF at 0x%04X: real=0x%04X shadow=0x%04X\n", (uint16_t)i, rv, sv);
             tm_err++;
-        }
-    }
-}
-
-// #4: Object spawn table coverage — objects in viewport should exist in object table
-[[maybe_unused]] static void v2_vm_verify_spawn_coverage(uint8_t* shadow) {
-    static int spawn_err = 0;
-    uint16_t vp_x = v2gs(shadow).viewport_x();
-    uint16_t vp_y = v2gs(shadow).viewport_y();
-    uint16_t table_end = v2gs(shadow).obj_count();
-    for (uint16_t di_off = 0; ; di_off += 0x0E) {
-        uint16_t sx = ld16u(shadow + di_off + DS_SPAWN_TABLE);
-        if (sx == 0xFFFF) break;
-        uint16_t sy = ld16u(shadow + di_off + (DS_SPAWN_TABLE + 2));
-        uint16_t hw = ld16u(shadow + di_off + (DS_SPAWN_TABLE + 4));
-        uint16_t hh = ld16u(shadow + di_off + (DS_SPAWN_TABLE + 6));
-        // Check if in viewport (rough)
-        if ((int16_t)(sx + hw) < (int16_t)vp_x) continue;
-        if ((int16_t)(sx - hw) > (int16_t)(vp_x + g_engine.view_w)) continue;   // 0x140 = W
-        if ((int16_t)(sy + hh) < (int16_t)vp_y) continue;
-        if ((int16_t)(sy - hh) > (int16_t)(vp_y + 0xC0)) continue;
-        // In viewport — check if spawned
-        uint16_t spawn_idx = di_off / 0x0E;
-        bool found = false;
-        for (uint16_t si = 0; (int16_t)si < (int16_t)table_end; si += 2) {
-            if (ld16u(shadow + si + OBJ_CODE_SEG) == 0) continue;
-            if (ld16u(shadow + si + OBJ_SPAWN_IDX) == spawn_idx) { found = true; break; }
-        }
-        if (!found && spawn_err < 10) {
-            printf("V2-SPAWN: obj spawn_idx=%d at (%d,%d) in viewport but NOT in object table\n",
-                   spawn_idx, sx, sy);
-            spawn_err++;
         }
     }
 }

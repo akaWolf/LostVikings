@@ -221,7 +221,6 @@ const Var k_vars[] = {
       "the MT-32 world's diagnostics (V2-MT32 lines): what the emulated module and its MIDI parser report, the MPU "
       "commands, the driver's boot data, handles and channel tables" },
     { "V2_MVM6", "", test, "the original's opcode trace of object 6 on level 0x2B (20000 lines at most)" },
-    { "V2_NATIVE_AIL", "1", all, "read by v2_ail_interp_enabled(), which nothing calls: no effect" },
     { "V2_NEXTLVL_TRACE", "1", all,
       "every VM write into the next-level word (DS_LEVEL_LOAD) with the writing object and its bytecode pc" },
     { "V2_NOPL_LATE", "1", all,

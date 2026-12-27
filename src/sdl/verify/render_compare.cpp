@@ -60,9 +60,6 @@ void v2_verify_render_buf(int frame) {
         uint16_t scx = ld16u(rds4 + 0x2581);
         static int _pn = 0;
         if (scx != 0 && _pn < 50) { _pn++;
-            uint16_t shown = ld16u(rds4 + 0x92F9);
-            // base for the SHOWN role via the page-VGA LUT (row 0): [shown - 0x7608]
-            [[maybe_unused]] uint16_t base_shown = ld16u(rds4 + (uint16_t)(shown - 0x7608));
             uint8_t gdirty = rds4[0x956B];       // glyph dirty flag (1e0c7 entry gate)
             uint16_t thr98dc = ld16u(rds4 + 0x98DC);  // 1e0c7 throttle counter (caps flush at 4)
             uint8_t c25cf = rds4[0x25CF];

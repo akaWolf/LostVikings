@@ -170,11 +170,6 @@ void v2_host_loop_wait(GameState& g) {
     v2_tick_sleep();  // stage 6.3: single pacing source
 }
 
-void v2_host_delay(GameState& g, uint32_t ms) {
-    if (!g.eng.front) return;
-    SDL_Delay(ms);
-}
-
 // Publish the DAC to the presenter on every dispatch tick — the DOS
 // DAC legitimately changes mid-frame (red full-upload phase vs slot-0
 // burst phase on the level-2 lift); one-snap-per-frame publishing turned

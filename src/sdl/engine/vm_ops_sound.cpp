@@ -73,7 +73,6 @@ void v2_vm_sfx_stop_core(V2VM& vm, uint8_t param) {
     // Iterate slots, find ones matching seq=param. For each, selectively stop the
     // adlmidi player by stored handle (set by v2_vm_op_02_sfx), then mark slot free.
     // Falls back to v2_sfx_stop_all_1782a_v2 (stop-all) if no matching slot has a valid handle.
-    bool stopped_any = false;
     for (int16_t si = 8; si > 0; si -= 2) {
         if (vm.ds_read((uint16_t)(si - 0x66EA)) == param) {
             // not-booted path (unit world / pre-boot): DS bookkeeping only —
@@ -82,7 +81,6 @@ void v2_vm_sfx_stop_core(V2VM& vm, uint8_t param) {
             vm.ds_write((uint16_t)(si - 0x66EA), 0xFFFF);
         }
     }
-    (void)stopped_any;
 }
 
 // 0xD5 (sub_178d6): Sound play via sub_176bd. 1 byte consumed.

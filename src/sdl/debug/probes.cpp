@@ -609,39 +609,6 @@ void v2_pcdump_note(const GameState& g, uint16_t pc_before, uint8_t opcode) {
     }
 }
 
-namespace {
-[[maybe_unused]] void v2_check_117d(const char* where, GameState& g, uint8_t* r) {
-    uint8_t sv = g.render_117d_lob(), rv = r ? r[0x117D] : sv;
-    if (sv != rv) fprintf(stderr, "V2-117D[%s]: shadow=%02X real=%02X\n", where, sv, rv);
-}
-}  // namespace
-// DIAG: polling watch for ds:0x302 divergence. Call from any phase to log
-// changes in real_ds[0x302] or shadow_ds[0x302]. Helper for hunting writer.
-void v2_watch_302(const char* tag) {
-    // the engine's game_frame: engine/engine.h
-    static uint16_t prev_r = 0xDEAD, prev_s = 0xDEAD;
-    static bool hw_armed = false;
-    uint16_t r302 = 0xDEAD, s302 = g_game.music_mute();
-    if (v2_vm_real_ds_ptr) {
-        r302 = ld16u(v2_vm_real_ds_ptr + DS_MUSIC_MUTE);
-        // Arm HW watchpoint on real_ds[0x302] LOW BYTE IMMEDIATELY at first call.
-        // Lowered from threshold 170 — divergence may happen any frame after
-        // ALT+M XOR, captured by HW WP samples (IP + callchain).
-        if (!hw_armed) {
-            hw_armed = true;
-            v2_hw_wp_arm(v2_vm_real_ds_ptr + 0x302, "real_ds[DS_MUSIC_MUTE]");
-        }
-    }
-    if (r302 != prev_r || s302 != prev_s) {
-        v2_log(Log::Probe, "WATCH-302[f%d %s]: real %04X→%04X  shadow %04X→%04X%s\n",
-            g_engine.game_frame, tag, prev_r, r302, prev_s, s302,
-            (r302 != s302) ? "  *** DIVERGE ***" : "");
-        prev_r = r302; prev_s = s302;
-    }
-    // Drain HW watchpoint samples (logs IP + callchain of every write).
-    v2_hw_wp_drain();
-}
-
 
 // Debug: write the frame the DISPLAY shows (176 viewport rows from
 // the engine's frame.render_buf + the 24-row split band from the engine's frame.hud_buf; a full-screen LVX
