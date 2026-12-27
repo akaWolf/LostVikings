@@ -3,7 +3,6 @@
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
-#include <mutex>
 #include <atomic>
 #ifndef _WIN32
 #include <unistd.h>    // _exit, close, syscall — some libcs pull these in transitively, Ubuntu's does not.
@@ -934,26 +933,10 @@ bool v2_load_exe_ds(GameState& g) {
         printf("V2: ERROR: ds_static.bin: read %zu bytes, expected %d\n", read, V2_VM_SHADOW_SIZE);
         return false;
     }
-    g.eng.world_loaded = true;
-    // Sync race-prone async-modified bytes from real to shadow BEFORE enabling
-    // v2_render_callback. Render thread has been DECing real[0xA39C] since
-    // program start; shadow had cb_enabled=false → no DECs. To eliminate the
-    // accumulated delta, snapshot real's current value into shadow under
-    // the render mutex (which render thread takes for its own DEC). After
-    // enable, both DEC tick-for-tick atomically.
-    // (The enable is the engine's world_loaded, set above: the callback is the game thread's own call now —
-    // v2_vsync_wait_10130 — and cannot come between that store and this sync.)
-    if (v2_vm_real_ds_ptr) {
-        std::lock_guard<std::mutex> _lk(v2_ds_modify_mutex);
-        uint16_t r_a39c = ld16u(v2_vm_real_ds_ptr + DS_VSYNC_COUNT);
-        uint16_t r_7efe = ld16u(v2_vm_real_ds_ptr + DS_PAL_REQ);
-        g.vsync_count(r_a39c);
-        g.pal_req(r_7efe);
-        v2_log(Log::Game, "V2-INIT-SYNC: shadow[A39C]=%04X shadow[7EFE]=%04X (from real)\n",
-                r_a39c, r_7efe);
-    } else {
-        v2_log(Log::Game, "V2-INIT-SYNC: SKIPPED — real_ds_ptr is null\n");
-    }
+    g.eng.world_loaded = true;   // from here on the retrace callback counts (v2_render_callback)
+    // The retrace counter ds:A39Ch and the palette request ds:7EFEh are the image's, 0 both, as the original finds
+    // them when its entry begins; the 1 the counter holds at the first frame is the entry's own store behind the
+    // level's load (0018h: v2_game_entry).
     v2_log_out(Log::Game, "V2: loaded ds_static.bin (%zu bytes), ds[0x945A]=%04X\n",
            read, g.word(0x945A));
     return true;
