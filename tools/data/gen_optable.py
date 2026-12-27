@@ -30,8 +30,6 @@ FETCH_BYTES = {
     r'v2_vm_read_indirect\(vm\)': 2,
     r'v2_vm_read_indexed_field\(vm\)': 1,
     r'v2_vm_read_indexed_field_1995\(vm\)': 1,
-    r'v2_vm_read_indexed_field_15403\(vm\)': 2,
-    r'v2_vm_read_indexed_field_15445\(vm\)': 2,
     r'v2_vm_bittest_153ea\(vm\)': 3,
     r'v2_vm_bittest_15403\(vm\)': 2,
     r'v2_vm_bittest_1542a\(vm\)': 3,

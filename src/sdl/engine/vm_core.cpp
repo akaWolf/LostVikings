@@ -178,19 +178,26 @@ bool v2_vm_table_initialized = false;
 // sub_141ba: Read tile from tile map at (si, di). Returns full 16-bit tile word.
 // Bounds-checks si against ds:0x25DC, di against ds:0x25DE.
 // Out of bounds: returns 0x400 (si) or 0 (di).
-uint16_t v2_vm_tile_read_141ba(V2VM& vm, uint16_t si, uint16_t di) {
-    if (si >= vm.ds_read(DS_MAP_BP)) return 0x400;       // 41BA cmp si, ds:25DCh / jb / 41C0 mov ax, 400h — bounds exits leave DI
-    if (di >= vm.ds_read(DS_MAP_HEIGHT)) return 0;       // 41C4 cmp di, ds:25DEh / jb / 41CA mov ax, 0
-    uint16_t di2 = di << 1;                              // 41CE shl di, 1
-    uint16_t si2 = si << 1;                              // 41D0 shl si, 1
-    si2 += vm.ds_read((uint16_t)(di2 - LUT_ROW_BASE));   // 41D2 add si, [di-7098h]
-    vm.di_track = di2;
-    vm.si_track = si2;
+// si and di are the registers: a cell of the map leaves its place in the map's segment and its row's in the table of
+// rows in them; the bounds' exits leave them as they were.
+static uint16_t v2_tile_read_141ba(GameState& g, uint16_t& si, uint16_t& di) {
+    if (si >= g.map_bp()) return 0x400;                  // 41BA cmp si, ds:25DCh / jb / 41C0 mov ax, 400h
+    if (di >= g.map_height()) return 0;                  // 41C4 cmp di, ds:25DEh / jb / 41CA mov ax, 0
+    di <<= 1;                                            // 41CE shl di, 1
+    si <<= 1;                                            // 41D0 shl si, 1
+    si += g.word((uint16_t)(di - LUT_ROW_BASE));         // 41D2 add si, [di-7098h]
     // 41D7 mov es, ds:2E63h / 41DB mov ax, es:[si] — the word at that far address, wherever the segment word points
     // and whatever lies at the offset (engine/memory.h V2Seg). (fn-test: a unit may point [2E63] at the game DS segment —
     // v2_fntest_ds_seg_override — and the word is then its scratch DS's, like the oracle reads its own DS image
     // through raddr; under v2_replay_verify_active it is m2c::m's, where the oracle's raddr reads it.)
-    return V2Seg(vm.g, vm.ds_read(DS_SEG_TILEMAP)).word(si2);
+    return V2Seg(g, g.seg_tilemap()).word(si);
+}
+// ... for the scripts, whose VM follows the two registers.
+uint16_t v2_vm_tile_read_141ba(V2VM& vm, uint16_t si, uint16_t di) {
+    const bool on_map = si < vm.g.map_bp() && di < vm.g.map_height();
+    const uint16_t ax = v2_tile_read_141ba(vm.g, si, di);
+    if (on_map) { vm.di_track = di; vm.si_track = si; }
+    return ax;
 }
 
 // sub_141b3: Read tile index (lower 10 bits) at (si, di).
@@ -206,10 +213,9 @@ uint16_t v2_vm_tile_type_141a7(V2VM& vm, uint16_t si, uint16_t di) {
 
 // sub_14199: Read tile TYPE at PIXEL coords — PUSH si/di; si>>=4; di>>=4;
 // CALL 141a7; POP di/si (caller's registers preserved — by-value here).
-// (No engine code calls this VM-channel form — the function tests' unit of sub_14199 does, engine/fntest/vm_core.inc;
-// the game is built without the unit, hence [[maybe_unused]]. Its raw-shadow twin is v2_tile_type_at_14199, objects.cpp.)
-[[maybe_unused]] static uint16_t v2_vm_tile_type_px_14199(V2VM& vm, uint16_t si, uint16_t di) {
-    return v2_vm_tile_type_141a7(vm, (uint16_t)(si >> 4), (uint16_t)(di >> 4));
+uint16_t v2_tile_type_at_14199(GameState& g, uint16_t x, uint16_t y) {
+    uint16_t si = x >> 4, di = y >> 4;
+    return MapCell{v2_tile_read_141ba(g, si, di)}.cls();
 }
 
 // sub_141e0: Write tile word ax to tile map at (si, di).

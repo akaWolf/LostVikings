@@ -24,12 +24,6 @@ void v2_fntest_call_sub_11569(uint8_t* test_shadow, uint16_t di) { GameState w{t
 // K3a units (54-59): viewport bounds, save-header+fade, DAC fade compare,
 // bbox CF twins, tab-blink.
 void v2_fntest_call_sub_13a0e(uint8_t* test_shadow) { GameState w{test_shadow}; v2_spawn_visible_13a0e(w); }
-// The second pass of sub_14199's unit: the raw-shadow form, the one the engine calls (the VM form's wrapper is
-// v2_fntest_call_tile in engine/fntest/vm_core.inc).
-uint16_t v2_fntest_call_sub_14199_raw(uint8_t* test_shadow, uint16_t x, uint16_t y) {
-    GameState w{test_shadow};
-    return v2_tile_type_at_14199(w, x, y);
-}
 // Unit 93: sub_15517 (velocity clear). (Unit 92, sub_15505 — resource deduct — is in engine/fntest/vm_ops_logic.inc.)
 void v2_fntest_call_sub_15517(uint8_t* test_shadow) {
     GameState w{test_shadow};

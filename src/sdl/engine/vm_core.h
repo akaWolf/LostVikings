@@ -20,3 +20,4 @@ void v2_vm_execute_object(GameState& g, uint16_t obj_idx);
 int v2_gencode_enabled();
 bool v2_gen_anim_dispatch(V2VM& vm, uint16_t& anim_bx);
 #endif
+uint16_t v2_tile_type_at_14199(GameState& g, uint16_t x, uint16_t y);   // sub_14199: the class of the map's cell at a pixel of the world

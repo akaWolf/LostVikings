@@ -49,15 +49,6 @@ void v2_vm_op_11_take_damage(V2VM& vm) {
     v2_vm_damage_15505(vm, si, di);
 }
 
-// 0x3A (sub_14340): its own damage off the partner's health: di=ds:0x42, si=[di+0x1995] → sub_15505. 0 bytes.
-// Note: si/di SWAPPED vs 0x11.
-void v2_vm_op_3A_deal_damage(V2VM& vm) {
-    uint16_t di = vm.global_r(DS_CUR_OBJ);
-    uint16_t si = vm.obj_at(di).partner();
-    vm.si_track = si; vm.di_track = di;   // orig regs at RETN (15505 is di-clean)
-    v2_vm_damage_15505(vm, si, di);
-}
-
 void v2_vm_vflip_body_13757(V2VM& vm, uint16_t si);  // vertical-flip body (defined below)
 
 // 0x09 (sub_13743): Conditional vflip — if flag 0x80 NOT set → call sub_13757. 0 bytes.
@@ -314,8 +305,8 @@ void v2_vm_op_9C_setbit_self(V2VM& vm) {
     vm.ds_write(addr, (vm.ds_read(addr) & dx) | vm.acc);
 }
 
-// 0x12 (sub_14340, as 0x3A): its own damage off the partner's health. 0 bytes.
-// di=ds:0x42; si=ds:[di+0x1995]; calls sub_15505
+// 0x12 and 0x3A (sub_14340 for both in the original's table): its own damage off the partner's health. 0 bytes.
+// di=ds:0x42; si=ds:[di+0x1995]; calls sub_15505. Note: si/di SWAPPED vs 0x11.
 void v2_vm_op_12_deal_damage(V2VM& vm) {
     // sub_14340: di=ds:0x42; si=[di+0x1995]; CALL sub_15505
     // sub_15505: [si+15AD] -= [di+15D5]; if no borrow → 0

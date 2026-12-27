@@ -12,6 +12,7 @@
 #include "engine/memory.h"
 #include "engine/video.h"
 #include "engine/vm_collision.h"
+#include "engine/vm_core.h"
 #include "engine/vm_gen.h"   // V2VM + everything the generated executors (src/sdl/gen/exec_01cN.cpp) share with this file
 #include "engine/vm_ops_logic.h"
 #include "engine/tile_words.h"
@@ -665,20 +666,6 @@ void v2_apply_velocity_1386b(GameState& g) {
                 g.obj_at((uint16_t)(di)).bbox_y1((uint16_t)(g.obj_at((uint16_t)(di)).bbox_y1() + ((uint16_t)ax))); // Y end
             }
         }
-}
-
-// sub_14199 (raw-shadow form): tile type at pixel (x, y) — si>>4/di>>4 into
-// sub_141a7 = sub_141ba tile read + the cell's class (AND FC00h / XCHG / SHR 2).
-// sub_141ba OOB: x-tile >= [25DC] -> 0x400 (type 1), y-tile >= [25DE] -> 0
-// (type 0); in-bounds: row LUT [dy*2-0x7098] + tilemap word at es([2E63]).
-// (The VM-channel twin is v2_vm_tile_type_px_14199 — DI-track interface.)
-static uint16_t v2_tile_type_at_14199(GameState& g, uint16_t x, uint16_t y) {
-    uint16_t sx = x >> 4, sy = y >> 4;
-    if (sx >= g.map_bp()) return MapCell{0x0400}.cls();
-    if (sy >= g.map_height()) return 0;
-    uint16_t s2 = (uint16_t)(sx << 1);
-    s2 += g.word((uint16_t)((uint16_t)(sy << 1) - LUT_ROW_BASE));
-    return MapCell{V2Seg(g, g.seg_tilemap()).word(s2)}.cls();
 }
 
 // ground detection + Y position snapping for the objects that ask for it, OBJF_TO_GROUND (orig sub_1625d)

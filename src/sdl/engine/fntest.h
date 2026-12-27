@@ -180,7 +180,6 @@ void v2_fntest_call_sub_113d8(uint8_t* test_shadow);
 void v2_fntest_call_sub_116e3(uint8_t* test_shadow);
 void v2_fntest_call_anim(uint8_t* test_shadow, uint16_t obj, int which);
 void v2_fntest_call_tile(int which, uint8_t* test_shadow, uint16_t si, uint16_t di, uint16_t ax_in, uint16_t* out_ax);
-uint16_t v2_fntest_call_sub_14199_raw(uint8_t* test_shadow, uint16_t x, uint16_t y);
 void v2_fntest_call_ch_getter(int ch, uint8_t* test_shadow, uint16_t pc, uint16_t testseg, uint16_t* out_val, uint16_t* out_pc);
 void v2_fntest_call_b3b(int which, uint8_t* test_shadow, uint16_t pc, uint16_t testseg, uint16_t si_in, uint16_t di_in, uint16_t* out_ax, uint16_t* out_pc, uint16_t* out_si, uint16_t* out_di);
 void v2_fntest_call_hud(int which, uint8_t* test_shadow, uint16_t si_in, uint16_t* out_si);

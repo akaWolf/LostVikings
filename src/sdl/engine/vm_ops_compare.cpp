@@ -421,7 +421,7 @@ void v2_vm_op_69_jae_self(V2VM& vm) {
 // 0xB0 (sub_14e14): sub_15445 (indexed+1995 bit test, 2 bytes) + eq→skip, ne→jump.
 void v2_vm_op_B0_jne_bit_partner(V2VM& vm) {
     // sub_15445: 2 bytes consumed
-    uint16_t val = v2_vm_read_indexed_field_15445(vm);
+    uint16_t val = v2_vm_bittest_15445(vm);
     if (val == vm.acc) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
 }
 
@@ -437,7 +437,7 @@ void v2_vm_op_7D_jge_self(V2VM& vm) {
 
 // 0xB5 (sub_14e67): sub_15445 (indexed+1995 bit test, 2 bytes). If ne → skip 2, eq → call-jump.
 void v2_vm_op_B5_calle_bit_partner(V2VM& vm) {
-    uint16_t result = v2_vm_read_indexed_field_15445(vm);
+    uint16_t result = v2_vm_bittest_15445(vm);
     if (result != vm.acc) { vm.pc += 2; } else { v2_vm_do_call_jump(vm); }
 }
 
@@ -449,7 +449,7 @@ void v2_vm_op_AA_je_bit_glob(V2VM& vm) {
 
 // 0xAE (sub_14df4): sub_15403 bit test (2B, pattern B). If eq → skip 2, ne → jump.
 void v2_vm_op_AE_jne_bit_self(V2VM& vm) {
-    uint16_t result = v2_vm_read_indexed_field_15403(vm);
+    uint16_t result = v2_vm_bittest_15403(vm);
     if (result == vm.acc) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
 }
 
@@ -545,13 +545,13 @@ void v2_vm_op_88_calle_glob(V2VM& vm) {
 
 // --- 0xA9: sub_15403 (2B indexed), if ne skip else jump ---
 void v2_vm_op_A9_je_bit_self(V2VM& vm) {
-    uint16_t val = v2_vm_read_indexed_field_15403(vm);
+    uint16_t val = v2_vm_bittest_15403(vm);
     if (val != vm.acc) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
 }
 
 // --- 0xAB: sub_15445 (2B indexed+1995), if ne skip else jump ---
 void v2_vm_op_AB_je_bit_partner(V2VM& vm) {
-    uint16_t val = v2_vm_read_indexed_field_15445(vm);
+    uint16_t val = v2_vm_bittest_15445(vm);
     if (val != vm.acc) { vm.pc += 2; } else { v2_vm_do_jump(vm); }
 }
 

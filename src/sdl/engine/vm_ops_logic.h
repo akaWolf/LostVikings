@@ -6,7 +6,6 @@
 struct V2VM;
 
 void v2_vm_op_11_take_damage(V2VM& vm);
-void v2_vm_op_3A_deal_damage(V2VM& vm);
 void v2_vm_op_09_vflip_if_clear(V2VM& vm);
 void v2_vm_op_1B_vel_obj0(V2VM& vm);
 void v2_vm_op_15_delta_active_vik(V2VM& vm);

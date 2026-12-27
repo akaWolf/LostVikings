@@ -756,7 +756,7 @@
   "body_found": true
  },
  "3A": {
-  "handler": "v2_vm_op_3A_deal_damage",
+  "handler": "v2_vm_op_12_deal_damage",
   "comment": "sub_14340: sub_15505(linked, self), 0 bytes",
   "pc_adds": [],
   "pc_sets": 0,
@@ -1959,7 +1959,7 @@
  },
  "96": {
   "handler": "v2_vm_op_96_set_partner",
-  "comment": "store acc to 0x1995",
+  "comment": "store acc to 0x1995 \u2014 full logic",
   "pc_adds": [],
   "pc_sets": 0,
   "exits": false,

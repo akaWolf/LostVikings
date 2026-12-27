@@ -4094,32 +4094,6 @@ int ft_selftest_b1b(FtId id, uint32_t seed) {
         }
         if (!is_tile) memcpy(zone + 0x100, zone_save, 64);
         if (diffs) st.fail++; else st.pass++;
-        // sub_14199 stands in the engine twice, and the form the engine calls is the raw-shadow one
-        // (v2_tile_type_at_14199 of the game loop's ground snap; it reads the tile map's own buffer).
-        // The same case through it - the buffer holding the image the oracle read its map from -
-        // judged against the same oracle run: a case of its own, its lines marked "raw".
-        if (id == FT_SUB_14199) {
-            st.cases++;
-            memcpy(v2_fntest_tilemap_ptr(), g_synth_in, 0x10000);
-            ft_scratch_load(g_synth_in);
-            uint16_t ax2 = v2_fntest_call_sub_14199_raw(g_scratch, si, di);
-            long d2 = 0;
-            if (regs[0] != ax2) {
-                if (diff_budget-- > 0)
-                    fprintf(stderr, "FNSELFTEST-DIFF[%s %s raw]: AX orig=%04X v2=%04X | si=%04X di=%04X\n",
-                            g_name[id], tag, regs[0], ax2, si, di);
-                d2++;
-            }
-            for (uint32_t a = 0; a < 0x10000; a++) {
-                if (g_scratch[a] == g_synth_orig[a]) continue;
-                if (v2_fntest_ds_skip(a)) continue;
-                if (diff_budget-- > 0)
-                    fprintf(stderr, "FNSELFTEST-DIFF[%s %s raw]: addr=%04X orig=%02X v2=%02X (in=%02X) | si=%04X di=%04X\n",
-                            g_name[id], tag, a, g_synth_orig[a], g_scratch[a], g_synth_in[a], si, di);
-                d2++;
-            }
-            if (d2) st.fail++; else st.pass++;
-        }
     };
 
     if (is_tile) {

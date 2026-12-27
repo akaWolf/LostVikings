@@ -26,7 +26,7 @@ uint32_t v2_fntest_call_sub_13fc2(uint8_t* test_shadow, uint16_t ax, uint16_t si
 }
 
 // Wave B1b: tile helpers (sub_14199/141a7/141b3/141ba/141e0 mirrors).
-// which: 0=141ba word, 1=141b3 low10, 2=141a7 type, 3=14199 type@pixel,
+// which: 0=141ba word, 1=141b3 low10, 2=141a7 type, 3=14199 type@pixel (the ground snap's: it follows no registers),
 // 4=141e0 write (ax_in). Units point [2E63] at the game DS segment via
 // v2_fntest_ds_seg_override, so reads/writes hit the scratch image.
 void v2_fntest_call_tile(int which, uint8_t* test_shadow,
@@ -42,7 +42,7 @@ void v2_fntest_call_tile(int which, uint8_t* test_shadow,
     case 0: r = v2_vm_tile_read_141ba(vm, si, di); break;
     case 1: r = v2_vm_tile_low_141b3(vm, si, di); break;
     case 2: r = v2_vm_tile_type_141a7(vm, si, di); break;
-    case 3: r = v2_vm_tile_type_px_14199(vm, si, di); break;
+    case 3: r = v2_tile_type_at_14199(w, si, di); break;
     case 4: v2_vm_tile_write_141e0(vm, si, di, ax_in); break;
     }
     if (out_ax) *out_ax = r;

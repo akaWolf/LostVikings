@@ -193,12 +193,13 @@ uint16_t v2_vm_indexed_1995_target(V2VM& vm) {
 
 // Helper: compute indexed field B target address (ds:0x42-relative).
 // Pattern B: idx byte → si = ds:[idx-0x6CBA]; si += ds:0x42; target = si + 0x14E5
-// Used by 0x90, 0x93 conditional ADD/SUB variants.
+// Used by 0x90, 0x93 conditional ADD/SUB variants and by the read of the same field (sub_15485).
 uint16_t v2_vm_indexed_field_b_target(V2VM& vm) {
     uint16_t idx = vm.read_u8();
-    uint16_t si = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
+    uint16_t si = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));   // the table lies outside the objects' columns
     si += vm.global_r(DS_CUR_OBJ);
-    return (uint16_t)(si + OBJ_BBOX_Y0);
+    vm.si_track = si;               // orig: the field address left in SI
+    return (uint16_t)(si + OBJ_FIELD_BASE);
 }
 
 // sub_153ea / sub_15403 / sub_1542a / sub_15445 — bit-test core family.
@@ -259,12 +260,7 @@ uint16_t v2_vm_read_literal(V2VM& vm) {
 //   si += ds:0x42                         ← add current object
 //   ax = ds:[si + 0x14E5]                 ← read field value (in shadow range)
 uint16_t v2_vm_read_indexed_field(V2VM& vm) {
-    uint16_t idx = vm.read_u8();
-    uint16_t lookup_addr = (uint16_t)(idx - LUT_FIELD_OFF); // 16-bit wrap — outside shadow range
-    uint16_t si = vm.g.word(lookup_addr);
-    si += vm.global_r(DS_CUR_OBJ);
-    vm.si_track = si;               // orig ch1 leaves the field address in SI
-    return vm.ds_read((uint16_t)(si + OBJ_FIELD_BASE));
+    return vm.ds_read(v2_vm_indexed_field_b_target(vm));        // orig ch1 leaves the field address in SI
 }
 
 // sub_1549a: read 16-bit address from bytecode, dereference (consumes 2 bytes)
@@ -278,13 +274,7 @@ uint16_t v2_vm_read_indirect(V2VM& vm) {
 // Original: si = es:[bx] & 0xFF; bx++; di = ds:[si-0x6CBA]; si = ds:0x42;
 //           di += ds:[si+0x1995]; ax = ds:[di+0x14E5]
 uint16_t v2_vm_read_indexed_field_1995(V2VM& vm) {
-    uint16_t idx = vm.read_u8();
-    uint16_t di = vm.g.word((uint16_t)(idx - LUT_FIELD_OFF));
-    uint16_t si = vm.global_r(DS_CUR_OBJ);
-    di += vm.obj_at(si).partner();
-    vm.si_track = si;               // orig ch3: MOV si,ds:42h stays in SI
-    vm.di_track = di;               // orig leaves the field address in DI
-    return vm.ds_read((uint16_t)(di + OBJ_FIELD_BASE));
+    return vm.ds_read(v2_vm_indexed_1995_target(vm));           // orig ch3: ds:42h stays in SI, the field address in DI
 }
 
 // sub_12312: pseudo-random number generator, consumes 0 bytes
@@ -393,17 +383,6 @@ void v2_vm_do_call_jump(V2VM& vm) {
     uint16_t si = vm.global_r(DS_CUR_OBJ);
     vm.obj_at(si).alt_pc(vm.pc + 2);  // save alt_pc to shadow DS
     vm.pc = vm.es.word(vm.pc);   // jump
-}
-
-// sub_15403 helper: reads 2 bytes (two INC bx), pattern B (ds:0x42, NO 0x1995).
-// idx1=mask index, idx2=field index. val = ds:[ds:[idx2-0x6CBA] + ds:0x42 + 0x14E5] & ds:[idx1-0x6C34].
-uint16_t v2_vm_read_indexed_field_15403(V2VM& vm) {
-    return v2_vm_bittest_15403(vm);
-}
-
-// sub_15445 helper: reads 2 bytes (two INC bx), indexed + 0x1995
-uint16_t v2_vm_read_indexed_field_15445(V2VM& vm) {
-    return v2_vm_bittest_15445(vm);
 }
 
 // ============================================================================
@@ -589,7 +568,7 @@ void v2_vm_init_table() {
     v2_vm_optable[0x15] = v2_vm_op_15_delta_active_vik;  // sub_150fc: relative pos to viking → 2x sub_154bf, 1 byte
     v2_vm_optable[0x1B] = v2_vm_op_1B_vel_obj0;  // sub_143fe: obj0.moved_by + 2 vel bytes, 2 bytes
     v2_vm_optable[0x24] = v2_vm_op_24_j_probe_lr_fix;  // sub_144ad: flip-aware anim load + off_30C8E[2], 1 byte
-    v2_vm_optable[0x3A] = v2_vm_op_3A_deal_damage;  // sub_14340: sub_15505(linked, self), 0 bytes
+    v2_vm_optable[0x3A] = v2_vm_op_12_deal_damage;  // sub_14340: sub_15505(linked, self), 0 bytes
     v2_vm_optable[0x47] = v2_vm_op_01_nop;  // nullsub_4: NOP, 0 bytes
     v2_vm_optable[0x17] = v2_vm_op_17_vel;  // sub_143f2: set 141D=0 + read 2 velocity bytes
     v2_vm_optable[0x3E] = v2_vm_op_3E_pal_shade_off;  // sub_14590: clear palette, 0 bytes
@@ -725,7 +704,6 @@ void v2_vm_init_table() {
     v2_vm_optable[0x79] = v2_vm_op_79_jne_glob;   // sub_14a7b: indirect eq→skip ne→jump
     v2_vm_optable[0x86] = v2_vm_op_86_calle_imm;   // sub_14aab: literal ne→skip eq→call-jump
     v2_vm_optable[0x88] = v2_vm_op_88_calle_glob;   // sub_14acb: indirect ne→skip eq→call-jump
-    v2_vm_optable[0x96] = v2_vm_op_96_set_partner;   // store acc to 0x1995
     v2_vm_optable[0xA9] = v2_vm_op_A9_je_bit_self;   // indexed, ne skip else jump
     v2_vm_optable[0xAB] = v2_vm_op_AB_je_bit_partner;   // sub_14dc1: indexed+1995 ne→skip eq→jump
     v2_vm_optable[0x9A] = v2_vm_op_9A_load_bit_partner; // bit test, 2 bytes
