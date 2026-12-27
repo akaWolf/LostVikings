@@ -144,7 +144,6 @@ uint32_t v2_lzss_10a0b(const GameState& g, uint16_t fs, uint16_t size, Out& out)
     uint16_t bx = 0;                                            // 0A1A mov bx, 0
     uint16_t dx = size;                                         // 0A1D mov dx, cs:word_10980
     uint32_t n = 0;
-    if (v2_probe_lzss_on) { uint8_t first[4]; v2_probe_lzss_start(size, v2_far_read(fs, 0x1000, sizeof first, first, g)); }
     for (;;) {
         uint8_t al = src.get();                                 // loc_10A22: mov al, [si] / inc si
         for (int bit = 0; bit < 8; bit++) {                     // the eight copies of the body, loc_10A22..loc_10CD5
@@ -152,7 +151,6 @@ uint32_t v2_lzss_10a0b(const GameState& g, uint16_t fs, uint16_t size, Out& out)
             al >>= 1;
             if (literal) {
                 const uint8_t ah = src.get();                   // mov ah, [si] (inc si behind the test below, where the loop goes on)
-                if (v2_probe_lzss_on) v2_probe_lzss_lit((uint16_t)(src.off - 0x1000), ah, out.di(), bx);   // (the trace counts the stream's bytes from its start)
                 ring.put(bx, ah);                               // mov [bx], ah
                 bx = (bx + 1) & 0xFFF;                          // inc bx / and bx, 0FFFh
                 out.put(ah);                                    // mov es:[di], ah / inc di
@@ -163,7 +161,6 @@ uint32_t v2_lzss_10a0b(const GameState& g, uint16_t fs, uint16_t size, Out& out)
                 const uint16_t ref = v2_chunk_stream_word(src); // add si, 2 / push si / mov si, [si-2]
                 uint16_t cx = (uint16_t)(((ref & 0xF000) >> 12) + 3);   // mov cx, 0F000h / and cx, si / shr cx, 0Ch / add cx, 3
                 uint16_t si = ref & 0x0FFF;                     // and si, 0FFFh
-                if (v2_probe_lzss_on) v2_probe_lzss_ref((uint16_t)(src.off - 0x1000), ref, si, cx, out.di(), bx, ring.get(si));
                 do {
                     const uint8_t ah = ring.get(si);            // mov ah, [si]
                     ring.put(bx, ah);                           // mov [bx], ah
@@ -254,7 +251,6 @@ uint32_t v2_chunk_10982(GameState& g, uint16_t ax, Out& out) {
     if (!v2_dos_read_at(g, pos, stream, (uint16_t)ecx, &got)) return 0;
     v2_far_store(fs, 0x1000, stream, got, g);
     v2_log_out(Log::Memory, "V2-CHUNK: id=0x%X use_fs_temp comp=%d decomp=%d\n", ax, (int)(uint16_t)ecx, size);
-    v2_probe_lzss_chunk_begin(ax, size, ecx, true);            // chunk 1AAh: the trace of its decompression
     out.loading((uint32_t)size + 1);
     const uint32_t n = v2_lzss_10a0b(g, fs, size, out);
     return n;
@@ -311,7 +307,6 @@ uint32_t v2_lzss_decompress(const uint8_t* src, uint32_t src_len, uint8_t* dest,
 uint32_t v2_read_chunk(GameState& g, uint16_t chunk_id, uint16_t es, uint16_t di) {
     V2ChunkToFar out(es, di, g);
     const uint32_t n = v2_chunk_10982(g, chunk_id, out);
-    v2_probe_lzss_chunk_end(chunk_id, es, di, g);               // chunk 1AAh: the trace ends; test mode shows the first bytes of both sides
     if (n && v2_chunk_trace_on()) {
         uint32_t run = 0;
         v2_chunk_trace_note('C', chunk_id, v2_far_run(es, di, &run, false, g), n, __builtin_return_address(0));

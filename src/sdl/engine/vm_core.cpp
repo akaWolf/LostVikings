@@ -105,7 +105,9 @@ void v2_vm_pass_14207(GameState& g) {
 // Per-frame update: PERSISTENT shadow — NO memcpy from real DS.
 // v2 maintains its own state.
 // (real_ds: the original's DS, where test mode has it — not the game's state.)
-static void v2_vm_frame_update(GameState& g, uint8_t* real_ds) {
+// The two forms of the state are one at every frame's begin: the carrier's fields and, where the state has one, the image
+// of the DS.
+void v2_vm_check_state(GameState& g) {
     // Stage 4 II.c: evacuated members must equal their image bytes on every
     // frame boundary — any divergence means a writer bypassed the view.
     // wave 13 proof mode: V2_GS_IMAGE_REBUILD=1 rewrites the image FROM the
@@ -126,19 +128,6 @@ static void v2_vm_frame_update(GameState& g, uint8_t* real_ds) {
     }
     v2_gs_evac_check(g.ds);
     v2_ail_interp_unlock();
-
-    // No level detection heuristics — level loading is driven by game logic
-    // (sub_11080 → sub_111b1 → sub_11204 → v2_read_chunk).
-#ifndef V2_ONLY
-    v2_vm_real_ds_ptr = real_ds;
-#endif
-}
-
-// Combined: init or update
-void v2_vm_reset_frame_state(GameState& g, uint8_t* real_ds) {
-    // v2_startup handles initialization via v2_load_exe_ds + sub_12948..sub_108b8.
-    // If shadow not initialized yet, v2_startup will handle it.
-    v2_vm_frame_update(g, real_ds);
 }
 
 // ============================================================================

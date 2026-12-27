@@ -45,9 +45,8 @@ void v2_probe_blink_pre(GameState& g, uint8_t flag_9a, uint16_t active, uint16_t
 void v2_probe_blink_on_screen(GameState& g, uint8_t flag_9a, uint16_t active, uint16_t prev) {
     { static int _dbg = 0; if (_dbg < 5) { _dbg++;
       uint16_t s_val = g.obj_at(0).sub_slot();
-      uint16_t r_val = v2_vm_real_ds_ptr ? ld16u(v2_vm_real_ds_ptr + OBJ_SUB_SLOT) : 0xDEAD;
-      v2_log_out(Log::Probe, "V2-DBG-10813: active=%d prev=%d flag=%02X 414D=%02X s[1A85]=%04X r[1A85]=%04X\n",
-        active, prev, flag_9a, g.byte(DS_PROBE_414D) /* diag probe INSIDE level_pal_chunks (color #x of pal slot) — raw by intent */, s_val, r_val); } }
+      v2_log_out(Log::Probe, "V2-DBG-10813: active=%d prev=%d flag=%02X 414D=%02X [1A85]=%04X\n",
+        active, prev, flag_9a, g.byte(DS_PROBE_414D) /* diag probe INSIDE level_pal_chunks (color #x of pal slot) — raw by intent */, s_val); } }
 }
 
 // sub_10813: the blink hides the active viking's sub-sprite — the mode word it is about to write.

@@ -378,22 +378,19 @@ void v2_swap_render_buf(GameState& g) {
             if (on == 1) for (uint32_t i = 0; i < 0x10000u; i++) { h ^= g.byte(i); h *= 16777619u; }
             // V2_DSHASH=2: the hash leaves out what legitimately differs between the test build
             // (segments and sound handles from the DOS world) and the game build (its own): the
-            // verify skip set (engine/ds_hash.cpp v2_ds_skip_ranges: input words, VGA mode byte, AIL driver
-            // state 98E4..9950, vsync counter, sound segment pointers) plus the DosMemAlloc segment
+            // set of the hash (engine/ds_hash.cpp) plus the DosMemAlloc segment
             // values wherever they are stored — the registry 2E5D..2E7C, the sound base 992C, the
             // anim chunk far-pointer segments 128D (11 words), the object columns OBJ_SPRITE_SEG
             // 094D..0A4C, OBJ_SUB_SRC_SEG 0B4D..0C4C and OBJ_CODE_SEG 1355..137C — the AIL
-            // sequence state table 9950..9C90 (the driver's own records behind the handles), and
-            // the whole BIOS checksum word 86D0..86D1 (the skip set names its low byte only; the
-            // high byte differs between the two builds' host memories as well).
+            // sequence state table 9950..9C90 (the driver's own records behind the handles).
             if (on == 2) {
                 // V2_DSHASH_MASK=a-b,c-d (hex) adds ranges to leave out without a rebuild.
                 static uint8_t* mask = nullptr;
                 if (!mask) {
                     mask = (uint8_t*)calloc(0x10000u, 1);
                     static const uint16_t rng[][2] = { {0x094D, 0x0A4C}, {0x0B4D, 0x0C4C}, {0x128D, 0x12A2}, {0x1355, 0x137C},
-                                                       {0x2E5D, 0x2E7C}, {0x86D0, 0x86D1}, {0x992C, 0x992D}, {0x9950, 0x9C90} };
-                    for (uint32_t i = 0; i < 0x10000u; i++) if (v2_ds_verify_skip(i)) mask[i] = 1;
+                                                       {0x2E5D, 0x2E7C}, {0x992C, 0x992D}, {0x9950, 0x9C90} };
+                    for (uint32_t i = 0; i < 0x10000u; i++) if (v2_ds_hash_skip(i)) mask[i] = 1;
                     for (const auto& r : rng) for (uint32_t i = r[0]; i <= r[1]; i++) mask[i] = 1;
                     if (const char* ml = dbg::var("V2_DSHASH_MASK")) {
                         for (const char* p = ml; *p; ) {
@@ -1198,8 +1195,6 @@ struct SpriteDraw {
     int sx0 = 0, sy0 = 0;              // the top-left corner on the buffer
     uint16_t sprite_seg = 0, sprite_off = 0;   // the sprite's strips: segment and offset
     int strips = 0;                    //   and how many
-    int obj = 0;                       // the object's slot
-    uint16_t cur_lvl = 0xFFFF;         // the level at the draw; FFFF: a page list's record
     const uint64_t* dead = nullptr;    // page lists: the record's dead-cell mask,
     int ox = 0, oy = 0;                //   the corner's pixel offset inside its cell,
     uint8_t mand = 0xFF;               //   the handler's column mask at draw time,
@@ -1209,7 +1204,6 @@ struct SpriteDraw {
 static void v2_raster_sprite(uint8_t* buf, const SpriteDraw& draw) {
     const int type = draw.type; const uint16_t flags = draw.flags; const int sx0 = draw.sx0, sy0 = draw.sy0;
     const uint16_t sprite_seg = draw.sprite_seg, sprite_off = draw.sprite_off; const int strips = draw.strips;
-    const int obj = draw.obj; const uint16_t cur_lvl = draw.cur_lvl;
     const uint64_t* const dead = draw.dead; const int ox = draw.ox, oy = draw.oy;
     const uint8_t mand = draw.mand; const int clip_top = draw.clip_top, clip_bot = draw.clip_bot;
     const uint8_t* const rec_data = draw.rec_data;
@@ -1256,28 +1250,7 @@ static void v2_raster_sprite(uint8_t* buf, const SpriteDraw& draw) {
     const uint32_t stream_len = 36u * (uint32_t)num_strips;
     if (seg_base && gathered.size() < stream_len) gathered.resize(stream_len);
     const uint8_t* sprite = seg_base ? v2_far_read(sprite_seg, (uint16_t)(sprite_off - 1), stream_len, gathered.data(), v2_render_state()) : nullptr;
-    if (!v2_tls_presenter && !rec_data) {
-        static int cmp_mismatch = 0;
-        // real-vs-shadow compare only meaningful when orig updates real
-        // memory (V2_ONLY: dynamic segments in the snapshot buffer stay 0).
-        if (v2_vm_get_real_ds() && cur_lvl < 38 && cmp_mismatch < 10) {
-            uint8_t real_sprite[32];   // the original's bytes at the same far addresses (the offset wraps at 64K)
-            for (int k = 0; k < 32; k++) real_sprite[k] = v2_m2c_base[((uint32_t)sprite_seg << 4) + (uint16_t)(sprite_off - 1 + k)];
-            if (memcmp(sprite, real_sprite, 32) != 0) {
-                cmp_mismatch++;
-                printf("V2-SPRMIS: obj=%02x seg=%04x off=%04x shadow_ptr=%s\n",
-                       obj, sprite_seg, sprite_off,
-                       (seg_base != (v2_m2c_base + ((uint32_t)sprite_seg << 4))) ? "SHADOW" : "REAL_FALLBACK");
-                printf("  shd: %02x%02x%02x%02x %02x%02x%02x%02x\n",
-                       sprite[0],sprite[1],sprite[2],sprite[3],sprite[4],sprite[5],sprite[6],sprite[7]);
-                printf("  rea: %02x%02x%02x%02x %02x%02x%02x%02x\n",
-                       real_sprite[0],real_sprite[1],real_sprite[2],real_sprite[3],
-                       real_sprite[4],real_sprite[5],real_sprite[6],real_sprite[7]);
-            }
-        }
-    }
 #else
-    (void)obj; (void)cur_lvl;
     uint32_t sprite_linear = ((uint32_t)sprite_seg << 4) + sprite_off - 1;
     uint8_t* sprite = v2_m2c_base + sprite_linear;
 #endif
@@ -1341,7 +1314,7 @@ static void v2_raster_sprite(uint8_t* buf, const SpriteDraw& draw) {
 static SpriteDraw v2_record_draw(const V2DrawCmd& c, int sx0, int sy0, const uint8_t* rec) {
     SpriteDraw draw;
     draw.type = c.type; draw.flags = c.flags; draw.sx0 = sx0; draw.sy0 = sy0;
-    draw.sprite_seg = c.seg; draw.sprite_off = c.off; draw.strips = (int)c.strips; draw.obj = c.slot;
+    draw.sprite_seg = c.seg; draw.sprite_off = c.off; draw.strips = (int)c.strips;
     draw.dead = c.dead; draw.ox = c.x & 7; draw.oy = c.y & 7;
     draw.mand = c.mand; draw.clip_top = c.clip_top; draw.clip_bot = c.clip_bot; draw.rec_data = rec;
     return draw;
@@ -1405,7 +1378,7 @@ static void v2_draw_sprite_obj(uint8_t* buf, const GameState& g,
     }
     SpriteDraw draw;
     draw.type = type; draw.flags = flags; draw.sx0 = world_x - viewport_x; draw.sy0 = world_y - viewport_y;
-    draw.sprite_seg = sprite_seg; draw.sprite_off = sprite_off; draw.strips = (int)strips; draw.obj = obj; draw.cur_lvl = g.level();
+    draw.sprite_seg = sprite_seg; draw.sprite_off = sprite_off; draw.strips = (int)strips;
     v2_raster_sprite(buf, draw);
 }
 

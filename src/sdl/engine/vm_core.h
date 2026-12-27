@@ -12,7 +12,7 @@ struct V2VM;
 typedef void (*V2VMOpFn)(V2VM& vm);
 
 void v2_vm_pass_14207(GameState& g);
-void v2_vm_reset_frame_state(GameState& g, uint8_t* real_ds);   // real_ds: the original's DS (test mode notes where it is), not the game's state
+void v2_vm_check_state(GameState& g);   // the fields and the image of the state are one (a difference ends the run)
 extern V2VMOpFn v2_vm_optable[256];
 extern bool v2_vm_table_initialized;
 void v2_vm_execute_object(GameState& g, uint16_t obj_idx);

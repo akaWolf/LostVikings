@@ -58,7 +58,7 @@ memory|^V2-CHUNK: id=
 vm|^V2-VM: opcode table initialized$
 ail|^V2-AIL: boot OK
 render|^V2-DRAWT-DBG\[
-probe|^LZSS\[
+probe|^V2-SPRINIT: 
 main|^V2_ONLY:
 sound|^SOUND-INIT:
 present|^render_v2:
@@ -81,7 +81,7 @@ done
 has minus '^V2-STARTUP: complete$' || bad "minus: no line of the game channel"
 has minus '^V2-AIL: boot OK'       || bad "minus: no line of the ail channel"
 has minus '^V2-CHUNK: id='         || bad "minus: no line of the memory channel"
-for pat in '^LZSS' '^V2-SPRINIT: ' '^V2-DRAWT-DBG\[' '^V2-UI-COUNT\['; do
+for pat in '^V2-SPRINIT: ' '^V2-DRAWT-DBG\[' '^V2-UI-COUNT\['; do
     has minus "$pat" && bad "minus: a line of a channel that was left out ($pat)"
 done
 

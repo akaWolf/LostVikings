@@ -395,7 +395,6 @@ static bool v2_vm_tile_search(V2VM& vm, uint16_t filter_si, uint16_t obj_di, uin
             uint8_t fval = vm.g.byte((uint16_t)(flt - LUT_SCAN_FILTER));
             if (al < fval) break;
             if (al == fval) {
-                v2_probe_tile_search_match(vm, si, y_start, al, fval, filter_si, si_div16, di_div16);   // the first match: the tile of both sides
                 vm.ds_write(DS_SEARCH_RES_TYPE, al);
                 return true;
             }

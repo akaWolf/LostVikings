@@ -15,7 +15,6 @@ enum V2JudgeSensor {
     V2_JS_ANIM_COUNT,        // animation commands counted on both sides
     V2_JS_REPLAY_ANIM,       // animation commands replayed on the original's state (v2_vm_replay_anim_cmd)
     V2_JS_SFX_START,         // effects started, by name and object (v2_audit_compare)
-    V2_JS_AUDIO_SLOTS,       // the sound slot tables of both sides (v2_verify_audio_slots_symmetry)
     V2_JS_SPRITE_STREAM,     // sprites of the late pass whose strip bytes were compared with the original's (v2_verify_sprite_stream)
     V2_JS_PICTURE,           // flips whose composition was held against the page they show (v2_verify_picture)
     V2_JS_FAR_SEAMS,         // bytes around the ends of the original's allocations read through the far walk (v2_verify_far_seams)

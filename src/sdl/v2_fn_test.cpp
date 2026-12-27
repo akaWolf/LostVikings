@@ -792,7 +792,6 @@ void v2_fntest_post(int id, const uint8_t* ds_base)
     long diffs = 0;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == ds_base[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;   // documented exclusions (AIL, input race, ...)
         if (diffs < 8)
             fprintf(stderr,
                 "FNTEST-DIFF[%s call=%ld f=%d]: addr=%04X orig=%02X v2=%02X (in=%02X) "
@@ -812,11 +811,7 @@ void v2_fntest_post(int id, const uint8_t* ds_base)
     // Oracle cross-check (env FNTEST_XCHECK): the isolated orig call on the
     // captured live input must reproduce the live orig output byte-for-byte.
     // Validates the whole isolation machinery (state/stack/trap/DS mapping)
-    // against ground truth. Diagnostic mode: the render thread may async-write
-    // the input word (ds:0x86DE) while game DS is temporarily swapped — that
-    // address is in the verify skip table, so no false diffs; a lost input
-    // edge during the swap window is theoretically possible, so keep XCHECK
-    // off in precision replay runs.
+    // against ground truth.
     static const bool xchk = dbg::is_set("FNTEST_XCHECK");
     if (xchk) {
         void* fn = v2_fntest_orig_fnptr(id);
@@ -830,7 +825,6 @@ void v2_fntest_post(int id, const uint8_t* ds_base)
             long xd = 0;
             for (uint32_t a = 0; a < 0x10000; a++) {
                 if (g_synth_orig[a] == ds_base[a]) continue;
-                if (v2_fntest_ds_skip(a)) continue;
                 if (xd < 8)
                     fprintf(stderr, "FNTEST-XCHECK-DIVERGE[%s call=%ld]: addr=%04X "
                             "live=%02X isolated=%02X\n",
@@ -892,7 +886,6 @@ bool ft_synth_case_15972(uint16_t ax, uint16_t di,
     long diffs = 0;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[sub_15972 %s]: addr=%04X orig=%02X v2=%02X "
@@ -1009,7 +1002,6 @@ bool ft_synth_case_161a1(uint16_t di, uint16_t si, const Ft161a1Fields& f,
     if (cf_orig != cf_v2) diffs++;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         diffs++;
     }
     if (diffs && diff_budget > 0) {
@@ -1019,7 +1011,7 @@ bool ft_synth_case_161a1(uint16_t di, uint16_t si, const Ft161a1Fields& f,
                 group, cf_orig, cf_v2, di, si, f.di_x_lo, f.di_x_hi, f.si_x_lo, f.si_x_hi,
                 f.di_y_end, f.di_y, f.di_yc, f.si_y_st, f.si_y, f.si_yc);
         for (uint32_t a = 0, shown = 0; a < 0x10000 && shown < 4; a++) {
-            if (g_scratch[a] == g_synth_orig[a] || v2_fntest_ds_skip(a)) continue;
+            if (g_scratch[a] == g_synth_orig[a]) continue;
             fprintf(stderr, "  addr=%04X orig=%02X v2=%02X (in=%02X)\n",
                     a, g_synth_orig[a], g_scratch[a], g_synth_in[a]);
             shown++;
@@ -1141,7 +1133,6 @@ bool ft_synth_case_snap(const FtSnapLayout& L, uint16_t ax, uint16_t di, uint16_
     long diffs = 0;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X) | "
@@ -1238,7 +1229,6 @@ bool ft_synth_case_13d68(uint16_t mode, uint16_t si, uint16_t count,
     long diffs = (cf_orig != cf_v2) ? 1 : 0;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         diffs++;
     }
     if (diffs && diff_budget > 0) {
@@ -1246,7 +1236,7 @@ bool ft_synth_case_13d68(uint16_t mode, uint16_t si, uint16_t count,
         fprintf(stderr, "FNSELFTEST-DIFF[sub_13d68 %s]: cf orig=%d v2=%d | mode=%04X si=%04X count=%04X\n",
                 group, cf_orig, cf_v2, mode, si, count);
         for (uint32_t a = 0, shown = 0; a < 0x10000 && shown < 4; a++) {
-            if (g_scratch[a] == g_synth_orig[a] || v2_fntest_ds_skip(a)) continue;
+            if (g_scratch[a] == g_synth_orig[a]) continue;
             fprintf(stderr, "  addr=%04X orig=%02X v2=%02X (in=%02X)\n",
                     a, g_synth_orig[a], g_scratch[a], g_synth_in[a]);
             shown++;
@@ -1338,7 +1328,6 @@ bool ft_synth_case_1345init(FtId id, uint16_t si, uint16_t start, uint16_t end,
     long diffs = 0;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X) | "
@@ -1431,7 +1420,6 @@ bool ft_synth_case_13c0c(uint16_t vpx, uint16_t vpy,
     long diffs = 0;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[sub_13c0c %s]: addr=%04X orig=%02X v2=%02X (in=%02X) "
@@ -1531,7 +1519,6 @@ bool ft_cam_run(FtId id, uint16_t si_reg, const char* group,
     long diffs = 0;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X) si=%04X\n",
@@ -1722,7 +1709,6 @@ bool ft_synth_case_101be(uint16_t mask, const uint8_t* en8, const uint8_t* tm8,
     long diffs = 0;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[sub_101be %s]: addr=%04X orig=%02X v2=%02X (in=%02X) "
@@ -1825,7 +1811,6 @@ bool ft_synth_case_palrot(FtId id, uint16_t si, uint16_t dx,
     long diffs = 0;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X) "
@@ -1973,7 +1958,6 @@ bool ft_synth_case_deltafam(FtId id, uint16_t obj_top, const FtDeltaObj* objs, i
     long diffs = 0;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X) "
@@ -2174,7 +2158,6 @@ bool ft_synth_case_search(FtId id, uint16_t filter, uint16_t obj,
     }
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X) "
@@ -2442,7 +2425,6 @@ bool ft_synth_case_scan(FtId id, uint16_t filter, uint16_t obj,
     }
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X) "
@@ -2846,7 +2828,6 @@ bool ft_synth_case_chunk(uint16_t chunk_id, bool into_fs, uint16_t di_in, const 
         // DS: the reader has stored the table entry and the size word into the world; full-image diff
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget > 0) { diff_budget--;
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_10982 %s]: ds addr=%04X orig=%02X v2=%02X | chunk=%04X\n",
                         group, a, g_synth_orig[a], g_scratch[a], chunk_id); }
@@ -3284,7 +3265,6 @@ bool ft_synth_case_rawchunk(uint16_t chunk_id, uint16_t disp_off, const char* gr
         // DS: the reader has stored the table entry and the plane size into the world; full-image diff
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget > 0) { diff_budget--;
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_10cd8 %s]: ds addr=%04X orig=%02X v2=%02X | id=%04X\n",
                         group, a, g_synth_orig[a], g_scratch[a], chunk_id); }
@@ -3531,7 +3511,6 @@ bool ft_synth_case_anim(FtId id, uint16_t obj, const uint8_t* script, int slen,
     long diffs = 0;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X) "
@@ -4086,7 +4065,6 @@ int ft_selftest_b1b(FtId id, uint32_t seed) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X) | si=%04X di=%04X\n",
                         g_name[id], tag, a, g_synth_orig[a], g_scratch[a], g_synth_in[a], si, di);
@@ -4276,7 +4254,6 @@ bool ft_synth_case_vmop(uint8_t op, const uint8_t* args, int n_args,
     long diffs = 0;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (op_print[op] < 10) {
             op_print[op]++;
             fprintf(stderr, "FNSELFTEST-DIFF[sub_1424c %s]: op=%02X addr=%04X orig=%02X v2=%02X (in=%02X) args=%02X%02X%02X%02X\n",
@@ -4708,7 +4685,6 @@ bool ft_synth_case_pal(FtId id, uint8_t chan_mask, const FtPalCh* ch /*8 or null
     }
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X) "
@@ -4846,7 +4822,6 @@ bool ft_synth_case_clear(const FtClearSpec& cs, const char* group,
     long diffs = 0;
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X)\n",
@@ -5043,7 +5018,6 @@ bool ft_synth_case_regs(FtId id, const FtRegs& in, uint16_t v2_ret,
     }
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X) | "
@@ -6024,7 +5998,6 @@ int ft_selftest_sub_158f5(uint32_t seed) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_158f5 %s]: addr=%04X orig=%02X v2=%02X\n",
                         group, a, g_synth_orig[a], g_scratch[a]);
@@ -6351,7 +6324,6 @@ int ft_selftest_coll_check(FtId id, uint32_t seed) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X\n",
                         g_name[id], group, a, g_synth_orig[a], g_scratch[a]);
@@ -6492,7 +6464,6 @@ int ft_selftest_coll_dir(FtId id, uint32_t seed) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X\n",
                         g_name[id], group, a, g_synth_orig[a], g_scratch[a]);
@@ -6758,7 +6729,6 @@ int ft_selftest_bittest(FtId id, uint32_t seed) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X\n",
                         g_name[id], group, a, g_synth_orig[a], g_scratch[a]);
@@ -6848,7 +6818,6 @@ int ft_selftest_chan(FtId id, uint32_t seed) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X\n",
                         g_name[id], group, a, g_synth_orig[a], g_scratch[a]);
@@ -6957,7 +6926,6 @@ int ft_selftest_sub_15788(uint32_t seed) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_15788 %s]: addr=%04X orig=%02X v2=%02X\n",
                         group, a, g_synth_orig[a], g_scratch[a]);
@@ -7893,7 +7861,6 @@ int ft_selftest_sub_13fc2(uint32_t seed) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget > 0) { diff_budget--;
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_13fc2 %s]: ds addr=%04X orig=%02X v2=%02X (in=%02X) | ax=%04X si=%04X di=%04X\n",
                         group, a, g_synth_orig[a], g_scratch[a], g_synth_in[a], ax, si, di); }
@@ -8021,7 +7988,6 @@ int ft_selftest_sub_1689e(uint32_t seed) {
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget > 0) { diff_budget--;
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_1689e %s]: ds addr=%04X orig=%02X v2=%02X\n",
                         group, a, g_synth_orig[a], g_scratch[a]); }
@@ -8117,7 +8083,6 @@ int ft_selftest_tile_loop(FtId id, uint32_t seed) {
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget > 0) { diff_budget--;
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: ds addr=%04X orig=%02X v2=%02X\n",
                         g_name[id], group, a, g_synth_orig[a], g_scratch[a]); }
@@ -8211,7 +8176,6 @@ int ft_selftest_sub_1712b(uint32_t seed) {
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget > 0) { diff_budget--;
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_1712b %s]: ds addr=%04X orig=%02X v2=%02X\n",
                         group, a, g_synth_orig[a], g_scratch[a]); }
@@ -8284,7 +8248,6 @@ int ft_selftest_sub_171dc(uint32_t seed) {
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget > 0) { diff_budget--;
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_171dc %s]: ds addr=%04X orig=%02X v2=%02X\n",
                         group, a, g_synth_orig[a], g_scratch[a]); }
@@ -8375,7 +8338,6 @@ int ft_selftest_sub_16ded(uint32_t seed) {
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget > 0) { diff_budget--;
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_16ded %s]: ds addr=%04X orig=%02X v2=%02X | row=%04X col=%04X\n",
                         group, a, g_synth_orig[a], g_scratch[a], scroll_row, scroll_col); }
@@ -8470,7 +8432,6 @@ int ft_selftest_scroll_band(FtId id, uint32_t seed) {
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget > 0) { diff_budget--;
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: ds addr=%04X orig=%02X v2=%02X | y=%04X x=%04X\n",
                         g_name[id], group, a, g_synth_orig[a], g_scratch[a], disp_y, disp_x); }
@@ -8661,7 +8622,6 @@ int ft_selftest_sub_165aa(uint32_t seed) {
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget > 0) { diff_budget--;
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_165aa %s]: ds addr=%04X orig=%02X v2=%02X | shown=%04X bg=%04X vp_y=%04X\n",
                         group, a, g_synth_orig[a], g_scratch[a], shown, bg, vp_y); }
@@ -8797,7 +8757,6 @@ int ft_selftest_sub_16661(uint32_t seed) {
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget > 0) { diff_budget--;
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_16661 %s]: ds addr=%04X orig=%02X v2=%02X\n",
                         group, a, g_synth_orig[a], g_scratch[a]); }
@@ -8952,7 +8911,6 @@ int ft_selftest_sub_1406d(uint32_t seed) {
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget > 0) { diff_budget--;
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_1406d %s]: ds addr=%04X orig=%02X v2=%02X | count=%u\n",
                         group, a, g_synth_orig[a], g_scratch[a], count); }
@@ -10170,7 +10128,6 @@ int ft_selftest_b3a(FtId id, uint32_t seed) {
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X) | ax=%04X\n",
                         g_name[id], tag, a, g_synth_orig[a], g_scratch[a], g_synth_in[a], xin);
@@ -10367,7 +10324,6 @@ int ft_selftest_b3b(FtId id, uint32_t seed) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X)\n",
                         g_name[id], tag, a, g_synth_orig[a], g_scratch[a], g_synth_in[a]);
@@ -10488,7 +10444,6 @@ int ft_selftest_b3c1(FtId id, uint32_t seed) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X)\n",
                         g_name[id], tag, a, g_synth_orig[a], g_scratch[a], g_synth_in[a]);
@@ -10807,7 +10762,6 @@ int ft_selftest_12388(uint32_t seed) {
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_12388 %s]: addr=%04X orig=%02X v2=%02X (in=%02X) | si=%04X di=%04X ax=%04X w=%u h=%u\n",
                         tag, a, g_synth_orig[a], g_scratch[a], g_synth_in[a], si, di, ax, w34, w36);
@@ -10891,7 +10845,6 @@ int ft_selftest_hudvga(FtId id, uint32_t seed) {
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X v2=%02X (in=%02X) | ax=%04X di=%04X\n",
                         g_name[id], tag, a, g_synth_orig[a], g_scratch[a], g_synth_in[a], ax, di);
@@ -11065,7 +11018,6 @@ int ft_selftest_12250(uint32_t seed) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             diffs++;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_12250]: addr=%04X orig=%02X v2=%02X\n",
@@ -11142,7 +11094,6 @@ int ft_selftest_10e85(uint32_t seed) {
         // register-pure: DS must be untouched.
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_synth_orig[a] == g_synth_base[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             diffs++;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_10e85]: DS write addr=%04X val=%02X\n",
@@ -11213,7 +11164,6 @@ int ft_selftest_1041c(void) {
             // closed-gate return must leave DS untouched
             for (uint32_t a = 0; a < 0x10000; a++) {
                 if (g_synth_orig[a] == g_synth_in[a]) continue;
-                if (v2_fntest_ds_skip(a)) continue;
                 diffs++;
                 if (diff_budget-- > 0)
                     fprintf(stderr, "FNSELFTEST-DIFF[sub_1041c]: DS write addr=%04X val=%02X (closed gate)\n",
@@ -11320,7 +11270,6 @@ int ft_selftest_10138_flags(void) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             diffs++;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_10138 flags]: [334]=%04X [25C9]=%04X: addr=%04X orig=%02X v2=%02X\n",
@@ -11375,7 +11324,6 @@ int ft_selftest_105cb(void) {
             }
             for (uint32_t a = 0; a < 0x10000; a++) {
                 if (g_scratch[a] == g_synth_orig[a]) continue;
-                if (v2_fntest_ds_skip(a)) continue;
                 diffs++;
                 if (diff_budget-- > 0)
                     fprintf(stderr, "FNSELFTEST-DIFF[sub_105cb]: ds addr=%04X orig=%02X v2=%02X (ed=%04X qa=%04X y=%d n=%d)\n",
@@ -11464,7 +11412,6 @@ int ft_selftest_111b1(void) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             diffs++;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_111b1]: ds addr=%04X orig=%02X v2=%02X (level=%u)\n",
@@ -11548,7 +11495,6 @@ int ft_selftest_11439(uint32_t seed) {
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             diffs++;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_11439]: ds addr=%04X orig=%02X v2=%02X (flags=%02X)\n",
@@ -11608,7 +11554,6 @@ int ft_selftest_1106f(uint32_t seed) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             diffs++;
         }
         if (diffs) grid.fail++; else grid.pass++;
@@ -12038,7 +11983,6 @@ bool ft_synth_case_15911(uint16_t cur_y, uint16_t old_y, uint16_t filter,
     }
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) {
             diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[sub_15911 %s]: addr=%04X orig=%02X v2=%02X (in=%02X) | cur=%04X old=%04X\n",
@@ -12343,7 +12287,6 @@ bool ft_synth_case_173c7(uint16_t w, uint16_t h, uint8_t flag25cf,
     }
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) { diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[sub_173c7 %s]: ds addr=%04X orig=%02X v2=%02X\n",
                     group, a, g_synth_orig[a], g_scratch[a]); }
@@ -12504,7 +12447,7 @@ bool ft_lb_case(FtLevelBlocks& B, const FtLbCase& c, const char* group, FtSynthS
     for (int k = 0; k < 7; k++) if ((c.regs >> k & 1) && r[k] != regs[k]) differ("register", k, 0, regs[k], r[k]);
     if (c.zf && (r[0] == 0) != (v2_fntest_last_zf != 0)) differ("the answer, ZF", 0, 0, v2_fntest_last_zf, r[0] == 0);
     for (uint32_t a = 0; a < 0x10000; a++)
-        if (g_scratch[a] != g_synth_orig[a] && !v2_fntest_ds_skip(a)) differ("ds", 0, a, g_synth_orig[a], g_scratch[a]);
+        if (g_scratch[a] != g_synth_orig[a]) differ("ds", 0, a, g_synth_orig[a], g_scratch[a]);
     for (int b = 0; b < FT_LB_N; b++) {
         const uint8_t* const o = B.after.data() + B.at[b];
         for (uint32_t a = 0; a < B.bytes[b]; a++) if (o[a] != B.own[b][a]) differ("block", b, a, o[a], B.own[b][a]);
@@ -13201,7 +13144,6 @@ static int ft_selftest_11204(void) {
         }
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             diffs++;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_11204]: ds addr=%04X orig=%02X v2=%02X (flags=%02X)\n",
@@ -13310,7 +13252,6 @@ static bool ft_seg_loader_case(int which /*0=1167a,1=116ae*/,
     }
     for (uint32_t a = 0; a < 0x10000; a++) {
         if (g_scratch[a] == g_synth_orig[a]) continue;
-        if (v2_fntest_ds_skip(a)) continue;
         if (diff_budget > 0) { diff_budget--;
             fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: ds addr=%04X orig=%02X v2=%02X\n",
                     nm, group, a, g_synth_orig[a], g_scratch[a]); }
@@ -13646,7 +13587,6 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
     //   WORDS   they stand there; of the rest nothing is said
     //   BESIDE  they are everything that differs from what the kept case left (KEEP) — two runs of one world that differ in
     //           a key or a word: what that makes of the image
-    // A word that is named is compared even where the comparison leaves its address out (v2_fntest_ds_skip).
     enum FtSays { ALL, WORDS, BESIDE };
     static uint8_t want[0x10000], kept[0x10000];
     uint16_t out[8] = {};          // the registers the last call left: ax, bx, cx, dx, si, di, bp, CF
@@ -13694,7 +13634,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         };
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (want[a] == g_synth_orig[a]) continue;
-            if (!named(a) && (says == WORDS || v2_fntest_ds_skip(a))) continue;
+            if (says == WORDS && !named(a)) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X model=%02X\n",
                         g_name[id], tag, a, g_synth_orig[a], want[a]);
@@ -13859,8 +13799,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         }
         {   // (LEDGER-MODEL) the 12AB8@2AF8 skip arm needs bit15 in
             // BOTH [302] and [304] — but 2A1C/2A22 overwrite them with the
-            // deterministic checksum derivative of the model (BIOS sum +
-            // INT21/30 + INT21/36 constants), whose bit pattern is fixed.
+            // archive's words, whose bit pattern is fixed.
             // The arm is live only on real hardware fingerprints; in the
             // model it is documented one-sided. Exercise the chain anyway.
             static const FtWr w[] = { {0x86D0,0},{0x86C2,0x3000},
@@ -14160,8 +14099,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             grid.fail++; break;
         }
         // Boot allocator: 7 fixed-size DosMemAlloc paragraphs into
-        // [2E5D..2E77] (MCB model — deterministic; the segment WORDS sit in
-        // the documented ds_skip), the [302]&[304]&0x8000 sound gate, three
+        // [2E5D..2E77] (MCB model — deterministic), the [302]&[304]&0x8000 sound gate, three
         // sound chunks (0x1C7+[86B6] / 0x20C,0x207+[86B8] via 10e85 para
         // advance) and the boot table chunks 4..0xA straight into DS at
         // [2E7D..0x407D] — those LZSS bytes are the direct diff channel.
@@ -15354,7 +15292,6 @@ static long ft_selftest_musicdisp(FtId id, uint32_t seed)
         long f = 0, budget = 8;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (orig_img[a] == shad_img[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             f++;
             if (budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: ds:%04X orig=%02X v2=%02X\n",
@@ -15436,7 +15373,6 @@ static long ft_selftest_fade(FtId id, uint32_t seed)
         long f = 0, budget = 8;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (orig_img[a] == shad_img[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             f++;
             if (budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[%s c%d]: ds:%04X orig=%02X v2=%02X\n",
@@ -15646,7 +15582,6 @@ static long ft_selftest_115d2(uint32_t seed)
         long diffs = 0;
         for (uint32_t a = 0; a < 0x10000; a++) {
             if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
             diffs++;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_115d2 %s]: ds addr=%04X orig=%02X v2=%02X\n",
@@ -15728,7 +15663,7 @@ static long ft_selftest_retrace()
                         v2_fntest_call_1797b(mine);
                         ft_carrier_settle();
                         for (uint32_t a = 0; a < 0x10000; a++) {
-                            if (orig[a] == mine[a] || (v2_fntest_ds_skip(a) && a != 0xA39C && a != 0xA39D)) continue;
+                            if (orig[a] == mine[a]) continue;
                             f++;
                             if (budget-- > 0) fprintf(stderr, "FNSELFTEST-DIFF[sub_1797b retrace #%ld gate %02X count %04X request %d]: ds:%04X orig=%02X v2=%02X\n",
                                                       cases, gate, count, request, a, orig[a], mine[a]);
@@ -16046,7 +15981,7 @@ static long ft_selftest_blocking(FtId id)
             if (mirror_left != (int)c.leaves) { f++; fprintf(stderr, "FNSELFTEST-DIFF[%s %s #%ld]: the mirror %s\n", nm, c.tag, cases, mirror_left ? "leaves for DOS" : "comes back"); }
             if (v2_fntest_keys.over) { f++; fprintf(stderr, "FNSELFTEST-DIFF[%s %s #%ld]: the mirror's loop went on behind the case's keys\n", nm, c.tag, cases); }
             for (uint32_t a = 0; a < 0x10000; a++) {
-                if (orig_img[a] == shad_img[a] || (v2_fntest_ds_skip(a) && a != 0xA39C && a != 0xA39D)) continue;
+                if (orig_img[a] == shad_img[a]) continue;
                 f++;
                 if (budget-- > 0) fprintf(stderr, "FNSELFTEST-DIFF[%s %s #%ld]: ds:%04X orig=%02X v2=%02X\n", nm, c.tag, cases, a, orig_img[a], shad_img[a]);
             }

@@ -10,5 +10,5 @@
 void v2_verify_place(V2Place at);
 
 // The frame's begin, the original at the frame's top: the judge's fault injection at the entry, the sound driver's
-// calls and its stream of register writes after the pump, the sound slots after the special keys' snapshot.
+// calls and its stream of register writes after the pump.
 void v2_verify_frame_begin(V2FrameBeginPoint at);

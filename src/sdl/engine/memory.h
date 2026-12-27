@@ -8,8 +8,11 @@
 // Shadow of DS segment (animation table + globals): the full 64KB DS segment.
 constexpr uint32_t V2_VM_SHADOW_SIZE = 0x10000;
 
-// Real DS pointer (nullptr in V2_ONLY / before first frame) — gate for
-// real-vs-shadow diagnostic compares.
+// Test mode: the original's data segment is this one. The verification reads it there, the engine does not.
+#ifndef V2_ONLY
+void v2_set_orig_ds(uint16_t seg);
+#endif
+// ... where it lies; nullptr in the game, which has no original.
 uint8_t* v2_vm_get_real_ds();
 
 

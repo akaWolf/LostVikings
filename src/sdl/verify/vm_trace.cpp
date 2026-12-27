@@ -8,7 +8,6 @@
 #include <cstdio>
 #include "verify/vm_trace.h"
 #include "app/leave.h"
-#include "engine/ds_hash.h"
 #include "engine/engine.h"
 #include "engine/fntest.h"   // a script's segment given by its bytes (v2_fntest_seg_at)
 #include "engine/memory.h"
@@ -87,7 +86,7 @@ void record(Trace& t, uint16_t obj, uint8_t opcode, uint16_t pc_before, uint16_t
     e.y = ld16u(ds + obj + OBJ_WORLD_Y);
     e.cur_obj = v2gs(ds).cur_obj();
     e.text_col = v2gs(ds).text_col();
-    e.ds_hash = v2_ds_hash(ds);
+    e.ds_hash = v2h_mem_hash(ds, 0x10000);
     e.obj_hash = obj_hash(ds, obj);
     e.fs_hash = fs_hash(ds, &t == &g_mine);
 }
@@ -135,7 +134,6 @@ void v2_vm_trace_compare() {
         if (at < shared && at < KEPT) {
             int n = 0;
             for (uint32_t a = 0; a < 0x10000; a += 2) {
-                if (v2_ds_hash_skip(a)) continue;
                 const uint16_t o = ld16u(g_orig.ds[at] + a), m = ld16u(g_mine.ds[at] + a);
                 if (o != m && n++ < 40) fprintf(stderr, "  behind it ds:%04X original %04X, engine %04X\n", a, o, m);
             }

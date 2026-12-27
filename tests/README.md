@@ -249,7 +249,6 @@ Plus parent dump dir has `run.log` (full stderr/stdout).
 - `trace`, `coll-trace` — an instruction of a script machine
 - `anim-cmd`, `anim-count` — an animation command, their number
 - `sfx` — an effect started by one of the two
-- `audio-sym` — DS slot table asymmetry
 - `picture` — the composition of a flip differs from the page it shows
 - `sprite-stream` — the bytes a sprite is painted from
 - `ail-call-parity`, `opl-stream` — the sound driver

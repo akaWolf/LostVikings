@@ -1112,11 +1112,6 @@ void v2_vm_op_CA_spawn_rec_c(V2VM& vm) {
 // All state in DS — XOR seed at 0x0352 (word_28832), LCG seed at 0x8639
 // (dword_30B19 — m2c name encodes linear addr 0x30B19, actual DS offset 0x8639).
 // Both paths read/write SHADOW DS to mirror orig's reads/writes on real DS.
-// Note: 0x8639 is in v2_ds_hash_skip (PRNG seed range 0x8638..0x863C), so
-// shadow can drift from real silently — divergence only catches when acc
-// (LCG result) differs at op_55 boundary. Fix: keep shadow seed in sync by
-// running same LCG on shadow as orig runs on real (started from same
-// init value via ds_static.bin load).
 void v2_vm_op_55_load_rand(V2VM& vm) {
     uint16_t check = vm.g.game_mode_ac(); // word_288AC
     if (check != 0) {

@@ -13,7 +13,7 @@
 #include "v2_render_funcs.h"   // V2Video
 
 static const char* const v2_judge_names[V2_JS_COUNT] = {
-    "places", "world", "calls", "trace_main", "trace_coll", "anim_count", "replay_anim", "sfx_start", "audio_slots", "sprite_stream",
+    "places", "world", "calls", "trace_main", "trace_coll", "anim_count", "replay_anim", "sfx_start", "sprite_stream",
     "picture", "far_seams", "objects",
 };
 // (atomic: the original's hooks and the mirror's points run on two threads)

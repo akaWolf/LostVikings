@@ -11,7 +11,6 @@
 #include "v2_ail.h"
 #include "v2_gamestate.h"
 #include "v2_render_funcs.h"
-#include "verify/ds_verify.h"
 #include "verify/judge.h"
 #include "verify/meet.h"
 #include "verify/picture.h"
@@ -54,14 +53,12 @@ void v2_verify_frame_begin(V2FrameBeginPoint at) {
     case V2_FRAME_BEGIN_ENTRY:
         v2_judge_fault_at_top();                    // V2_JUDGE_FAULT: the judge's own test (tests/judge_alive.sh)
         break;
-    case V2_FRAME_BEGIN_COUNTED:
-    case V2_FRAME_BEGIN_BEFORE_PUMP:
-        break;
     case V2_FRAME_BEGIN_AFTER_PUMP:
         v2_ail_parity_verify(g_engine.game_frame);  // the calls into the driver and its register writes; the frame's counters start over
         break;
+    case V2_FRAME_BEGIN_COUNTED:
+    case V2_FRAME_BEGIN_BEFORE_PUMP:
     case V2_FRAME_BEGIN_KEYS_TAKEN:
-        v2_verify_audio_slots_symmetry(v2_vm_real_ds_ptr, v2_vm_shadow_ds, g_engine.game_frame);
         break;
     }
 }

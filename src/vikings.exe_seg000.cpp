@@ -2866,7 +2866,7 @@ cs=0x1a2;eip=0x000012; 	J(CALL(sub_108b8,0));	// 42 call    sub_108B8 ;~ 01A2:00
 	// - VGA tables computed (sub_167ff), game state cleared (sub_12ca3), level set (sub_108b8)
 	// From here on the engine runs the same game in a thread of its own, and the two meet at places (sdl/verify/meet.h):
 	// v2_orig_at stops this one until the engine has come to the place and the worlds are compared.
-	if (myDrawInfo_v2) { v2_set_m2c_base((void*)raddr(0,0)); v2_vm_init_shadow_early(ds); v2_game_thread_start(); }
+	if (myDrawInfo_v2) { v2_set_m2c_base((void*)raddr(0,0)); v2_set_orig_ds(ds); v2_game_thread_start(); }
 	v2_orig_at(V2_AT_STARTUP);
 cs=0x1a2;eip=0x000015; 	J(CALL(sub_11080,0));	// 43 call    sub_11080 ;~ 01A2:0015
 cs=0x1a2;eip=0x000018; 	X(MOV(word_3287c, 1));	// 44 mov     word_3287C, 1 ;~ 01A2:0018

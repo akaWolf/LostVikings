@@ -85,26 +85,6 @@ void v2_probe_op_57(V2VM& vm, uint16_t addr) {
     }
 }
 
-// The tile search of the collision helpers (loc_15a87): a tile type equals the filter's — the search is about to
-// answer with it.
-void v2_probe_tile_search_match(V2VM& vm, uint16_t si, uint16_t y_start, uint8_t al, uint8_t fval, uint16_t filter_si,
-                                uint16_t si_div16, uint16_t di_div16) {
-    // Debug: compare shadow tilemap vs real tilemap
-    static bool loc15a70_dbg = false;
-    if (!loc15a70_dbg && v2_vm_real_ds_ptr) {
-        loc15a70_dbg = true;
-        uint16_t real_tile_seg = ld16u(v2_vm_real_ds_ptr + DS_SEG_TILEMAP);
-        uint16_t di2 = di_div16 << 1, si2 = si_div16 << 1;
-        uint16_t row_off_s = vm.g.word((uint16_t)(di2 - LUT_ROW_BASE));
-        uint16_t shadow_tile = ld16u(vm.g.eng.mem.tilemap + si2 + row_off_s);
-        uint16_t row_off_r = ld16u(v2_vm_real_ds_ptr + (uint16_t)(di2 - LUT_ROW_BASE));
-        uint8_t* real_tm = v2_m2c_base + (uint32_t)real_tile_seg * 16;
-        uint16_t real_tile = ld16u(real_tm + si2 + row_off_r);
-        v2_log_out(Log::Probe, "V2-DBG-15A70: MATCH! si=%d di=%d al=%d fval=%d shadow_tile=0x%04X real_tile=0x%04X filter=%d obj=%d\n",
-               si, y_start, al, fval, shadow_tile, real_tile, filter_si, vm.obj);
-    }
-}
-
 // sub_15972 (the Y snap after a tile collision) at its entry.
 void v2_probe_y_snap_tile(V2VM& vm, int16_t ax, uint16_t di) {
     if (di == 0) {

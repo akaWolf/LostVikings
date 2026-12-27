@@ -51,7 +51,6 @@ uint8_t* v2_fntest_sprite_shadow_win(uint32_t off);
 void v2_fntest_call_sub_14207(uint8_t* test_shadow);
 void v2_fntest_call_11204(uint8_t* shadow);
 void v2_fntest_call_sub_15972(uint8_t* test_shadow, uint16_t ax, uint16_t di);
-int v2_fntest_ds_skip(uint32_t addr);
 int v2_fntest_call_sub_161a1(uint8_t* test_shadow, uint16_t di, uint16_t si);
 void v2_fntest_call_sub_15da8(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di);
 void v2_fntest_call_sub_15d6b(uint8_t* test_shadow, uint16_t ax, uint16_t si, uint16_t di);

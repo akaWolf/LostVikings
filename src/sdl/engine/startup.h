@@ -6,9 +6,6 @@
 #include <SDL2/SDL.h>
 #include "v2_gamestate.h"   // GameState
 
-// Init shadow DS from real DS — call BEFORE sub_11080 to capture pre-init state
-void v2_vm_init_shadow_early(uint16_t ds_val);
-
 // A fatal exit raised by the game thread (sub_10dba's mirror) shows its console text in a message box: v2_main.cpp
 // calls this after the presenter loop, on the thread a message box belongs to (v2_main.cpp sets the id at its start).
 void v2_fatal_box_at_exit(void);

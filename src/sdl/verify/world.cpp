@@ -2,9 +2,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <vector>
 #include "verify/world.h"
-#include "engine/ds_hash.h"
 #include "engine/engine.h"
 #include "engine/memory.h"
 #include "engine/words.h"
@@ -33,33 +31,16 @@ struct Differences {
     }
 };
 
-// The runs of the data segment that are compared: all of it but the set of engine/ds_hash.cpp, a word at a time as
-// every compare takes that set.
-struct Run { uint32_t start, len; };
-const std::vector<Run>& ds_runs() {
-    static const std::vector<Run> runs = [] {
-        std::vector<Run> r;
-        for (uint32_t a = 0; a < 0x10000; a += 2) {
-            if (v2_ds_hash_skip(a)) continue;
-            if (!r.empty() && r.back().start + r.back().len == a) r.back().len += 2;
-            else r.push_back({a, 2});
-        }
-        return r;
-    }();
-    return runs;
-}
 void compare_ds(Differences& d) {
     const uint8_t* orig = v2_vm_real_ds_ptr;
     const uint8_t* mine = v2_vm_shadow_ds;
-    for (const Run& r : ds_runs()) {
-        if (memcmp(orig + r.start, mine + r.start, r.len) == 0) continue;
-        for (uint32_t a = r.start; a < r.start + r.len; a += 2) {
-            const uint16_t o = ld16u(orig + a), m = ld16u(mine + a);
-            if (o == m) continue;
-            char text[80];
-            snprintf(text, sizeof text, "ds:%04X original %04X, engine %04X", a, o, m);
-            d.line(text);
-        }
+    if (memcmp(orig, mine, 0x10000) == 0) return;
+    for (uint32_t a = 0; a < 0x10000; a += 2) {
+        const uint16_t o = ld16u(orig + a), m = ld16u(mine + a);
+        if (o == m) continue;
+        char text[80];
+        snprintf(text, sizeof text, "ds:%04X original %04X, engine %04X", a, o, m);
+        d.line(text);
     }
 }
 

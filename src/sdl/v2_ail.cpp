@@ -802,7 +802,7 @@ static int v2_ail_orig_lazy_init() {
     if (!base) { v2_log(Log::Ail, "V2-AIL-ORIG-FAIL: no m2c arena\n"); return 0; }
     uint16_t ds_val = v2_ail_get_real_ds();
     // The first bridged calls (sub_17561 init chain) run BEFORE
-    // v2_vm_init_shadow_early publishes the DS value; the ported EXE's data
+    // v2_set_orig_ds publishes the DS value; the ported EXE's data
     // segment paragraph is a build constant: seg004 = m2c::m + 0x19F00
     // (_data.cpp), i.e. paragraph 0x19F0.
     if (!ds_val) ds_val = 0x19F0;

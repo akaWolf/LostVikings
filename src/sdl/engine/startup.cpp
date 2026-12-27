@@ -377,16 +377,12 @@ static void v2_open_data_dat_12989(GameState& g) {
     }
 #endif
 
-    // BIOS ROM checksum at F000:0000 (0x7FF8 words) → ds:0x86D0
-    // Original: gs=F000h, sum loop, XOR with INT 21h/36h (disk space), INT 21h/30h (DOS version)
-    // BIOS ROM checksum + DOS disk/version XOR → ds:0x86D0
-    // Original: gs=F000, sum 0x7FF8 words, XOR with INT 21h/36h + INT 21h/30h.
-    // Copy protection check. Copy from real DS if available, else 0.
-    if (v2_vm_real_ds_ptr) {
-        g.bios_checksum(ld16u(v2_vm_real_ds_ptr + 0x86D0));
-    } else {
-        g.bios_checksum(0);
-    }
+    // 29D4..29EC: the sum of the BIOS ROM's 7FF8h words from F000:0000 on (shr ax, 1 / add ax, gs:[di]) → ds:86D0h; 29EF..2A03:
+    // the numbers of INT 21h/36h for drive 3 XORed into it, unless DOS answers FFFFh, "no such drive". The port has neither:
+    // the sum of no ROM is 0, and there is no drive. (2A06..2A17, the copy protection: the word with DOS's version XORed
+    // into it against the archive's [86C2h] — the header was written on the machine the game was installed on. The port
+    // does not ask.)
+    g.bios_checksum(0);
 
     // Copy sound driver flags from game header
     // Original: ds:0x302 = ds:0x86B2, ds:0x304 = ds:0x86B4
@@ -473,25 +469,6 @@ void v2_startup(GameState& g) {
     }
 
     v2_log_out(Log::Game, "V2-STARTUP: complete\n");
-}
-
-// Legacy API: copy real DS + segments from original emulator.
-// Still used for segment data copy and for verification (v2_vm_real_ds_ptr).
-void v2_vm_init_shadow_early(uint16_t ds_val) {
-    if (!v2_m2c_base) return;
-    v2_current_ds_val = ds_val;
-#ifdef V2_ONLY
-    // V2_ONLY: orig m2c main loop disabled, real DS not updated per-frame.
-    // Setting v2_vm_real_ds_ptr=nullptr disables ALL verify/compare paths.
-    v2_vm_real_ds_ptr = nullptr;
-    v2_log_out(Log::Game, "V2: init_shadow_early: V2_ONLY mode — real DS verify disabled\n");
-#else
-    v2_vm_real_ds_ptr = v2_m2c_base + ((uint32_t)ds_val << 4);
-    // DS is NOT copied — loaded from ds_static.bin + v2_startup instead.
-    // Only set real_ds_ptr for verification comparisons.
-    v2_log_out(Log::Game, "V2: init_shadow_early: real DS at 0x%04X (for verify only)\n", ds_val);
-#endif
-    // (HW WP disabled — using ANIMDATA full compare instead.)
 }
 
 // The function tests' wrappers over this file's replicas (engine/fntest.h): compiled in test mode only.

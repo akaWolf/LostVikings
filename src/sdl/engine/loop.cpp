@@ -328,10 +328,7 @@ void v2_game_entry(GameState& g, uint16_t ds_val) {
 
     v2_vm_init_table();
 
-    uint8_t* ds = v2_m2c_base + ((uint32_t)ds_val << 4);
-
-    // Reset per-frame shadow state from current game state
-    v2_vm_reset_frame_state(g, ds);
+    v2_vm_check_state(g);
     v2_current_ds_val = ds_val;
 
     // One-time startup: load ds_static.bin + sub_12948..sub_108b8.
@@ -382,8 +379,7 @@ void v2_phase_frame_begin(GameState& g, uint16_t ds_val) {
     g.eng.frame.vm_in_frame = true;
 #endif
     v2_vm_init_table();
-    uint8_t* ds = v2_m2c_base + ((uint32_t)ds_val << 4);
-    v2_vm_reset_frame_state(g, ds);
+    v2_vm_check_state(g);
     v2_current_ds_val = ds_val;
 
     // Level change detection — only for initial load.

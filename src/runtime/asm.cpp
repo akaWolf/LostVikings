@@ -521,6 +521,10 @@ X86_REGREF
 			cx = 0x1234; dx = 0x5678;
 			AFFECT_CF(0);
 			return;
+		case 0x36: // GET DISK SPACE — there is no drive of DOS's here: "invalid drive"
+			ax = 0xFFFF;
+			AFFECT_CF(0);
+			return;
 		case 0x42: // MOVE FILE POINTER — from the file's start (al = 0), the one form the original calls
 			if (al != 0) break;
 			[[fallthrough]];

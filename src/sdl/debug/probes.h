@@ -94,8 +94,6 @@ void v2_probe_prio_append(V2VM& vm, uint16_t idx376, uint16_t di_new);   // the 
 void v2_probe_prio_skip(V2VM& vm, uint16_t di_new);   // the priority queue: the first 200 spawns that append nothing
 void v2_probe_op_57(V2VM& vm, uint16_t addr);   // op 57: stores into 3E4h..413h (first 500) and into 302h / 304h
 // (out of engine/vm_collision.cpp)
-void v2_probe_tile_search_match(V2VM& vm, uint16_t si, uint16_t y_start, uint8_t al, uint8_t fval, uint16_t filter_si,
-                                uint16_t si_div16, uint16_t di_div16);   // the tile search's first match: the tile of both sides (test mode)
 void v2_probe_y_snap_tile(V2VM& vm, int16_t ax, uint16_t di);   // sub_15972 on object 0 (first 30)
 void v2_probe_y_snap_obj(V2VM& vm, int16_t ax_dir, uint16_t si_partner, uint16_t di);   // sub_15DA8 on object 0 (first 30)
 uint16_t v2_probe_coll_step_begin(GameState& g, uint16_t obj_si);   // the collision VM: object 0's Y before an instruction
@@ -132,13 +130,6 @@ void v2_probe_sprite_seg(uint16_t spr_seg);   // sub_1167a: the sprite segment c
 void v2_probe_sprite_bank(uint16_t chunk_id, uint16_t bx, uint32_t dest_sz);   // V2_SPRITE_TRACE=<file>: a sprite bank's record for the sprite-usage trace
 void v2_probe_sprite_init(uint16_t chunk_id, uint16_t bx, uint32_t dest_sz);   // sub_1167a: every sprite bank loaded
 void v2_probe_health_init(GameState& g);   // sub_12ce4: the first eight calls
-// (out of engine/resources.cpp: the trace of a decompression, armed around chunk 1AAh's)
-extern bool v2_probe_lzss_on;
-void v2_probe_lzss_start(uint16_t decompressed_size, const uint8_t* src);
-void v2_probe_lzss_lit(uint16_t si, uint8_t val, uint16_t di, uint16_t bx);
-void v2_probe_lzss_ref(uint16_t si, uint16_t ref, uint16_t offset, uint16_t length, uint16_t di, uint16_t bx, uint8_t ring_at_offset);
-void v2_probe_lzss_chunk_begin(uint16_t chunk_id, uint16_t decompressed_size, uint32_t compressed_size, bool use_fs_temp);
-void v2_probe_lzss_chunk_end(uint16_t chunk_id, uint16_t es, uint16_t di, const GameState& g);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // probes_vik.cpp — V2_VIK_DBG: the viking slots, the spawns, the game mode init

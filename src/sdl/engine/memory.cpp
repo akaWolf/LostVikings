@@ -127,7 +127,13 @@ uint8_t* v2_resolve_segment(uint16_t seg, const GameState& g) {
     v2_log_out(Log::Memory, "V2-RESOLVE: unknown segment 0x%04X!\n", seg);
     return nullptr;
 }
-uint8_t* v2_vm_real_ds_ptr = nullptr; // for verification — set by init_shadow_early
+uint8_t* v2_vm_real_ds_ptr = nullptr;   // where the original's data segment lies: test mode's (v2_set_orig_ds)
+#ifndef V2_ONLY
+void v2_set_orig_ds(uint16_t seg) {
+    v2_current_ds_val = seg;
+    v2_vm_real_ds_ptr = v2_m2c_base + ((uint32_t)seg << 4);
+}
+#endif
 
 // ============================================================================
 // The game's memory as the 8086 addresses it (v2_far_run and the readers built on it, engine/memory.h).
