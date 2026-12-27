@@ -19,7 +19,6 @@ struct myDrawInfoS_v2
   uint8_t stableBuffer[65536*4]; // рендер-поток: линейный буфер 344x240
   SDL_Color drawPalette[256];
   uint32_t myOffset;
-  uint8_t myPixelOffset;
 };
 
 // Глобальные переменные (extern)

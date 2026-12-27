@@ -188,6 +188,7 @@ void v2_fntest_call_b3b(int which, uint8_t* test_shadow, uint16_t pc, uint16_t t
 void v2_fntest_call_hud(int which, uint8_t* test_shadow, uint16_t si_in, uint16_t* out_si);
 void v2_fntest_call_hudvga(int which, uint8_t* shadow, uint16_t ax, uint16_t bx, uint16_t si, uint16_t di);
 int v2_fntest_call_105cb(uint8_t* shadow, uint16_t* out_ax);
+void v2_fntest_call_1797b(uint8_t* shadow);
 void v2_fntest_call_111b1(uint8_t* shadow);
 void v2_fntest_call_11439(uint8_t* shadow);
 int v2_fntest_call_pw_gate(const uint8_t* shadow);

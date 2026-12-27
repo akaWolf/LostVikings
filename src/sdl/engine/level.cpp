@@ -929,7 +929,7 @@ bool v2_load_exe_ds(GameState& g) {
         printf("V2: ERROR: ds_static.bin: read %zu bytes, expected %d\n", read, V2_VM_SHADOW_SIZE);
         return false;
     }
-    g.eng.world_loaded = true;   // from here on the retrace callback counts (v2_render_callback)
+    g.eng.world_loaded = true;
     // The retrace counter ds:A39Ch and the palette request ds:7EFEh are the image's, 0 both, as the original finds
     // them when its entry begins; the 1 the counter holds at the first frame is the entry's own store behind the
     // level's load (0018h: v2_game_entry).

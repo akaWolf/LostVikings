@@ -15746,6 +15746,62 @@ static long ft_selftest_115d2(uint32_t seed)
 // (wave 5) The last L-family: the vsync spin itself, the pw/quit prompt
 // loops and the dialog command loop.
 
+// sub_1797B, the interrupt of the vertical retrace: the mirror against the original over the gate, the counter and the
+// palette's request, on a palette with its cycles set. (The original's own unit — FT_SUB_1797B's cases of a model — has the
+// other gate, cs:128A8h, too.) The translation goes back from the interrupt by a plain return: the call ends "aside".
+static long ft_selftest_retrace()
+{
+    long cases = 0, fails = 0, budget = 24;
+    v2_fntest_ensure_drawinfo();
+    static uint8_t in[0x10010], orig[0x10010], mine[0x10010];
+    FtRng rng(0xD0500047u);
+    for (int gate : {0x00, 0x01, 0x80, 0xFF})
+        for (uint16_t count : {0x0000, 0x0001, 0x0002, 0x7FFF, 0x8000, 0xFFFF})
+            for (uint16_t request : {0, 2, 4})
+                for (int shape = 0; shape < 4; shape++) {
+                    cases++;
+                    memcpy(in, g_synth_base, 0x10000);
+                    ft_fill_tail(in);
+                    in[0x92F2] = (uint8_t)(shape & 1 ? 0xFF : 0);                       // (the byte the mirror asked once)
+                    in[0x92FF] = (uint8_t)gate;
+                    in[0x92EE] = (uint8_t)(2 * (shape & 3));
+                    st16(in + 0xA39C, count);
+                    st16(in + 0x7EFE, request);
+                    st16(in + 0x7F00, shape & 2 ? 0x7F02 : 0x8202);                     // where the cycles' colours are taken from
+                    in[0x2583] = (uint8_t)(shape ? rng.next() : 0);
+                    for (int i = 0; i < 8; i++) {
+                        in[0x2584 + i] = (uint8_t)(1 << i);
+                        in[0x258C + i] = (uint8_t)(rng.next() % 3);
+                        in[0x2594 + i] = (uint8_t)rng.next();
+                        in[0x259C + i] = (uint8_t)rng.next();
+                    }
+                    for (int i = 0; i < 0x600; i++) in[0x7F02 + i] = (uint8_t)(rng.next() & 0x3F);
+                    memcpy(orig, in, sizeof orig);
+                    memcpy(mine, in, sizeof mine);
+                    uint16_t regs[8] = {0};
+                    v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_1797B), orig, regs);
+                    long f = 0;
+                    if (v2_fntest_exit_how != FT_EXIT_ASIDE) {
+                        f++;
+                        fprintf(stderr, "FNSELFTEST-DIFF[sub_1797b retrace #%ld]: the original %s at %04X:%04X\n", cases, v2_fntest_exit_text(v2_fntest_exit_how),
+                                v2_fntest_exit_at >> 16, v2_fntest_exit_at & 0xFFFF);
+                    } else {
+                        ft_world_bind(mine);
+                        v2_fntest_call_1797b(mine);
+                        ft_carrier_settle();
+                        for (uint32_t a = 0; a < 0x10000; a++) {
+                            if (orig[a] == mine[a] || (v2_fntest_ds_skip(a) && a != 0xA39C && a != 0xA39D)) continue;
+                            f++;
+                            if (budget-- > 0) fprintf(stderr, "FNSELFTEST-DIFF[sub_1797b retrace #%ld gate %02X count %04X request %d]: ds:%04X orig=%02X v2=%02X\n",
+                                                      cases, gate, count, request, a, orig[a], mine[a]);
+                        }
+                    }
+                    if (f) fails++;
+                }
+    fprintf(stderr, "FNSELFTEST-SUMMARY[sub_1797b]: grid %ld/%ld — total cases=%ld fail=%ld%s\n", cases - fails, cases, cases, fails, fails ? "  <<< DIVERGENCE" : "");
+    return fails ? 1 : 0;
+}
+
 // sub_10130 — the m2c port inlines the render-tick call INSIDE the spin
 // (`if ([A39C]>=1) sub_1797b(...)`) — the unit is self-contained: preset
 // [A39C]=N, gates open → N DEC ticks and a clean exit. Gate-closed case
@@ -16519,7 +16575,7 @@ int v2_fntest_selftest_env(void) {
     if (all || strstr(env, "sub_167ff")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_167FF, ft_seed(0xD05000Cu)); }
     if (all || strstr(env, "sub_17912")) { matched = true; rc |= ft_port_native_skip("sub_17912"); }
     if (all || strstr(env, "sub_179a8")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_179A8, ft_seed(0xD05000Eu)); }
-    if (all || strstr(env, "sub_1797b")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_1797B, ft_seed(0xD0500030u)); }
+    if (all || strstr(env, "sub_1797b")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_1797B, ft_seed(0xD0500030u)); rc |= ft_selftest_retrace(); }
     if (all || strstr(env, "sub_179fb")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_179FB, ft_seed(0xD0500031u)); }
     if (all || strstr(env, "sub_10dba")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_10DBA, ft_seed(0xD0500032u)); }
     if (all || strstr(env, "sub_16807")) { matched = true; rc |= ft_selftest_dosio(FT_SUB_16807, ft_seed(0xD0500033u)); }

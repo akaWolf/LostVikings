@@ -195,7 +195,6 @@ constexpr uint16_t DS_PAGE_DRAW      = 0x92F7; // page role: draw target this su
 constexpr uint16_t DS_PAGE_SHOWN     = 0x92F9; // page role: shown page
 constexpr uint16_t DS_PAGE_BG        = 0x92FB; // page role: clean background (1de05 latch source)
 constexpr uint16_t DS_PIXEL_PAN      = 0x92EE; // byte_317CE: CRTC pixel pan value (myPixelOffset = /2)
-constexpr uint16_t DS_PAN_GATE       = 0x92F2; // byte_317DF: pan/palette dispatch enable gate
 
 // ---------------------------------------------------------------------------
 // DATA.DAT chunk loading / FS
@@ -375,7 +374,7 @@ constexpr uint16_t DS_SCROLL_DISP_X       = 0x92EF; // word_317CF: scroll displa
 constexpr uint16_t DS_SCROLL_DISP_Y       = 0x92F1; // word_317D1: scroll display Y
 constexpr uint16_t DS_SCROLL_DISP_X2      = 0x92F3; // word_317D3: scroll display X halved (>>1)
 constexpr uint16_t DS_SCROLL_DISP_Y2      = 0x92F5; // word_317D5: scroll display Y halved
-constexpr uint16_t DS_VGA_PAGE_FLAG       = 0x92FF; // byte_317DF: VGA page/mode restore flag (1686f)
+constexpr uint16_t DS_VGA_PAGE_FLAG       = 0x92FF; // byte_317DF: the game's video mode is up (167ff .. 1686f); the retrace's interrupt asks it (1797b)
 constexpr uint16_t DS_VGA_MODE_BYTE       = 0x9300; // byte_317E0: VGA mode byte (0xFF gate in mode-restore)
 constexpr uint16_t DS_PAGE_ROWCUR_2       = 0x9305; // word_317E5: page-2 row cursor (shown role + row)
 constexpr uint16_t DS_PAGE_ROWCUR_3       = 0x9307; // word_317E7: page-3 row cursor (bg role + row)

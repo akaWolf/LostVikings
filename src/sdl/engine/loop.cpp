@@ -125,9 +125,6 @@ void v2_vsync_wait_10130(GameState& g) {
 static bool v2_pw_iter_body(GameState& g);
 static void v2_pw_post_loop(GameState& g);
 
-// (The flag that gated v2_render_callback until the shadow DS was initialized — the callback ran on the render
-// thread then — was set where the DS image is loaded, with the engine's world_loaded: the callback asks that.)
-
 // sub_100bb (seg000): Render pass 3 + post-flip 3 + frame end. DEAD CODE (0 direct callers).
 // In original, this is the tail of the main game loop (loc_1001E). In v2, it's split into
 // v2_phase_render3 + v2_phase_post_flip3. The code below is the exact replica for reference.
@@ -167,32 +164,16 @@ static void v2_pw_post_loop(GameState& g);
 // Original order in sub_11080: sub_111b1 → sub_111df → sub_12ce4 → sub_117ad → sub_11204
 // (The level loaded last is the engine's current_level, engine/engine.h: FFFFh until the first load.)
 
-// Mirror orig render_callback (sub_1797b at seg000:0x7999) on SHADOW DS.
-// Called from render.cpp render thread at ~60Hz. Does what orig render thread
-// does on real_ds: DECs word_3287c (ds:0xA39C) and dispatches palette via
-// off_17974[word_303DE]. Makes v2 architecturally match orig's async behavior
-// — both have SAME race conditions on ds:0x7EFE so verify hashes converge
-// instead of diverging due to orig clearing async while v2 stays static.
+// sub_1797B (797B..79A6): the interrupt of the vertical retrace. On the PC it came some sixty times a second, between any two
+// instructions; in the port the wait for it, sub_10130 above, calls it once a turn, and nobody else does. Nothing of it is done
+// while the game's video mode is not up — ds:92FFh, from sub_167FF to sub_1686F.
 void v2_render_callback(GameState& g) {
-    if (!g.eng.world_loaded) return;
-    // Mirror orig sub_1797b (eip 0x7980..0x79A6):
-    //   TEST byte_317df, 0xFF; JZ ret  ← gate (palette flip enable)
-    //   TEST cs:byte_128A8, 0xFF; JNZ ret  ← skip flag
-    //   OUT(0x3C0, 0x33)               ← VGA attribute controller select pixel pan
-    //   al = byte_317CE                 ← shadow[0x92EE]
-    //   OUT(0x3C0, al)                 ← write pixel pan value
-    //   m2c-added: myDrawInfo->myPixelOffset = al / 2
-    //   DEC word_3287C
-    //   palette dispatch via off_17974[word_303DE]
-    if (g.pan_gate_b() != 0) {                    // byte_317df at ds:0x92F2 (gate)
-        // CRTC pixel pan mirror — the presenter's buffer offset follows (engine/host.h v2_host_pixel_pan)
-        v2_host_pixel_pan(g, g.pixel_pan_b());    // al = byte_317CE at ds:0x92EE
-    }
-    // Match orig sub_1797b: unconditional DEC (wraps at 0 to 0xFFFF). Shadow
-    // had a `> 0` guard that caused divergence — orig real wraps freely.
-    g.vsync_count(g.vsync_count() - 1);
-    // off_17974[word_303DE]: 0=nullsub_1, 2=sub_10ffc, 4=sub_10fe6.
-    // sub_10fe6/sub_10ffc clear shadow[0x7EFE] = 0.
+    if (g.vga_page_flag_b() == 0) return;                   // 7980 test byte_317DF, 0FFh / jz locret_179A6
+    // 7987 test cs:byte_128A8, 0FFh / jnz: a critical error's text is on the screen — the port has no INT 24h
+    // 798F OUT 3C0h, 33h / 7995 mov al, byte_317CE / 7998 OUT 3C0h, al: the pel pan; the flip's mirror hands it on with the
+    // CRTC start (V2Video::pan)
+    g.vsync_count(g.vsync_count() - 1);                     // 7999 dec word_3287C, whatever it holds: from 0 it goes on down
+    // 799D mov bp, word_303DE / 79A1 call cs:off_17974[bp]: 0 nullsub_1, 2 sub_10FFC, 4 sub_10FE6; both clear the request
     uint16_t pal_mode = g.pal_req();
     v2_probe_ladder_vsync(g, pal_mode);     // V2_LADDER_TRACE: which palette path serviced this vsync
     if (pal_mode == 4) v2_pal_dac_write_10fe6(g);

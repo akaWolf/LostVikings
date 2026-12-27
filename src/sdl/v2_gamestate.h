@@ -437,7 +437,6 @@
   B1(byte_save_1,      DS_BYTE_SAVE_1)         \
   B1(byte_save_2,      DS_BYTE_SAVE_2)         \
   B1(pixel_pan,        DS_PIXEL_PAN)           \
-  B1(pan_gate,         DS_PAN_GATE)            \
   B1(vga_page_flag,    DS_VGA_PAGE_FLAG)       \
   B1(vga_mode_byte,    DS_VGA_MODE_BYTE)       \
   B1(page_split_1a,    DS_PAGE_SPLIT_1A)       \
@@ -748,7 +747,7 @@
   BN(zero_928a,          0x928a, 2)           \
   BN(zero_928e,          0x928e, 2)           \
   BN(zero_9292,          0x9292, 92)           \
-  BN(rt_92ef,            0x92ef, 3)           \
+  BN(rt_92ef,            0x92ef, 4)           \
   BN(rt_92f3,            0x92f3, 4)           \
   BN(zero_92fd,          0x92fd, 2)           \
   BN(zero_9301,          0x9301, 4)           \

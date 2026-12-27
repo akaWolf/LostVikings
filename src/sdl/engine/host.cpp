@@ -175,15 +175,6 @@ void v2_host_delay(GameState& g, uint32_t ms) {
     SDL_Delay(ms);
 }
 
-// CRTC pixel pan mirror — update v2 render buffer offset.
-// orig writes to VGA hardware via OUT(0x3C0); m2c port mirrors via
-// myDrawInfo->myPixelOffset. v2 mirrors via myDrawInfo_v2->myPixelOffset
-// so v2 render output also reflects pan adjustment.
-void v2_host_pixel_pan(GameState& g, uint8_t pan) {
-    if (!g.eng.front) return;                // the window shows the front engine's game
-    if (myDrawInfo_v2) myDrawInfo_v2->myPixelOffset = pan / 2;
-}
-
 // Publish the DAC to the presenter on every dispatch tick — the DOS
 // DAC legitimately changes mid-frame (red full-upload phase vs slot-0
 // burst phase on the level-2 lift); one-snap-per-frame publishing turned
