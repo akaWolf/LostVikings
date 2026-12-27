@@ -202,6 +202,9 @@ uint16_t& Z = *(uint16_t *)& e##Z ;
 extern "C" int  v2_fntest_isolated_active;
 extern "C" int  v2_fntest_ss_trace;   // FT_SS_TRACE diagnostics (cached flag)
 extern "C" void v2_fntest_escape_jump(void);
+extern "C" uint16_t v2_fntest_stop_call;      // the harness stops the isolated call at a CALL of segment 01A2h: its offset (0: none) ...
+extern "C" int      v2_fntest_stop_turn;      // ... the so many-th time the code comes to it
+extern "C" void v2_fntest_stopped_at_call(void);
 
     class ShadowStack {
         struct Frame {
@@ -1746,6 +1749,8 @@ throw StackPop(skip);
 #define CALL(label, disp) {m2c::CALL_(label, _state, disp);}
     static bool CALL_(m2cf *label, struct _STATE *_state, _offsets _i = 0) {
  X86_REGREF
+        if (v2_fntest_stop_call && (dw)eip == v2_fntest_stop_call && cs == 0x1A2 && v2_fntest_isolated_active
+            && --v2_fntest_stop_turn == 0) v2_fntest_stopped_at_call();
         from_callf = true;
 #ifndef NO_SHADOW_STACK
         shadow_stack.itiscall();

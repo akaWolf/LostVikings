@@ -62,6 +62,25 @@ extern "C" uint16_t v2_fntest_last_es;
 extern "C" uint16_t v2_fntest_fs_override;
 extern "C" int v2_fntest_orig_far;
 extern "C" uint8_t v2_fntest_last_zf;
+// How the last isolated call ended, and where when it did not return: cs:eip then (the last instruction the translation
+// has marked). The isolator prints a line ISO-EXIT for every call that did not return.
+enum V2FnExit : uint8_t {
+    FT_EXIT_RETURNED = 0,
+    FT_EXIT_WATCHDOG = 1,      // the watchdog stopped it (v2_fntest_watchdog_ms)
+    FT_EXIT_HOST_FAULT = 2,    // a fault of the host: SIGSEGV, SIGBUS, SIGABRT
+    FT_EXIT_STOPPED = 3,       // the model stopped it: INT 21h/4Ch, a heap found corrupt, a far return without its call
+    FT_EXIT_RAN_AWAY = 4,      // a dispatch to a place that is none of the code's
+    FT_EXIT_ASIDE = 5,         // it came back, but not by its return: a near return to a word no call has pushed, or the
+                               // stack out of balance behind it
+    FT_EXIT_AT_CALL = 6,       // the harness stopped it where it was told to (v2_fntest_stop_call)
+};
+extern "C" uint8_t v2_fntest_exit_how;
+extern "C" uint32_t v2_fntest_exit_at;
+extern "C" const char* v2_fntest_exit_text(uint8_t how);
+// The harness's end for a call that has none of its own — a loop of the original that only a key ends: the original is
+// stopped before the CALL at this offset of segment 01A2h, the so many-th time it comes to it. 0: nowhere.
+extern "C" uint16_t v2_fntest_stop_call;
+extern "C" int v2_fntest_stop_turn;
 // cs-global word_10980 (the decompressor's stored size) — save / compare hooks; the data-file switcher (a synthetic
 // LZSS fixture in place of DATA.DAT for the oracle).
 extern "C" uint16_t v2_fntest_get_word_10980(void);

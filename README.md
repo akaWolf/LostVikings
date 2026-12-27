@@ -706,7 +706,11 @@ the v2 twin byte-for-byte; both suites run green in minutes thanks to
 the fast-vsync default. The twin's world is bound to the typed state
 carrier, as the game's DS is: a store that goes behind the carrier's
 accessors fails the unit (`FNSELFTEST-CARRIER` names the case, the
-run's `FNSELFTEST-SUMMARY[carrier]` line counts them).
+run's `FNSELFTEST-SUMMARY[carrier]` line counts them). A call of the
+original that does not return leaves a line `ISO-EXIT` in the unit's
+log: how it ended — the watchdog, a fault, the program's own end — and
+where. Where that is the case's point (a fatal exit, a loop only a key
+ends) the case names the place, and any other fails it.
 
 Without `DATA.DAT` in cwd the smoke run still verifies that the binary
 boots, SDL dummy drivers work, the replay parser handles `empty.inp`, no

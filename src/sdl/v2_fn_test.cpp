@@ -673,13 +673,6 @@ void ft_scratch_load(const uint8_t* in) {
     memcpy(g_scratch, in, sizeof(g_scratch));
     ft_world_bind(g_scratch);
 }
-// The harness itself has written into the bound world before its replica ran — a header planted, an expected
-// value: the members follow the image.
-void ft_scratch_poked(void) {
-    if (!g_ft_carrier_world) return;
-    v2_gs_evac_refresh(g_ft_carrier_world);
-    ft_blocks_bind(g_ft_carrier_world);
-}
 // The harness's stand-in for the retrace interrupt, and its cleanup after the replica: the vsync word of a
 // replica's world, stored as the replica's own stores are — the member with the image.
 void ft_world_vsync(uint8_t* w, uint16_t v) { v2gs(w).vsync_count(v); }
@@ -2108,12 +2101,22 @@ bool ft_synth_case_search(FtId id, uint16_t filter, uint16_t obj,
     }
     memcpy(zone, g_vm_es_in, FT_VM_ZONE);
 
-    memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
-    uint16_t regs[8] = { 0, 0, 0, 0, filter, obj, 0, 0 };
+    uint16_t regs[8];
     long esc0 = ft_ub_marks();
-    v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, regs);
-    memcpy(zone, g_vm_es_in, FT_VM_ZONE);                // zone is read-only here
-    if (ft_ub_marks() != esc0) {
+    auto ORIG = [&](long ms) {
+        const uint16_t in[8] = { 0, 0, 0, 0, filter, obj, 0, 0 };
+        memcpy(regs, in, sizeof(regs));
+        memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
+        v2_fntest_watchdog_ms = ms;
+        v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, regs);
+        v2_fntest_watchdog_ms = 2000;
+        memcpy(zone, g_vm_es_in, FT_VM_ZONE);                // zone is read-only here
+    };
+    ORIG(2000);
+    // The watchdog stopped it: a walk whose clamp is jumped over where the word wraps has no end. The mirror must not come
+    // back from such an input either; should it, the original is given ten times as long, and is then compared or is endless.
+    bool endless = v2_fntest_exit_how == FT_EXIT_WATCHDOG;
+    if (ft_ub_marks() != esc0 && !endless) {
         st.cases--;
         fprintf(stderr, "FNSELFTEST-UB[%s %s]: filter=%04X seed=%08X escaped\n",
                 g_name[id], group, filter, bg_seed);
@@ -2127,12 +2130,23 @@ bool ft_synth_case_search(FtId id, uint16_t filter, uint16_t obj,
     int cf_v2 = -1; int v2_hung = 0;
     v2_fntest_arm_signals();
     if (sigsetjmp(*v2_fntest_jb(), 1) == 0) {
-        v2_fntest_alarm_ms(4000);
+        v2_fntest_alarm_ms(endless ? 1000 : 4000);
         cf_v2 = v2_fntest_call_search(g_scratch, (int)(id - FT_SUB_158AA), filter, obj);
         v2_fntest_alarm_ms(0);
     } else {
         v2_fntest_alarm_ms(0);
         v2_hung = 1;
+    }
+    if (endless && v2_hung) { st.pass++; return true; }
+    if (endless) {
+        ORIG(20000);
+        if (v2_fntest_exit_how != FT_EXIT_RETURNED) {
+            fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: the original does not come back from filter=%04X seed=%08X, v2 does\n",
+                    g_name[id], group, filter, bg_seed);
+            st.fail++; return false;
+        }
+        endless = false;
+        cf_orig = regs[7] & 1;
     }
     if (v2_hung) {
         fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: v2 HUNG (watchdog) | filter=%04X obj=%04X seed=%08X"
@@ -2357,12 +2371,22 @@ bool ft_synth_case_scan(FtId id, uint16_t filter, uint16_t obj,
     }
     memcpy(zone, g_vm_es_in, FT_VM_ZONE);
 
-    memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
-    uint16_t regs[8] = { 0, 0, 0, 0, filter, obj, 0, 0 };
+    uint16_t regs[8];
     long esc0 = ft_ub_marks();
-    v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, regs);
-    memcpy(zone, g_vm_es_in, FT_VM_ZONE);
-    if (ft_ub_marks() != esc0) {
+    auto ORIG = [&](long ms) {
+        const uint16_t in[8] = { 0, 0, 0, 0, filter, obj, 0, 0 };
+        memcpy(regs, in, sizeof(regs));
+        memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
+        v2_fntest_watchdog_ms = ms;
+        v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, regs);
+        v2_fntest_watchdog_ms = 2000;
+        memcpy(zone, g_vm_es_in, FT_VM_ZONE);
+    };
+    ORIG(2000);
+    // The watchdog stopped it: a walk whose clamp is jumped over where the word wraps has no end. The mirror must not come
+    // back from such an input either; should it, the original is given ten times as long, and is then compared or is endless.
+    bool endless = v2_fntest_exit_how == FT_EXIT_WATCHDOG;
+    if (ft_ub_marks() != esc0 && !endless) {
         st.cases--;
         fprintf(stderr, "FNSELFTEST-UB[%s %s]: filter=%04X seed=%08X escaped\n",
                 g_name[id], group, filter, bg_seed);
@@ -2375,12 +2399,24 @@ bool ft_synth_case_scan(FtId id, uint16_t filter, uint16_t obj,
     int32_t eff_v2 = -1; int v2_hung = 0;
     v2_fntest_arm_signals();
     if (sigsetjmp(*v2_fntest_jb(), 1) == 0) {
-        v2_fntest_alarm_ms(4000);
+        v2_fntest_alarm_ms(endless ? 1000 : 4000);
         eff_v2 = v2_fntest_call_scan(g_scratch, (int)(id - FT_SUB_1614E), filter, obj);
         v2_fntest_alarm_ms(0);
     } else {
         v2_fntest_alarm_ms(0);
         v2_hung = 1;
+    }
+    if (endless && v2_hung) { st.pass++; return true; }
+    if (endless) {
+        ORIG(20000);
+        if (v2_fntest_exit_how != FT_EXIT_RETURNED) {
+            fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: the original does not come back from filter=%04X seed=%08X, v2 does\n",
+                    g_name[id], group, filter, bg_seed);
+            st.fail++; return false;
+        }
+        endless = false;
+        cf_orig = regs[7] & 1;
+        eff_orig = cf_orig ? (int32_t)regs[0] : -1;
     }
     if (v2_hung) {
         fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: v2 HUNG (watchdog) | filter=%04X obj=%04X seed=%08X"
@@ -3451,15 +3487,25 @@ bool ft_synth_case_anim(FtId id, uint16_t obj, const uint8_t* script, int slen,
     uint16_t regs[8] = { 0, FT_ANIM_PC, 0, 0, 0, obj, 0, 0 };  // bx unused by 1303a (it loads its own)
     long esc0 = ft_ub_marks();
     v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, regs);
-    if (ft_ub_marks() != esc0) {
+    const bool ran_off = ft_ub_marks() != esc0;
+
+    ft_scratch_load(g_synth_in);
+    v2_fntest_call_anim(g_scratch, obj, id == FT_SUB_13031 ? 1 : 0);
+    if (ran_off) {
+        // The original did not come back: a command byte past the 27 entries of off_30BC6 sent it to wherever the words
+        // behind the table point. No case, then — but the mirror must have come to such a byte (its guard, below).
+        const int soft = v2_fntest_vm_soft; v2_fntest_vm_soft = 0;
+        if (soft != 3) {
+            fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: the original %s at %04X:%04X, and the mirror met no command outside the table | "
+                    "script0=%02X\n", g_name[id], group, v2_fntest_exit_text(v2_fntest_exit_how), v2_fntest_exit_at >> 16,
+                    v2_fntest_exit_at & 0xFFFF, script[0]);
+            st.fail++; return false;
+        }
         st.cases--;
         fprintf(stderr, "FNSELFTEST-UB[%s %s]: script0=%02X escaped\n",
                 g_name[id], group, script[0]);
         return true;
     }
-
-    ft_scratch_load(g_synth_in);
-    v2_fntest_call_anim(g_scratch, obj, id == FT_SUB_13031 ? 1 : 0);
     if (v2_fntest_vm_soft == 3) {
         // Model boundary (like the vmop ch6/7 guard): a cmd byte > 0x1A means
         // the oracle dispatched through garbage past the 27-entry off_30BC6
@@ -11182,13 +11228,28 @@ int ft_selftest_10e85(uint32_t seed) {
 // sub_1041c: password/quit-screen trigger. The four gates (viking selected,
 // no transition, ESC edge, empty cmd buffer) are the diffable prefix: a
 // closed gate returns with DS untouched; an open gate dives into the
-// blocking pw loop (class L tail — sub_1047c/177bb/12352) which ESCAPES the
-// isolator. So the diff criterion is: v2_pw_gate_1041c(s) == oracle-escaped.
+// blocking pw loop (class L tail — sub_1047c/177bb/12352): the harness stops
+// the original at the first call of sub_1047c (047F, the prompt's sound), and
+// the diff criterion is: v2_pw_gate_1041c(s) == the original came there.
+// Any other way out of the call fails the case.
 
 int ft_selftest_1041c(void) {
     FtSynthStats grid;
     long diff_budget = 12;
     v2_set_m2c_base(v2_fntest_m2c_base());
+    // 1 — the gate is open: the call was left at 047F; 0 — closed: it returned; -1 — neither
+    auto GATE = [&]() -> int {
+        uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+        const long esc0 = ft_ub_marks();
+        v2_fntest_stop_call = 0x047F; v2_fntest_stop_turn = 1;
+        v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_1041C), g_synth_orig, regs);
+        v2_fntest_stop_call = 0;
+        if (v2_fntest_exit_how == FT_EXIT_AT_CALL) return 1;
+        if (v2_fntest_exit_how == FT_EXIT_RETURNED && ft_ub_marks() == esc0) return 0;
+        fprintf(stderr, "FNSELFTEST-DIFF[sub_1041c]: the original %s at %04X:%04X\n", v2_fntest_exit_text(v2_fntest_exit_how),
+                v2_fntest_exit_at >> 16, v2_fntest_exit_at & 0xFFFF);
+        return -1;
+    };
     auto CASE = [&](uint8_t sel, uint16_t fl334, uint16_t edges, uint16_t cmdw) {
         grid.cases++;
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
@@ -11198,18 +11259,15 @@ int ft_selftest_1041c(void) {
         ft_wr16(g_synth_in, 0x218F, cmdw);
         ft_fill_tail(g_synth_in);
         memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
-        uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-        long esc0 = ft_ub_marks();
-        v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_1041C), g_synth_orig, regs);
-        bool orig_open = (ft_ub_marks() != esc0);   // escaped = dove into the L tail
+        const int orig_open = GATE();
         ft_world_bind(g_synth_in);
         int v2_open = v2_fntest_call_pw_gate(g_synth_in);
         ft_carrier_settle();
         long diffs = 0;
-        if ((v2_open != 0) != orig_open) {
+        if ((v2_open != 0 ? 1 : 0) != orig_open) {
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[sub_1041c]: gate orig=%d v2=%d (sel=%02X fl=%04X ed=%04X cw=%04X)\n",
-                        orig_open ? 1 : 0, v2_open, sel, fl334, edges, cmdw);
+                        orig_open, v2_open, sel, fl334, edges, cmdw);
             diffs++;
         }
         if (!orig_open) {
@@ -11237,19 +11295,17 @@ int ft_selftest_1041c(void) {
         g_synth_in[0x0342] = 0x11;
         ft_fill_tail(g_synth_in);
         memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
-        uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-        long esc0 = ft_ub_marks();
-        v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_1041C), g_synth_orig, regs);
-        bool orig_open = (ft_ub_marks() != esc0);
+        const int orig_open = GATE();
         ft_world_bind(g_synth_in);
         int v2_open = v2_fntest_call_pw_gate(g_synth_in);
         ft_carrier_settle();
-        if ((v2_open != 0) != orig_open) grid.fail++; else grid.pass++;
+        // the shading is as it was: 1450b was passed over
+        if (orig_open != 1 || !v2_open || g_synth_orig[0x342] != 0x11) grid.fail++; else grid.pass++;
     }
     // Open gate with ZERO shading ([342]=[344]=0) drives the 469
-    // block instead: 1450b save + the RESTORED sub_1047c fade loop (the
-    // {92FF}=1/{A39C}=0 unwind canon walks it) + the 478 JMP into the
-    // blocking pw screen sub_14590 — which waits for input and escapes.
+    // block instead: 1450b sets the shading (4 << 1 in each of the three
+    // bytes) and the prompt, sub_1047c, is called from 0475 — behind it
+    // 0478 jumps to sub_14590, which takes the shading off again.
     {
         grid.cases++;
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
@@ -11263,14 +11319,12 @@ int ft_selftest_1041c(void) {
         g_synth_in[0x92FF] = 1;
         ft_fill_tail(g_synth_in);
         memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
-        uint16_t regs[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-        long esc0 = ft_ub_marks();
-        v2_fntest_orig_isolated(v2_fntest_orig_fnptr(FT_SUB_1041C), g_synth_orig, regs);
-        bool orig_open = (ft_ub_marks() != esc0);
+        const int orig_open = GATE();
         ft_world_bind(g_synth_in);
         int v2_open = v2_fntest_call_pw_gate(g_synth_in);
         ft_carrier_settle();
-        if ((v2_open != 0) != orig_open) grid.fail++; else grid.pass++;
+        if (orig_open != 1 || !v2_open || g_synth_orig[0x342] != 8 || g_synth_orig[0x343] != 8 || g_synth_orig[0x344] != 8) grid.fail++;
+        else grid.pass++;
     }
     // all 16 gate combinations (open = sel!=0 && !(fl&3) && (ed&0x1000) && cw==0)
     for (int sel = 0; sel <= 1; sel++)
@@ -13487,6 +13541,53 @@ int ft_selftest_clear(const FtClearSpec& cs, uint32_t seed) {
 // Entry point, called from main() BEFORE m2c::init (no game/SDL/threads).
 // Returns -1 when FNSELFTEST is not set (normal game startup continues),
 // else the process exit code (0 = all pass, 1 = divergence).
+// ---- the DOS layer's cases (ft_selftest_dosio) ----
+// How a case's call of the original ends (V2FnExit, v2_orig.h). Most return, and one that should and does not fails its
+// case. The others are left at a place the case names: the instruction the original was at lies in at..last (offsets in
+// segment 01A2h), and `text` is what a fatal exit printed last — ds:dx of its INT 21h/09h.
+struct FtWay { uint8_t how; uint16_t at, last; int turn; uint16_t text; };
+constexpr FtWay FT_RETURNS = { FT_EXIT_RETURNED, 0, 0, 0, 0 };
+// sub_10DBA, the fatal exit: INT 21h/4Ch behind the caller's text — or behind the text at 2E45h, when a code came with it
+constexpr FtWay ft_fatal(uint16_t text) { return { FT_EXIT_STOPPED, 0x0E33, 0x0E33, 0, text }; }
+// loc_10E35, the program's own end: the blocks go back to DOS, the archive is closed, INT 21h/4Ch
+constexpr FtWay FT_QUITS = { FT_EXIT_STOPPED, 0x0E83, 0x0E83, 0, 0 };
+// a loop that goes on until a key ends it: the harness stops the original before the CALL at `call`, when it comes to it
+// the `turn`-th time
+constexpr FtWay ft_goes_on(uint16_t call, int turn) { return { FT_EXIT_AT_CALL, call, call, turn, 0 }; }
+// a loop with no call in it: the watchdog stops the original in it
+constexpr FtWay ft_waits(uint16_t at, uint16_t last) { return { FT_EXIT_WATCHDOG, at, last, 0, 0 }; }
+// the port's form of the procedure goes back without the original's return, behind the instruction at `at`
+constexpr FtWay ft_aside(uint16_t at) { return { FT_EXIT_ASIDE, at, at, 0, 0 }; }
+
+// The world of a case, made in the case's own process before the call (v2_fntest_child_pre_hook).
+//   ft_dosio_booted   The world is the one the game's boot leaves: the pristine image names no block — every segment word of
+//                     the level is 0 — and the loads of the level would lie from linear 0 on, over one another and over the
+//                     oracle's own image of the code segment (01A2:0000 = linear 1A20h): over cs:word_10980, the size the
+//                     decompressor counts to, and over cs:byte_128A8, the flag of the critical-error handler. While that is
+//                     not zero the retrace handler (sub_1797B, 7987) counts no frame and a wait for one (sub_10130) does not
+//                     end; a chunk's byte left in it stays until a call of DOS goes through sub_128A9, which clears it
+//                     (28A9) — what the procedure did would be a matter of which load ended where. So the boot's
+//                     allocator runs first: sub_12AB8 on the case's image — the nine blocks from DOS (the model's chain,
+//                     fresh), the sound driver's three chunks, the animation chunk 1C6h and the boot tables — with the
+//                     sound configured as that unit's full boot has it, and the archive open.
+//   ft_dosio_hand     The player's hand: a thread that presses and lets go of keys while the original waits for them. A
+//                     thread of the runner's process would not do: it does not live in the forked case, and what it stores
+//                     stays in the runner's memory.
+static bool ft_dosio_booted = false;
+static void (*ft_dosio_hand)(void) = nullptr;
+static void ft_dosio_prelude(void) {
+    if (ft_dosio_booted) {
+        v2_fntest_meminit();
+        uint16_t r[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+        if (!v2_fntest_orig_in_case(v2_fntest_orig_fnptr(FT_SUB_12AB8), g_synth_orig, r)) {
+            fprintf(stderr, "FNSELFTEST[dosio]: the boot's allocator %s in the case's process\n", v2_fntest_exit_text(v2_fntest_exit_how));
+            fflush(stderr);
+            _exit(96);
+        }
+    }
+    if (ft_dosio_hand) ft_dosio_hand();
+}
+
 // ---- Units 425+: class-E DOS/joystick layer (live-gap) ----------------
 // These originals have NO v2 mirror (the port replaces the DOS/BIOS/joystick
 // layer with SDL). The check is a MODEL diff: the expected DS effects are
@@ -13507,56 +13608,87 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
     static bool meminit_done = false;
     if (!meminit_done) { v2_fntest_meminit(); meminit_done = true; }
     struct Exp { uint16_t addr, val; };
-    // expect_escape: 0 — the call returns (an escape drops the case as orig-UB input), 1 — the call leaves by an
-    // escape, FT_MUST_RETURN — the call returns, and an escape fails the case: for a case that is the procedure's
-    // whole run, with nothing else to tell that the run was made.
-    const int FT_MUST_RETURN = 2;
+    // What a case's words say of the DS the original leaves:
+    //   ALL     they are everything that differs from the image the call was given
+    //   WORDS   they stand there; of the rest nothing is said
+    //   BESIDE  they are everything that differs from what the kept case left (KEEP) — two runs of one world that differ in
+    //           a key or a word: what that makes of the image
+    // A word that is named is compared even where the comparison leaves its address out (v2_fntest_ds_skip).
+    enum FtSays { ALL, WORDS, BESIDE };
+    static uint8_t want[0x10000], kept[0x10000];
+    uint16_t out[8] = {};          // the registers the last call left: ax, bx, cx, dx, si, di, bp, CF
+    v2_fntest_child_pre_hook = ft_dosio_prelude;
+    ft_dosio_booted = false; ft_dosio_hand = nullptr;
+    // Every call here returns or is left where its case says; none is an input the original has no answer to. The time is
+    // generous: a case that runs a level's load sleeps for more than a second in the port's waits for a retrace.
+    v2_fntest_watchdog_ms = 12000;
     auto CASE = [&](const FtWr* w, int nw, FtRegs rin,
                     const Exp* exp, int nexp, const char* tag,
-                    int expect_escape = 0) {
+                    FtWay way = FT_RETURNS, FtSays says = ALL) -> bool {
         grid.cases++;
         memcpy(g_synth_in, g_synth_base, sizeof(g_synth_in));
+        if (ft_dosio_booted) { ft_wr16(g_synth_in, 0x86B6, 5); ft_wr16(g_synth_in, 0x86B8, 2); }   // the archive's word on the sound: driver, music set
         for (int i = 0; i < nw; i++) ft_wr16(g_synth_in, w[i].addr, w[i].val);
         ft_fill_tail(g_synth_in);
         memcpy(g_synth_orig, g_synth_in, sizeof(g_synth_orig));
-        uint16_t regs[8] = { rin.ax, rin.bx, rin.cx, rin.dx, rin.si, rin.di, rin.bp, 0 };
-        long esc0 = ft_ub_marks();
-        v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, regs);
-        if (ft_ub_marks() != esc0) {
-            // An escape at a DOCUMENTED DOS/memmgr boundary is the expected
-            // outcome for expect_escape cases: the lines up to the boundary
-            // executed, the fault location is the assertion.
-            if (expect_escape == 1) { grid.pass++; return; }
-            if (expect_escape == FT_MUST_RETURN) {
-                fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: expected a return, the call "
-                        "escaped\n", g_name[id], tag);
-                grid.fail++;
-                return;
-            }
-            grid.cases--;
-            fprintf(stderr, "FNSELFTEST-UB[%s %s]: escaped\n", g_name[id], tag);
-            return;
-        }
-        if (expect_escape == 1) {
-            fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: expected the DOS-boundary "
-                    "escape, got a clean return\n", g_name[id], tag);
+        out[0] = rin.ax; out[1] = rin.bx; out[2] = rin.cx; out[3] = rin.dx; out[4] = rin.si; out[5] = rin.di; out[6] = rin.bp; out[7] = 0;
+        const long marks = ft_ub_marks();
+        v2_fntest_stop_call = way.how == FT_EXIT_AT_CALL ? way.at : 0;
+        v2_fntest_stop_turn = way.turn;
+        v2_fntest_orig_isolated(v2_fntest_orig_fnptr(id), g_synth_orig, out);
+        v2_fntest_stop_call = 0;
+        const uint16_t seg = (uint16_t)(v2_fntest_exit_at >> 16), at = (uint16_t)v2_fntest_exit_at;
+        const bool as_said = v2_fntest_exit_how == way.how
+            && (way.how == FT_EXIT_RETURNED ? ft_ub_marks() == marks : seg == 0x01A2 && at >= way.at && at <= way.last);
+        if (!as_said) {
+            fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: the original %s, at %04X:%04X with ax=%04X dx=%04X; the case says: %s, at 01A2:%04X\n",
+                    g_name[id], tag, v2_fntest_exit_text(v2_fntest_exit_how), seg, at, out[0], out[3], v2_fntest_exit_text(way.how), way.at);
             grid.fail++;
-            return;
+            return false;
         }
-        if (!exp) { grid.pass++; return; }        // exercise-only case
+        if (way.text && out[3] != way.text) {
+            fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: the fatal exit printed the text at %04X, the case says %04X\n", g_name[id], tag, out[3], way.text);
+            grid.fail++;
+            return false;
+        }
+        if (!exp) { grid.pass++; return true; }        // exercise-only case
         long diffs = 0;
-        ft_scratch_load(g_synth_in);
-        for (int i = 0; i < nexp; i++) ft_wr16(g_scratch, exp[i].addr, exp[i].val);
-        ft_scratch_poked();
+        memcpy(want, says == BESIDE ? kept : g_synth_in, sizeof(want));
+        for (int i = 0; i < nexp; i++) ft_wr16(want, exp[i].addr, exp[i].val);
+        auto named = [&](uint32_t a) {
+            for (int i = 0; i < nexp; i++) if (a == exp[i].addr || a == (uint16_t)(exp[i].addr + 1)) return true;
+            return false;
+        };
         for (uint32_t a = 0; a < 0x10000; a++) {
-            if (g_scratch[a] == g_synth_orig[a]) continue;
-            if (v2_fntest_ds_skip(a)) continue;
+            if (want[a] == g_synth_orig[a]) continue;
+            if (!named(a) && (says == WORDS || v2_fntest_ds_skip(a))) continue;
             if (diff_budget-- > 0)
                 fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: addr=%04X orig=%02X model=%02X\n",
-                        g_name[id], tag, a, g_synth_orig[a], g_scratch[a]);
+                        g_name[id], tag, a, g_synth_orig[a], want[a]);
             diffs++;
         }
         if (diffs) grid.fail++; else grid.pass++;
+        return !diffs;
+    };
+    // What the last case left, for the cases beside it.
+    auto KEEP = [&]() { memcpy(kept, g_synth_orig, sizeof(kept)); };
+    // Something else a case that passed has to hold — a register, a byte of the code segment.
+    auto HOLDS = [&](bool passed, bool ok, const char* tag, const char* what) {
+        if (!passed || ok) return;
+        grid.pass--; grid.fail++;
+        fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: it does not hold that %s\n", g_name[id], tag, what);
+    };
+    // Every register but AX as the call was given it.
+    auto kept_regs = [&](const FtRegs& r) {
+        return out[1] == r.bx && out[2] == r.cx && out[3] == r.dx && out[4] == r.si && out[5] == r.di && out[6] == r.bp;
+    };
+    // The world the boot leaves (ft_dosio_prelude), from here on or no more.
+    auto BOOTED = [&](bool on) {
+        if (on && !v2_fntest_set_data_file("DATA.DAT")) {
+            fprintf(stderr, "FNSELFTEST[%s]: DATA.DAT not available\n", g_name[id]);
+            grid.cases++; grid.fail++;
+        }
+        ft_dosio_booted = on;
     };
     FtRegs r0{};
     switch (id) {
@@ -13707,40 +13839,48 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         //  fall-through chain when the bad-magic case takes 29D0.)
         // File-shape arms: sub_12989 fopen()s "DATA.DAT" from the CWD (the
         // SDL inline replaces the DOS open), so a temporary chdir into a
-        // fixture directory drives each error path honestly.
+        // fixture directory drives each error path honestly: each ends in the
+        // fatal exit with its own text. (The port's reads leave no DOS error
+        // code in AX: the exit gets code 0 and prints no digits.)
         {
-            auto run_in_dir = [&](const char* dir, const char* tag) {
+            auto run_in_dir = [&](const char* dir, const char* tag, const Exp* exp, int nexp, uint16_t text) {
                 char keep[512];
-                if (!getcwd(keep, sizeof(keep))) return;
-                if (chdir(dir) != 0) return;
-                CASE(nullptr,0,r0,nullptr,0,tag,1);
+                if (!getcwd(keep, sizeof(keep)) || chdir(dir) != 0) {
+                    fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: no way into %s\n", g_name[id], tag, dir);
+                    grid.cases++; grid.fail++;
+                    return;
+                }
+                CASE(nullptr,0,r0,exp,nexp,tag,ft_fatal(text));
                 if (chdir(keep) != 0) _exit(97);
             };
             // bad magic: full 8-byte header + 0x20 header block, magic word
             // at +0x14 ([86C4] = 0x86B0+0x14) != 0x6969 -> 29D0 -> 12A9D.
+            // Header and block stand in the DS as the file has them.
             char fxd[512], fxf[600];   // a fixture directory among the dumps, and the DATA.DAT in it
             (void)mkdir(dbg::dump_path(fxd, sizeof fxd, "ft12989_badmagic"), 0777);
+            Exp loaded[4 + 16];
             {   snprintf(fxf, sizeof fxf, "%s/DATA.DAT", fxd); FILE* f = fopen(fxf, "wb");
-                if (f) {
-                    uint8_t hdr[8] = {8,0,0,0, 0,0,0,0};   // table at offset 8
-                    uint8_t blk[0x20] = {0};
-                    blk[0x14] = 0x77; blk[0x15] = 0x77;    // magic != 0x6969
-                    fwrite(hdr, 1, 8, f); fwrite(blk, 1, 0x20, f); fclose(f);
-                }
+                uint8_t hdr[8] = {8,0,0,0, 0,0,0,0};   // table at offset 8
+                uint8_t blk[0x20] = {0};
+                blk[0x14] = 0x77; blk[0x15] = 0x77;    // magic != 0x6969
+                if (f) { fwrite(hdr, 1, 8, f); fwrite(blk, 1, 0x20, f); fclose(f); }
+                for (int i = 0; i < 4; i++) loaded[i] = Exp{ (uint16_t)(0x2BB4 + 2 * i), ld16u(hdr + 2 * i) };
+                for (int i = 0; i < 16; i++) loaded[4 + i] = Exp{ (uint16_t)(0x86B0 + 2 * i), ld16u(blk + 2 * i) };
             }
-            run_in_dir(fxd, "bad-magic");
+            run_in_dir(fxd, "bad-magic", loaded, 4 + 16, 0x2D57);      // "Data.dat has been corrupted"
             // short file: 4 bytes only -> the first 8-byte fread fails ->
             // the inline goto loc_12a84 read-error arm.
             (void)mkdir(dbg::dump_path(fxd, sizeof fxd, "ft12989_short"), 0777);
             {   snprintf(fxf, sizeof fxf, "%s/DATA.DAT", fxd); FILE* f = fopen(fxf, "wb");
                 if (f) { uint8_t b[4] = {1,2,3,4}; fwrite(b, 1, 4, f); fclose(f); }
             }
-            run_in_dir(fxd, "short-file");
+            static const Exp four[] = { {0x2BB4,0x0201},{0x2BB6,0x0403} };
+            run_in_dir(fxd, "short-file", four, 2, 0x2CE7);            // "Unable to read data file"
             // no file at all -> fopen NULL -> the 12A8C open-error arm.
             (void)mkdir(dbg::dump_path(fxd, sizeof fxd, "ft12989_empty"), 0777);
             snprintf(fxf, sizeof fxf, "%s/DATA.DAT", fxd);
             (void)remove(fxf);
-            run_in_dir(fxd, "no-file");
+            run_in_dir(fxd, "no-file", four, 0, 0x2C34);               // "Cannot find 'data.dat' file"
         }
         break;
     }
@@ -13770,10 +13910,11 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         {   FtRegs r{}; r.bx = 1;             // 1 para: clean alloc
             CASE(nullptr,0,r,nullptr,0,"alloc-1");
         }
-        {   // request over the whole heap: CF -> JC -> sub_10dba fatal
-            // (INT21/4C isolator escape) — the 10da6 arm executes.
+        {   // request over the whole heap: CF -> JC -> the fatal exit: "Not
+            // enough memory" and no code (0DA6).
             FtRegs r{}; r.bx = 0xFFFF;
-            CASE(nullptr,0,r,nullptr,0,"alloc-fail",1);
+            static const Exp none[] = { {0,0} };
+            CASE(nullptr,0,r,none,0,"alloc-fail",ft_fatal(0x2BF8));
         }
         break;
     }
@@ -13800,10 +13941,11 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             CASE(w,2,r0,e,2,"half-match");
         }
         // not-found: no record matches 0xEE/0xEE in a zeroed table -> the
-        // 17543 fatal arm (sub_10dba -> INT21/4C isolator escape).
+        // 17543 fatal arm: "Unable to read data file", code 0.
         memset(z, 0, sizeof(sv));
         {   static const FtWr w[] = { {0x993E,0x00EE},{0x9940,0x00EE} };
-            CASE(w,2,r0,nullptr,0,"not-found",1);   // 17543 fatal arm
+            static const Exp none[] = { {0,0} };
+            CASE(w,2,r0,none,0,"not-found",ft_fatal(0x2CE7));   // 17543 fatal arm
         }
         memcpy(z, sv, sizeof(sv));
         break;
@@ -13870,45 +14012,42 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // + DEC [A39C] + palette dispatch off_17974 by [7EFE] (0=nullsub,
         // 2=sub_10ffc, 4=sub_10fe6 — both have direct units; transitive
         // here). The m2c body exits the dispatch group with a plain
-        // `return 0` (the RETF is commented) — the isolator classes that as
-        // an escape BY CONSTRUCTION, so every case runs with expect_escape
-        // and the DS contract ([A39C] DEC) is asserted by hand on the
-        // shared post-oracle image.
+        // `return 0` (the RETF is commented): every case goes back that way,
+        // behind the instruction it names — the gate's jump, or the last one
+        // of the palette pass — and with the DS the asm makes.
         v2_fntest_drawinfo_ptr();   // m2c inline dereferences myDrawInfo
-        auto a39c = [&](uint16_t want, const char* tag) {
-            uint16_t got = (uint16_t)(g_synth_orig[0xA39C] | (g_synth_orig[0xA39D] << 8));
-            if (got != want) {
-                grid.fail++; grid.pass--;
-                fprintf(stderr, "FNSELFTEST-DIFF[sub_1797b %s]: [A39C]=%04X want %04X\n",
-                        tag, got, want);
-            }
-        };
         {   static const FtWr w[] = { {0x92FF,0},{0xA39C,5},{0x7EFE,0} };
-            CASE(w,3,r0,nullptr,0,"gate-off",1);      // [92FF]=0 → no DEC
-            a39c(5, "gate-off");
+            static const Exp e[] = { {0xA39C,5} };
+            CASE(w,3,r0,e,1,"gate-off",ft_aside(0x7985));      // [92FF]=0 → no DEC
         }
         {   v2_fntest_set_128a8(1);
             static const FtWr w[] = { {0x92FF,1},{0xA39C,5},{0x7EFE,0} };
-            CASE(w,3,r0,nullptr,0,"int24-text",1);    // text mode up → no DEC either
-            a39c(5, "int24-text");
+            static const Exp e[] = { {0xA39C,5} };
+            CASE(w,3,r0,e,1,"int24-text",ft_aside(0x798D));    // text mode up → no DEC either
             v2_fntest_set_128a8(0);
         }
         {   static const FtWr w[] = { {0x92FF,1},{0xA39C,5},{0x7EFE,0},{0x92CE,0x22} };
-            CASE(w,4,r0,nullptr,0,"tick-null",1);     // DEC fires, bp=0 nullsub
-            a39c(4, "tick-null");
+            static const Exp e[] = { {0xA39C,4} };
+            CASE(w,4,r0,e,1,"tick-null",ft_aside(0x799D));     // DEC fires, bp=0 nullsub
         }
         {   static const FtWr w[] = { {0x92FF,1},{0xA39C,1},{0x7EFE,4},{0x92CE,0} };
-            CASE(w,4,r0,nullptr,0,"tick-10fe6",1);    // bp=4 palette restore arm
-            a39c(0, "tick-10fe6");
+            static const Exp e[] = { {0xA39C,0},{0x7EFE,0} };
+            CASE(w,4,r0,e,2,"tick-10fe6",ft_aside(0x0FF9));    // bp=4 palette restore arm: once, [7EFE] back to 0
         }
         {   // bp=2 (sub_10ffc): full palette-load path — DS effects are the
             // 10ffc unit's contract; here we assert only the DEC + dispatch
             // survives (10ffc reads [7F00] ptr chain — give it a sane zero
-            // block so it walks the null palette).
+            // block so it walks the null palette). No slot of the cycles is
+            // on ([2583]=0): [7EFE] back to 0 is all it leaves.
             static const FtWr w[] = { {0x92FF,1},{0xA39C,2},{0x7EFE,2},
                                       {0x7F00,0},{0x7F02,0} };
-            CASE(w,5,r0,nullptr,0,"tick-10ffc",1);
-            a39c(1, "tick-10ffc");
+            static const Exp e[] = { {0xA39C,1},{0x7EFE,0} };
+            CASE(w,5,r0,e,2,"tick-10ffc",ft_aside(0x106C));
+        }
+        {   // a counter at 0 goes on down: the handler does not look at it
+            static const FtWr w[] = { {0x92FF,1},{0xA39C,0},{0x7EFE,0} };
+            static const Exp e[] = { {0xA39C,0xFFFF} };
+            CASE(w,3,r0,e,1,"tick-below-0",ft_aside(0x799D));
         }
         break;
     }
@@ -13946,16 +14085,23 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
     }
     case FT_SUB_10DBA: {
         // Fatal-error chain: shutdown calls (16546/1754c/INT21 close/
-        // 1686f/1292f), two INT21-09 prints, then the ax hex-decode into
-        // [B57..B5A] via the LUT at [-0x6CE1] and the INT21-4C terminate —
-        // which the isolator's INT21 guard turns into an escape. The escape
-        // IS the contract (same criterion as the 1041c unit); DS decode
-        // effects are checked via the shared image before the terminate.
-        {   FtRegs r{}; r.ax = 0; r.bx = 0x1000;
-            CASE(nullptr,0,r,nullptr,0,"ax0-skip-decode",1);
+        // 1686f/1292f), two INT21-09 prints — the heading at ds:2BBEh, then
+        // the text whose offset came in AX — and, when the code that came in
+        // BX is not 0, its four hex digits by the LUT at [-0x6CE1] (ds:931Fh)
+        // into [2E56..2E59], the blanks of the text at 2E45h ("Error code
+        // is:"), and that text; then the INT21-4C terminate, where the
+        // isolator's INT21 guard stops the original.
+        {   FtRegs r{}; r.ax = 0x2D57; r.bx = 0;
+            static const Exp none[] = { {0,0} };
+            CASE(nullptr,0,r,none,0,"no-code",ft_fatal(0x2D57));
         }
-        {   FtRegs r{}; r.ax = 0x1234; r.bx = 0x1000;
-            CASE(nullptr,0,r,nullptr,0,"ax-decode",1);
+        {   FtRegs r{}; r.ax = 0x2D57; r.bx = 0x12AF;
+            static const Exp e[] = { {0x2E56,0x3231},{0x2E58,0x4641} };   // "12AF"
+            CASE(nullptr,0,r,e,2,"code-12af",ft_fatal(0x2E45));
+        }
+        {   FtRegs r{}; r.ax = 0x2CE7; r.bx = 0x0006;
+            static const Exp e[] = { {0x2E56,0x3030},{0x2E58,0x3630} };   // "0006": DOS's invalid handle
+            CASE(nullptr,0,r,e,2,"code-0006",ft_fatal(0x2E45));
         }
         break;
     }
@@ -13995,19 +14141,29 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
     case FT_SUB_179A8: {
         // joystick timer calibration: the 8253 latch model (OUT 43h ->
         // latched lo/hi reads, coarse down-step) makes the elapsed check
-        // (>= 0x1BF8 PIT ticks) converge — the routine returns cleanly.
-        CASE(nullptr,0,r0,nullptr,0,"calibrate");
+        // (>= 0x1BF8 PIT ticks) converge — the routine returns cleanly. Each
+        // try makes [A39E], the count of the port's reads, longer by 0x10 and
+        // leaves the time it began at in [A3A0]; AX = [A39E].
+        {   static const Exp e[] = { {0xA39E,0x10},{0xA3A0,0xE3FF} };
+            const bool p = CASE(nullptr,0,r0,e,2,"calibrate");
+            HOLDS(p, out[0] == 0x10, "calibrate", "AX = [A39E]");
+        }
         {   // (branch) PIT jitter: a small latch step (< 0x1BF8) takes
             // the 79F5 JL retry arm once, then the normal step converges —
             // both edges of the real chip's variable timing.
             v2_fntest_pit_jitter = 1;
-            CASE(nullptr,0,r0,nullptr,0,"retry");
+            static const Exp e[] = { {0xA39E,0x20},{0xA3A0,0xBC0F} };
+            const bool p = CASE(nullptr,0,r0,e,2,"retry");
+            HOLDS(p, out[0] == 0x20, "retry", "AX = [A39E]");
             v2_fntest_pit_jitter = 0;
         }
-        {   // (branch) nonzero ah mask: the 79D6 LOOPE exits on ZF=0
-            // immediately instead of spinning cx dry.
+        {   // AX at the entry is not looked at: 79B1 clears it, so that the
+            // mask of the 79D6 LOOPE (AH) is 0 in every try and the loop
+            // always runs cx dry — its other end is not to be had.
             FtRegs r{}; r.ax = 0x0300;
-            CASE(nullptr,0,r,nullptr,0,"mask-exit");
+            static const Exp e[] = { {0xA39E,0x10},{0xA3A0,0xE3FF} };
+            const bool p = CASE(nullptr,0,r,e,2,"ax-ignored");
+            HOLDS(p, out[0] == 0x10, "ax-ignored", "AX = [A39E]");
         }
         break;
     }
@@ -14099,19 +14255,37 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_11BA5: {
-        // TAB pause/inventory loop. Gates: [25CF]&1 + [3B8]&0x2000; the
-        // loop body re-reads input via sub_12352 each iter — seed the SDL
-        // input word so 11cbb's Enter arm returns CF=1 and the loop exits.
-        // Exercise-only: the iter body is a whole frame chain (11cbb/11c52/
-        // 11792/16775/10130/108c8) — the per-call diff units own those.
+        // TAB pause/inventory loop. Gates: [25CF]&1 + [3B8]&0x2000. Behind
+        // them the cursor goes to the viking's selected item ([443] = its
+        // slot, [441] = the item, [447] = 1: nothing in the hand) and the loop
+        // reads the input each turn (sub_12352): TAB or ESC leave it
+        // (sub_11cbb's CF, 1F35), the action takes the item into the hand (sub_121b9) or, with
+        // the hand full, puts it down; nothing else ends it. The world is the
+        // one the boot leaves: the turn draws and turns pages.
         uint16_t keep = input_keys;
-        input_keys = 0x8000;                    // action/Enter bit
-        static const FtWr w[] = { {0x25CF,0x0089},{0x3B8,0x2000},
-                                  {0xA39C,0x0000},{0x3C2,0},
-                                  {0x1A85,0x0008},{0x0304,1},
-                                  {0x3E4,1},{0x414,1},{0x449,0x0101},
-                                  {0x92FF,1} };
-        CASE(w,10,r0,nullptr,0,"tab-loop",1);   // exits via watchdog or CF
+        const FtWay TURNS3 = ft_goes_on(0x1C1F, 3), TURN2 = ft_goes_on(0x1C1F, 2);   // before the input read of the 3rd / 2nd turn
+        BOOTED(true);
+        {   // nothing pressed: two whole turns, and on
+            input_keys = 0;
+            static const FtWr w[] = { {0x25CF,0x0089},{0x3B8,0x2000},{0xA39C,0},{0x3C2,0},{0x1A85,0x0008},
+                                      {0x3E4,1},{0x3E6,5},{0x414,1},{0x449,0x0101},{0x92FF,1} };
+            static const Exp e[] = { {0x443,1},{0x441,5},{0x447,1},{0x445,0x000F},{0x3B8,0},{0x3E6,5},{0x1155,2} };
+            CASE(w,10,r0,e,7,"no-key",TURNS3,WORDS);
+        }
+        {   // the action: the item under the cursor goes from its slot into the hand
+            input_keys = 0x8000;                    // action/Enter bit
+            static const FtWr w[] = { {0x25CF,0x0089},{0x3B8,0x2000},{0xA39C,0},{0x3C2,0},{0x1A85,0x0008},
+                                      {0x3E4,1},{0x3E6,5},{0x414,1},{0x449,0x0101},{0x92FF,1} };
+            static const Exp e[] = { {0x3E6,0},{0x3E4,1},{0x441,5},{0x443,1},{0x447,0},{0x445,8},{0x3B8,0x8000} };
+            CASE(w,10,r0,e,7,"action-takes",TURN2,WORDS);
+        }
+        {   // TAB again: the loop ends and the slots go to their copy at [3FC] (sub_12199)
+            input_keys = 0x2000;
+            static const FtWr w[] = { {0x25CF,0x0089},{0x3B8,0x2000},{0xA39C,0},{0x3C2,0},{0x1A85,0x0008},
+                                      {0x3E4,1},{0x3E6,5},{0x414,1},{0x449,0x0101},{0x92FF,1} };
+            static const Exp e[] = { {0x3E4,1},{0x3E6,5},{0x3FC,1},{0x3FE,5},{0x447,1},{0x3B6,0x2000},{0x3BA,0x2000} };
+            CASE(w,10,r0,e,7,"tab-leaves",FT_RETURNS,WORDS);
+        }
         {   // demo mode + ESC: the 1c3d/1c40 12d72 arm and the 1c48 STC exit
             input_keys = 0;                    // ESC arrives via the 12d72 repeat channel
             // (fact) 116e3 is NOT called inside this loop — the wiper
@@ -14123,7 +14297,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             // [3B6] (ESC-in-demo -> FFFF markers), 1C48 STC exits.
             static const FtWr w2[] = { {0x25CF,0x0089},{0x3B8,0x2000},
                                        {0xA39C,0x0000},{0x3C2,0},
-                                       {0x1A85,0x0008},{0x0304,1},
+                                       {0x1A85,0x0008},
                                        {0x3CC,0x8000},{0x3CE,1},
                                        {0x3D0,0x1000},{0x86DE,0},
                                        {0x218F,1},{0x92FF,1} };
@@ -14133,143 +14307,153 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             // demo-ESC (FFFF markers) and 1C48 STC exits cleanly.
             // {218F}=1 muzzles the 1041C pw-gate (42B tests the SAME 0x1000
             // edge and would dive into the fade+pw screen mid-loop).
-            CASE(w2,12,r0,nullptr,0,"demo-esc");  // clean return IS the 1C48 STC exit
-        }
-        {   // level-flag gate off -> the 1bb6 early RETN
-            static const FtWr w3[] = { {0x25CF,0} };
-            static const Exp e[] = { {0,0} };
-            CASE(w3,1,r0,e,0,"gate-off");
+            // The markers: FFFF in both, and the tick's own DEC of [3CE] behind them (2DEE).
+            static const Exp e[] = { {0x3CE,0xFFFE},{0x3D0,0xFFFF},{0x86DE,0xFFFF},{0x3B6,0x1000},{0x3B8,0x1000} };
+            CASE(w2,11,r0,e,5,"demo-esc",FT_RETURNS,WORDS);  // clean return IS the 1C48 STC exit
         }
         {   // (branch) demo mode WITHOUT the ESC bit: 12d72 runs, the
-            // 1C46 JZ loops back — watchdog is the expected exit.
+            // 1C46 JZ loops back — a tick of the demo's count a turn.
             input_keys = 0;
             static const FtWr w4[] = { {0x25CF,0x0089},{0x3B8,0x2000},
                                        {0xA39C,0x0000},{0x3C2,0},
-                                       {0x1A85,0x0008},{0x0304,1},
+                                       {0x1A85,0x0008},
                                        {0x3CC,0x8000},{0x3CE,0x7FFF},
                                        {0x3D0,0},{0x86DE,0},{0x92FF,1} };
-            CASE(w4,11,r0,nullptr,0,"demo-noesc",1);
+            static const Exp e[] = { {0x3CE,0x7FFD},{0x3D0,0},{0x86DE,0},{0x447,1} };
+            CASE(w4,10,r0,e,4,"demo-noesc",TURNS3,WORDS);
+        }
+        BOOTED(false);
+        {   // level-flag gate off -> the 1bb6 early RETN
+            static const FtWr w3[] = { {0x25CF,0},{0x3B8,0x2000} };
+            static const Exp e[] = { {0,0} };
+            CASE(w3,2,r0,e,0,"gate-off");
+        }
+        {   // the level has the HUD and TAB was not pressed -> 1bb2, the same RETN
+            static const FtWr w3[] = { {0x25CF,0x0089},{0x3B8,0xDFFF} };
+            static const Exp e[] = { {0,0} };
+            CASE(w3,2,r0,e,0,"no-tab");
         }
         input_keys = keep;
         break;
     }
     case FT_SUB_10350: {
-        // Quit-prompt gates. The entry inline REWRITES the spec DS bytes
+        // Quit prompt. The entry inline REWRITES the spec DS bytes
         // from the SDL frame snap — so the presses must come through the
-        // latch channel (like 108c8), not DS presets. The open paths run
-        // the whole 103ca/104a1 prompt chain and return cleanly (12352
-        // wipes [3B8] and the 105cb exit fires): exercise-only.
+        // latch channel (like 108c8), not DS presets. F10 ([91B0]), ALT+X
+        // ([91A4] and [9199]) or ALT+Q ([917C]) opens it; in the demo
+        // ([3CC]=0x8000) and in a level whose flags have bit 3 the same keys
+        // are the program's end at once. The prompt's loop reads the
+        // input each turn through sub_12352; sub_105cb answers it: the action
+        // takes the word under the cursor ([443]: 1 = No, where it starts; 0 =
+        // Yes), ESC and N are No, Y is Yes. Yes sets bit 1 of [334] and
+        // sub_103ca ends the program (0418). The world is the one the
+        // boot leaves: the prompt draws, turns pages and, at the program's
+        // end, gives DOS its blocks back and closes the archive.
         // sdl_spec_snapshot_take: render.h
         uint16_t keep_keys = input_keys;
-        // The prompt loop re-reads input via sub_12352: an action bit makes
-        // sub_105cb exit with CF=1, so the WHOLE chain unwinds — 104a1's
-        // exit arms, 103ca's return tail and 10350's 3c6 jump all execute.
-        input_keys = 0x8000;
-        {   // F10 + ALT-X -> 366/36b arms + prompt chain; the Y latch stays
-            // visible in the frozen snap (no frame_begin consume in the
-            // isolator), so sub_105cb answers the prompt with CF=1 and the
-            // whole chain unwinds through 104a1's exit arms + 103ca's tail.
-            sdl_spec_press_latch[0xA4] = 1;   // F10
-            sdl_spec_press_latch[0x99] = 1;   // X
-            sdl_spec_press_latch[0x81] = 1;   // Y (0x9181) — prompt answer
+        auto SPEC = [](std::initializer_list<int> down) {   // the bytes of these keys are 1 at the entry's read
+            for (int k : down) sdl_spec_press_latch[k] = 1;
             sdl_spec_snapshot_take();
-            static const FtWr w[] = { {0xA39C,0},{0x92FF,1} };
-            CASE(w,2,r0,nullptr,0,"altx-open");
-        }
-        {   // special mode ([3CC]=0x8000) -> the 37c arm of the open path
-            sdl_spec_press_latch[0xB0] = 1;   // ESC spec byte
-            sdl_spec_snapshot_take();
-            static const FtWr w[] = { {0xA39C,0},{0x3CC,0x8000},{0x92FF,1} };
-            CASE(w,3,r0,nullptr,0,"special-open");
-        }
-        {   // shading already active ([342]!=0) -> the 3b5 tail-jump
-            sdl_spec_press_latch[0xB0] = 1;
-            sdl_spec_snapshot_take();
-            static const FtWr w[] = { {0xA39C,0},{0x342,1},{0x92FF,1} };
-            CASE(w,3,r0,nullptr,0,"shaded-tail");
-        }
-        {   // F10 alone -> the 372 reject: entry inline stores the snap
-            // values, nothing else changes.
-            sdl_spec_press_latch[0xA4] = 1;
-            sdl_spec_snapshot_take();
-            Exp e[1] = { {0x91A4, 0x0001} };
-            CASE(nullptr,0,r0,e,1,"f10-only-ret");
-        }
-        {   // F10 + ALT-Q -> 36d/372 arms + prompt chain
-            sdl_spec_press_latch[0xA4] = 1;   // F10
-            sdl_spec_press_latch[0x7C] = 1;   // Q
-            sdl_spec_snapshot_take();
-            static const FtWr w[] = { {0xA39C,0},{0x92FF,1} };
-            CASE(w,2,r0,nullptr,0,"altq-open");
-        }
-        {   // N answer: sub_105cb exits with ax=0 -> the 4fa OR [28814],2
-            // arm and 103ca's 418 JMP 10e35 tail (clean unwind).
-            sdl_spec_press_latch[0xA4] = 1;
-            sdl_spec_press_latch[0x99] = 1;
-            sdl_spec_press_latch[0x9D] = 1;   // N (0x919D)
-            sdl_spec_snapshot_take();
-            static const FtWr w[] = { {0xA39C,0},{0x92FF,1} };
-            CASE(w,2,r0,nullptr,0,"altx-no");
-        }
-        {   // no prompt answer at all: the loop spins (4ee back-jump runs)
-            // until the watchdog — expected escape.
-            input_keys = 0;
-            sdl_spec_press_latch[0xA4] = 1;
-            sdl_spec_press_latch[0x99] = 1;
-            sdl_spec_snapshot_take();
-            static const FtWr w[] = { {0xA39C,0},{0x92FF,1} };
-            CASE(w,2,r0,nullptr,0,"altx-spin",1);
+        };
+        const int F10 = 0xB0, ALT = 0xA4, X = 0x99, Q = 0x7C, Y = 0x81, N = 0x9D;
+        static const FtWr up[] = { {0xA39C,0},{0x92FF,1} };       // the video mode is up, no retrace is owed
+        static const Exp stays[] = { {0x334,0},{0x443,1},{0x342,0},{0x98DC,0} };   // No: nothing ends, the shading is taken off again, the prompt's glyphs are gone
+        static const Exp ends[] = { {0x334,2} };
+        BOOTED(true);
+        {   // ALT+X, answered with the action: the cursor stands on No
             input_keys = 0x8000;
+            SPEC({ALT, X});
+            CASE(up,2,r0,stays,4,"altx-action",FT_RETURNS,WORDS);
+        }
+        {   // F10 + the action
+            SPEC({F10});
+            CASE(up,2,r0,stays,4,"f10-action",FT_RETURNS,WORDS);
+        }
+        {   // ALT-Q -> 36d/372 arms + prompt chain
+            SPEC({ALT, Q});
+            CASE(up,2,r0,stays,4,"altq-action",FT_RETURNS,WORDS);
+        }
+        {   // shading already active ([342]!=0) -> the 3b5 tail-jump: the
+            // prompt opens on it and leaves it as it is
+            SPEC({F10});
+            static const FtWr w[] = { {0xA39C,0},{0x342,1},{0x92FF,1} };
+            static const Exp e[] = { {0x334,0},{0x443,1},{0x342,1} };
+            CASE(w,3,r0,e,3,"shaded-tail",FT_RETURNS,WORDS);
+        }
+        input_keys = 0;
+        {   // N answer: sub_105cb's 0644
+            sdl_spec_state[N] = 1;
+            SPEC({ALT, X});
+            CASE(up,2,r0,stays,4,"altx-n",FT_RETURNS,WORDS);
+            sdl_spec_state[N] = 0;
+        }
+        {   // ESC (bit 1000h of the input): sub_105cb's 062C — No, as well
+            input_keys = 0x1000;
+            SPEC({ALT, X});
+            CASE(up,2,r0,stays,4,"altx-esc",FT_RETURNS,WORDS);
+            input_keys = 0;
+        }
+        {   // Y: sub_105cb's 0638 returns 0 -> the 4FA OR [334],2 arm and
+            // 103CA's 418 JMP into 10E35: the program ends.
+            sdl_spec_state[Y] = 1;
+            SPEC({ALT, X});
+            CASE(up,2,r0,ends,1,"altx-y",FT_QUITS,WORDS);
+            sdl_spec_state[Y] = 0;
+        }
+        {   // the cursor to the left — on Yes ([443]: 1 -> 0) — and then the
+            // action, a while later: the program ends.
+            input_keys = 0x0200;
+            SPEC({ALT, X});
+            ft_dosio_hand = []() {
+                std::thread([]() { usleep(150000); sdl_input_press_edges.store(0x8000, std::memory_order_relaxed); }).detach();
+            };
+            static const Exp e[] = { {0x334,2},{0x443,0} };
+            CASE(up,2,r0,e,2,"altx-left-action",FT_QUITS,WORDS);
+            ft_dosio_hand = nullptr;
+            input_keys = 0;
+        }
+        {   // no answer at all: the loop goes on (4ee back-jump); each turn
+            // counts the blinking down once (sub_10555, from 11h).
+            SPEC({ALT, X});
+            static const Exp e[] = { {0x334,0},{0x443,1},{0x445,0x000F} };
+            CASE(up,2,r0,e,3,"altx-spin",ft_goes_on(0x04E3, 3),WORDS);
+        }
+        {   // the demo runs ([3CC]=0x8000) -> the 37c arm: the program ends, unasked
+            SPEC({F10});
+            static const FtWr w[] = { {0xA39C,0},{0x3CC,0x8000},{0x92FF,1} };
+            static const Exp e[] = { {0x334,0},{0x443,0} };
+            CASE(w,3,r0,e,2,"demo-ends",FT_QUITS,WORDS);
+        }
+        {   // (branch) [25CF] bit3 set -> the 386 JMP 10e35 top-level bail
+            SPEC({F10});
+            static const FtWr w[] = { {0xA39C,0},{0x25CF,0x0008},{0x92FF,1} };
+            static const Exp e[] = { {0x334,0},{0x443,0} };
+            CASE(w,3,r0,e,2,"bit3-ends",FT_QUITS,WORDS);
+        }
+        BOOTED(false);
+        {   // ALT alone -> the 372 reject: entry inline stores the snap
+            // values, nothing else changes.
+            SPEC({ALT});
+            Exp e[1] = { {0x91A4, 0x0001} };
+            CASE(nullptr,0,r0,e,1,"alt-only-ret");
+        }
+        {   // X without ALT -> the 364 reject
+            SPEC({X});
+            Exp e[1] = { {0x9199, 0x0001} };
+            CASE(nullptr,0,r0,e,1,"x-only-ret");
         }
         {   // (branch) no spec keys at all: the 35D/364 reject pair
             // falls through to the plain RETN (locret_103C9).
-            sdl_spec_snapshot_take();
-            static const FtWr w[] = { {0xA39C,0},{0x92FF,1} };
-            CASE(w,2,r0,nullptr,0,"no-spec");
-        }
-        {   // (branch) ALT+X prompt answered with ESC: sub_105cb's
-            // ESC exit path returns ax=0 -> the 4FA OR [334],2 arm and
-            // 103CA's 418 JMP into the 10E35 restart chain (escapes).
-            // The prompt loop's FIRST 12352 refreshes the snap and
-            // the consumed ESC latch vanishes before 105cb reads it - ESC
-            // must be HELD via sdl_spec_state. The 638 exit then returns
-            // ax=0 (+CF): the 4FA OR [334],2 arm and 103CA's 418 JMP into
-            // the 10E35 restart chain.
-            // (fact) ESC held at ENTRY diverts sub_10350 into the
-            // special arm and the prompt never opens — press ESC from a
-            // helper thread AFTER the prompt loop is already spinning
-            // (the loop's own 12352 snapshot inline picks the state up).
-            sdl_spec_press_latch[0xA4] = 1;
-            sdl_spec_press_latch[0x99] = 1;
-            sdl_spec_snapshot_take();
-            // Enter-bit inherited from the spin case would answer the
-            // prompt instantly — mute the key channel for this case.
-            uint16_t keep2 = input_keys; input_keys = 0;
-            std::thread esc_t([]() {
-                usleep(150000);
-                sdl_spec_state[0xB0] = 1;
-                sdl_spec_snapshot_take();   // the isolated oracle never
-                                            // refreshes the snap itself
-            });
-            static const FtWr w[] = { {0xA39C,0},{0x92FF,1} };
-            CASE(w,2,r0,nullptr,0,"altx-esc");
-            input_keys = keep2;
-            esc_t.join();
-            sdl_spec_state[0xB0] = 0;
-            sdl_spec_snapshot_take();
+            SPEC({});
+            static const Exp none[] = { {0,0} };
+            CASE(up,2,r0,none,0,"no-spec");
         }
         {   // (branch) [2A66F]!=0 -> the 356 early return BEFORE the
-            // spec-snap inline: DS stays untouched.
-            sdl_spec_snapshot_take();
+            // spec-snap inline: DS stays untouched, whatever is pressed.
+            SPEC({F10});
             static const FtWr w[] = { {0x218F,1} };
             static const Exp e[] = { {0,0} };
             CASE(w,1,r0,e,0,"anim-lock-ret");
-        }
-        {   // [25CF] bit3 set -> the 386 JMP 10e35 top-level bail
-            sdl_spec_press_latch[0xB0] = 1;
-            sdl_spec_snapshot_take();
-            static const FtWr w[] = { {0xA39C,0},{0x25CF,0x0008} };
-            CASE(w,2,r0,nullptr,0,"bit3-bail",1);
         }
         input_keys = keep_keys;
         sdl_spec_snapshot_take();   // consume leftovers
@@ -14332,32 +14516,63 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_10138: {
-        // viking-switch mode dispatcher: [28814] bits 2/0/1 route to the
-        // 10164 / 10151 / 1014B ([2AAA9]=0x25) arms; 0 -> plain RETN.
-        // The open arms dive into switch machinery — vsync armed, escapes
-        // expected where the wait loops spin dry.
-        static const uint16_t MODES[] = { 0, 4, 1, 2 };
-        for (uint16_t m : MODES) {
-            FtWr w[4]; int nw = 0;
-            w[nw++] = {0x0334, m};
-            w[nw++] = {0x92FF, 1};
-            w[nw++] = {0xA39C, 0};
-            char tag[16]; snprintf(tag, sizeof(tag), "mode-%u", m);
-            CASE(w, nw, r0, nullptr, 0, tag, m != 0);
+        // The frame's flags [334], answered at the top of the loop. Bit 2 —
+        // the active viking was changed: the 10164 arm waits for a direction
+        // or a button of the C0C0h mask, three page flips a turn. Bit 0 — the
+        // level is over: the 10151 arm, [25C9] is the level that comes: the
+        // music (sub_1774F), one pass over the objects and the level's load
+        // (sub_11080). Bit 1 — the same, with the level 25h ([25C9]=0x25,
+        // 1014B). 0 -> plain RETN. Bit 2 is looked at first, then bit 0.
+        uint16_t keep = input_keys;
+        input_keys = 0;
+        {   static const FtWr w[] = { {0x0334,0},{0x92FF,1},{0xA39C,0} };
+            static const Exp none[] = { {0,0} };
+            CASE(w,3,r0,none,0,"mode-0");
         }
-        {   // (branch) mode-4 with the switch bit fed through 12352:
-            // the 169 wait loop exits into the 191 tail-jump.
-            uint16_t keep = input_keys;
+        const FtWay TURNS3 = ft_goes_on(0x0169, 3);         // before the input read of the wait's third turn
+        BOOTED(true);
+        {   // nothing pressed: the wait goes on
+            static const FtWr w[] = { {0x0334,4},{0x92FF,1},{0xA39C,0} };
+            static const Exp e[] = { {0x334,0},{0x3B6,0},{0x3B8,0} };
+            CASE(w,3,r0,e,3,"mode-4-waits",TURNS3,WORDS);
+        }
+        {   // the inventory's key (2000h) is none of the mask: the wait goes on
             input_keys = 0x2000;
             static const FtWr w[] = { {0x0334,4},{0x92FF,1},{0xA39C,0} };
-            CASE(w,3,r0,nullptr,0,"mode-4-switch",1);
-            // (branch) direction bits (0xC0C0) instead: the 172 JNZ
-            // takes the 10191 JMP-to-12352 tail.
-            input_keys = 0x4040;
-            static const FtWr w2[] = { {0x0334,4},{0x92FF,1},{0xA39C,0} };
-            CASE(w2,3,r0,nullptr,0,"mode-4-dir");  // 191 tail-jump returns cleanly
-            input_keys = keep;
+            static const Exp e[] = { {0x334,0},{0x3B6,0x2000},{0x3B8,0},{0x3BA,0x2000} };
+            CASE(w,3,r0,e,4,"mode-4-tab-waits",TURNS3,WORDS);
         }
+        {   // (branch) direction bits (0xC0C0): the 172 JNZ takes the 10191
+            // JMP-to-12352 tail: the read behind it takes the press away.
+            input_keys = 0x4040;
+            static const FtWr w[] = { {0x0334,4},{0x92FF,1},{0xA39C,0} };
+            static const Exp e[] = { {0x334,0},{0x3B6,0x4040},{0x3B8,0},{0x3BA,0x4040} };
+            CASE(w,3,r0,e,4,"mode-4-dir",FT_RETURNS,WORDS);
+            input_keys = 0;
+        }
+        {   // bit 2 with bit 1: the wait first, bit 1 stays for the next frame
+            static const FtWr w[] = { {0x0334,6},{0x92FF,1},{0xA39C,0} };
+            static const Exp e[] = { {0x334,2} };
+            CASE(w,3,r0,e,1,"mode-6-waits",TURNS3,WORDS);
+        }
+        {   // the level [25C9] is loaded; the one that was goes to [25AB]. The
+            // word itself is the new level's by then: its head, loaded over
+            // [25B3..], names the level that comes after it.
+            static const FtWr w[] = { {0x0334,1},{0x25AD,1},{0x25C9,2},{0x92FF,1},{0xA39C,0} };
+            static const Exp e[] = { {0x334,0},{0x25AD,2},{0x25AB,1},{0x25C9,3} };
+            CASE(w,5,r0,e,4,"mode-1-loads",FT_RETURNS,WORDS);
+        }
+        {   static const FtWr w[] = { {0x0334,2},{0x25AD,1},{0x25C9,2},{0x92FF,1},{0xA39C,0} };
+            static const Exp e[] = { {0x334,0},{0x25AD,0x25},{0x25AB,1} };
+            CASE(w,5,r0,e,3,"mode-2-loads-25",FT_RETURNS,WORDS);
+        }
+        {   // both: bit 0 is looked at first, [25C9] is not set to 0x25
+            static const FtWr w[] = { {0x0334,3},{0x25AD,1},{0x25C9,2},{0x92FF,1},{0xA39C,0} };
+            static const Exp e[] = { {0x334,0},{0x25AD,2},{0x25AB,1},{0x25C9,3} };
+            CASE(w,5,r0,e,4,"mode-3-loads",FT_RETURNS,WORDS);
+        }
+        BOOTED(false);
+        input_keys = keep;
         break;
     }
     case FT_SUB_1775D: {
@@ -14402,169 +14617,181 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
     case FT_SUB_128D1: {
         // INT24 critical-error ISR: text mode + "Retry/Abort" prompt. The
         // 2901 release-wait and 290B press-wait loops poll the spec snap;
-        // a helper thread flips sdl_spec_state mid-loop and refreshes the
+        // the hand flips sdl_spec_state mid-loop and refreshes the
         // snapshot — the only honest way to walk a wait-for-keypress ISR.
-        // Every exit is an escape: IRET (R), the 10DBA abort chain (A), or
-        // the isolator watchdog (idle). R=0x917F -> state[0x7F], A=0x918A
-        // -> state[0x8A].
+        // R goes back through the IRET (292E) with al = 1 — DOS tries the
+        // call again — and every other register as it was; A is the fatal
+        // exit, "User aborted program after I/O error", code 0; with no key
+        // the poll goes on: it has no call in it, the watchdog ends it.
+        // (Entered as an interrupt: a segment on the stack for the IRET,
+        // whose pop of the flags the translation has not.) R=0x917F ->
+        // state[0x7F], A=0x918A -> state[0x8A]: the two bytes in the DS are
+        // the port's stores of what it sampled.
         // sdl_spec_snapshot_take: render.h
-        auto key_thread = [](int idx, int val) {
-            return std::thread([idx, val]() {
-                usleep(300000);
-                sdl_spec_state[idx & 0xFF] = (uint8_t)val;
-                sdl_spec_snapshot_take();
-            });
+        static auto key = [](int idx, int val) {
+            sdl_spec_state[idx & 0xFF] = (uint8_t)val;
+            sdl_spec_snapshot_take();
         };
-        sdl_spec_state[0x7F] = 0; sdl_spec_state[0x8A] = 0;
-        sdl_spec_snapshot_take();
-        {   // idle: both wait loops spin dry -> watchdog escape
-            CASE(nullptr,0,r0,nullptr,0,"ra-idle",1);
+        static auto hand_r = []() { std::thread([]() { usleep(50000); key(0x7F, 1); }).detach(); };
+        static auto hand_a = []() { std::thread([]() { usleep(50000); key(0x8A, 1); }).detach(); };
+        static auto hand_release_r = []() { std::thread([]() { usleep(50000); key(0x7F, 0); usleep(50000); key(0x7F, 1); }).detach(); };
+        const uint8_t* text_mode = (const uint8_t*)v2_fntest_m2c_base() + 0x01A20 + 0x28A8;   // cs:byte_128A8, "the screen is in text mode"
+        v2_fntest_fork_export((void*)text_mode, 1);
+        v2_fntest_orig_far = 1;
+        FtRegs r{}; r.ax = 0x1111; r.bx = 0x2222; r.cx = 0x3333; r.dx = 0x4444; r.si = 0x5555; r.di = 0x6666; r.bp = 0x7777;
+        static const Exp none[] = { {0,0} };
+        static const Exp r_down[] = { {0x917F,0x0001} };
+        key(0x7F, 0); key(0x8A, 0);
+        auto RETRY = [&](const FtWr* w, int nw, const char* tag, int text_before, int text_after) {   // R: the way back
+            v2_fntest_set_128a8(text_before);
+            const bool p = CASE(w,nw,r,r_down,1,tag);
+            HOLDS(p, (out[0] & 0xFF) == 1, tag, "AL = 1 (retry)");
+            HOLDS(p, kept_regs(r), tag, "the registers are the caller's");
+            HOLDS(p, *text_mode == text_after, tag, "cs:128A8 says whether the screen is in text mode");
+            v2_fntest_set_128a8(0);
+        };
+        {   // idle: the press-wait goes on
+            v2_fntest_watchdog_ms = 500;
+            CASE(nullptr,0,r,none,0,"idle-waits",ft_waits(0x290B, 0x2917));
+            v2_fntest_watchdog_ms = 12000;
         }
-        {   // R pressed mid-wait: 2910 JNZ -> the 12923 IRET exit
-            std::thread t = key_thread(0x7F, 1);
-            CASE(nullptr,0,r0,nullptr,0,"ra-press-r",1);
-            t.join();
-            sdl_spec_state[0x7F] = 0; sdl_spec_snapshot_take();
-        }
+        ft_dosio_hand = hand_r;
+        // R pressed mid-wait: 2910 JNZ -> the 12923 IRET exit. The game's
+        // video mode is not up: no change of mode
+        RETRY(nullptr, 0, "press-r", 0, 0);
         {   // A pressed mid-wait: 2917 falls into the 10DBA abort chain
-            std::thread t = key_thread(0x8A, 1);
-            CASE(nullptr,0,r0,nullptr,0,"ra-press-a",1);
-            t.join();
-            sdl_spec_state[0x8A] = 0; sdl_spec_snapshot_take();
+            ft_dosio_hand = hand_a;
+            static const Exp a_down[] = { {0x918A,0x0001} };
+            CASE(nullptr,0,r,a_down,1,"press-a",ft_fatal(0x2D2D));
         }
-        {   // R held at entry: the 2909 release-wait spins until the
-            // helper thread lets go, then the press-wait runs dry.
-            sdl_spec_state[0x7F] = 1; sdl_spec_snapshot_take();
-            std::thread t = key_thread(0x7F, 0);
-            CASE(nullptr,0,r0,nullptr,0,"ra-held",1);
-            t.join();
-            sdl_spec_state[0x7F] = 0; sdl_spec_snapshot_take();
+        {   // R held at entry: the 2909 release-wait goes on while it is ...
+            ft_dosio_hand = nullptr;
+            key(0x7F, 1);
+            v2_fntest_watchdog_ms = 500;
+            CASE(nullptr,0,r,r_down,1,"held-waits",ft_waits(0x2901, 0x2909));
+            v2_fntest_watchdog_ms = 12000;
+            // ... and the way back needs it let go and pressed once more
+            ft_dosio_hand = hand_release_r;
+            RETRY(nullptr, 0, "held-release-press", 0, 0);
+            key(0x7F, 0);
         }
         {   // (branch) the game's video mode is up ([92FF]!=0) and the
             // text mode is not: the 28E3 fall-through — INT10 mode 3 + the
             // cs flag's write 28F2.
-            std::thread t = key_thread(0x7F, 1);
+            ft_dosio_hand = hand_r;
             static const FtWr w[] = { {0x92FF,1} };
-            CASE(w,1,r0,nullptr,0,"ra-gfx",1);
-            t.join();
-            sdl_spec_state[0x7F] = 0; sdl_spec_snapshot_take();
-        }
-        {   // (branch) the video mode is up and the text mode already is
+            RETRY(w, 1, "gfx", 0, 1);
+            // (branch) the video mode is up and the text mode already is
             // too (cs:128A8=1: an earlier error of the same DOS call): the
             // 28EB skip of the mode-switch.
-            v2_fntest_set_128a8(1);
-            std::thread t = key_thread(0x7F, 1);
-            static const FtWr w[] = { {0x92FF,1} };
-            CASE(w,1,r0,nullptr,0,"ra-gfx-text",1);
-            t.join();
-            v2_fntest_set_128a8(0);
-            sdl_spec_state[0x7F] = 0; sdl_spec_snapshot_take();
+            RETRY(w, 1, "gfx-text", 1, 1);
         }
+        ft_dosio_hand = nullptr;
+        v2_fntest_orig_far = 0;
+        v2_fntest_fork_export_clear();
+        key(0x7F, 0); key(0x8A, 0);
         break;
     }
     case FT_SUB_16440: {
         // INT9 keyboard ISR body: scancode from the port-0x60 model, the
-        // [91xx] latch table + [86DE] direction-mask writes, IRET exit
-        // (an expected isolator escape on every path).
-        {   // plain make code (A = 0x1E): latch write + mask OR
-            v2_fntest_set_in60(0x1E);
-            CASE(nullptr,0,r0,nullptr,0,"make-a",1);
-        }
-        {   // break code (A|0x80): the 6464 JC release arm (mask AND)
-            v2_fntest_set_in60(0x9E);
-            CASE(nullptr,0,r0,nullptr,0,"break-a",1);
-        }
-        {   // F10 make (0x44): the spec-key row of the 64CD ladder
-            v2_fntest_set_in60(0x44);
-            CASE(nullptr,0,r0,nullptr,0,"f10-spec",1);
-        }
-        {   // (fact) 645E tests [3CC]==0x8000 (DEMO mode), NOT the
-            // scancode: in demo the ISR latches Ctrl/Alt/Del/F10/X/S/M
-            // straight from RAW codes via the 164CA ladder. One case per
-            // rung + a non-matching code for the 1651F fall-out.
-            static const uint8_t DEMO_CODES[] =
-                { 0x1D, 0x38, 0x53, 0x44, 0x2D, 0x1F, 0x32, 0x1E };
-            for (uint8_t sc : DEMO_CODES) {
-                v2_fntest_set_in60(sc);
-                static const FtWr w[] = { {0x3CC,0x8000} };
-                char tag[16]; snprintf(tag, sizeof(tag), "demo-%02x", sc);
-                CASE(w,1,r0,nullptr,0,tag,1);
+        // [91xx] latch table + [86DE] direction-mask writes, IRET exit —
+        // entered as an interrupt (a segment on the stack for the IRET, whose
+        // pop of the flags the translation has not). Every code the port can
+        // give, in the game and while the demo runs, against what
+        // 01A2:6440..6525 makes of the DS; every register comes back.
+        // (fact) 645E tests [3CC]==0x8000 (DEMO mode), NOT the
+        // scancode: in demo the ISR latches Ctrl/Alt/Del/F10/X/S/M
+        // straight from RAW codes via the 164CA ladder, and any other code —
+        // a key let go as well — ends the demo ([86DE] = FFFFh, 1651F).
+        // Scancode&0x7F==0 with demo off: bx==0, a spurious byte, still
+        // walks the normal path.
+        // false: the three-key debug chord ([91A4], [9189], [91BF] all 1) —
+        // PUSH FFFF/0 + RETF, the machine starts anew.
+        auto INT9 = [](uint8_t* ds, uint8_t code) -> bool {
+            const uint16_t bx = code & 0x7F;                                     // 6455
+            if (ld16u(ds + 0x3CC) == 0x8000) {                                   // 6458
+                static const uint16_t LADDER[7][2] = { {0x1D,0x9189}, {0x38,0x91A4}, {0x53,0x91BF}, {0x44,0x91B0},
+                                                       {0x2D,0x9199}, {0x1F,0x918B}, {0x32,0x919E} };
+                bool known = false;
+                for (const uint16_t* k : LADDER) if (code == k[0]) { ds[k[1]] = 1; known = true; }
+                if (!known) st16(ds + 0x86DE, 0xFFFF);                           // 651F
+            } else {
+                const uint16_t si = (uint8_t)(code << 1);                        // 6460: shl al, 1 — CF is the break bit
+                const uint16_t mask = ld16u(ds + (uint16_t)(si - 0x6E14));
+                if (!(code & 0x80)) {
+                    ds[(uint16_t)(bx - 0x6E94)] = 1;                             // 6466
+                    if (si != 0x3E || ds[0x91A4] == 0) {                         // 646B..6475: ALT+S is the sound's switch and no letter
+                        st16(ds + 0x86DE, (uint16_t)(ld16u(ds + 0x86DE) | mask));
+                        st16(ds + 0x28C, ld16u(ds + (uint16_t)(si - 0x7198)));   // 647F: the character
+                    }
+                } else {
+                    st16(ds + 0x86DE, (uint16_t)(ld16u(ds + 0x86DE) & ~mask));   // 6488..648E
+                    ds[(uint16_t)(bx - 0x6E94)] = 0;                             // 6492
+                }
+            }
+            return !(ds[0x91A4] == 1 && ds[0x9189] == 1 && ds[0x91BF] == 1);     // 6497..64AA
+        };
+        const FtWay REBOOTS = { FT_EXIT_STOPPED, 0x0000, 0x0000, 0, 0 };         // 64B1: RETF to FFFF:0000 — the model stops it at the popped offset
+        v2_fntest_orig_far = 1;
+        FtRegs r{}; r.ax = 0x1111; r.bx = 0x2222; r.cx = 0x3333; r.dx = 0x4444; r.si = 0x5555; r.di = 0x6666; r.bp = 0x7777;
+        auto KEY = [&](const FtWr* w, int nw, uint8_t code, const char* group) {
+            static uint8_t was[0x10010], is[0x10010];
+            memcpy(was, g_synth_base, sizeof(was));
+            for (int i = 0; i < nw; i++) ft_wr16(was, w[i].addr, w[i].val);
+            memcpy(is, was, sizeof(is));
+            const bool back = INT9(is, code);
+            Exp e[8]; int n = 0;
+            for (uint32_t a = 0; a < 0x10000 && n < 8; a++)
+                if (is[a] != was[a]) { e[n++] = Exp{ (uint16_t)a, ld16u(is + a) }; a++; }
+            char tag[32]; snprintf(tag, sizeof(tag), "%s-%02x", group, code);
+            v2_fntest_set_in60(code);
+            const bool p = CASE(w,nw,r,e,n,tag,back ? FT_RETURNS : REBOOTS);
+            HOLDS(p && back, out[0] == r.ax && kept_regs(r), tag, "the registers are the caller's");
+        };
+        // every key up and no input, or every key down but CTRL and every input bit on
+        static FtWr up[2] = { {0x3CC,0},{0x86DE,0} };
+        static FtWr down[2 + 64];
+        down[0] = FtWr{0x3CC,0}; down[1] = FtWr{0x86DE,0xFFFF};
+        for (int i = 0; i < 64; i++) down[2 + i] = FtWr{ (uint16_t)(0x916C + 2 * i), 0x0101 };
+        for (int demo = 0; demo < 2; demo++) {
+            up[0].val = down[0].val = demo ? 0x8000 : 0;
+            for (int i = 0; i < 64; i++) if (down[2 + i].addr == 0x9188) down[2 + i].val = 0x0001;   // [9189], CTRL: up
+            for (int code = 0; code < 256; code++) {
+                KEY(up, 2, (uint8_t)code, demo ? "demo-up" : "up");
+                KEY(down, 2 + 64, (uint8_t)code, demo ? "demo-down" : "down");
+            }
+            // the chord's keys in every state, with the codes that press and release them and one that is none of them
+            for (int st = 0; st < 8; st++) {
+                const FtWr w[] = { {0x3CC,(uint16_t)(demo ? 0x8000 : 0)}, {0x91A4,(uint16_t)(st & 1)}, {0x9189,(uint16_t)(st >> 1 & 1)}, {0x91BF,(uint16_t)(st >> 2)} };
+                static const uint8_t CODES[] = { 0x1E, 0x1D, 0x9D, 0x38, 0xB8, 0x53, 0xD3, 0x1F };
+                char group[24]; snprintf(group, sizeof(group), "%schord-%d", demo ? "demo-" : "", st);
+                for (uint8_t code : CODES) KEY(w, 4, code, group);
             }
         }
-        {   // scancode&0x7F==0 with demo off: bx==0 spurious byte still
-            // walks the normal path (the 645E gate is about [3CC] only).
-            v2_fntest_set_in60(0x80);
-            CASE(nullptr,0,r0,nullptr,0,"spurious",1);
-        }
-        {   // (branch) S make-code (0x1F -> si=0x3E): the 646E fall
-            // into the F10-held test (6470), F10 latch clear -> 6475 fall.
-            v2_fntest_set_in60(0x1F);
-            CASE(nullptr,0,r0,nullptr,0,"spec-s",1);
-        }
-        {   // (branch) S with F10 held ([91A4]=1): the 6475 JNZ skip
-            // of the mask/ASCII writes (the mute-combo arm).
-            v2_fntest_set_in60(0x1F);
-            static const FtWr w[] = { {0x91A4,1} };
-            CASE(w,1,r0,nullptr,0,"spec-s-f10",1);
-        }
-        {   // (branch) partial debug chord: F10 latch held but R/D
-            // latches clear -> the 64A3 JNZ reject after the 649C fall.
-            v2_fntest_set_in60(0x1E);
-            static const FtWr w[] = { {0x91A4,1},{0x9189,0},{0x91BF,0} };
-            CASE(w,3,r0,nullptr,0,"chord-partial",1);
-        }
-        {   // (branch) two of three chord keys: the 64AA reject after
-            // 649C/64A3 both fall through.
-            v2_fntest_set_in60(0x1E);
-            static const FtWr w[] = { {0x91A4,1},{0x9189,1},{0x91BF,0} };
-            CASE(w,3,r0,nullptr,0,"chord-partial2",1);
-        }
-        {   // the three-key debug chord ([91A4]&[9189]&[91BF] all held):
-            // 649C/64A3/64AA fall through to the PUSH FFFF/0 + RETF stack
-            // switch (an expected escape of a different shape).
-            v2_fntest_set_in60(0x1E);
-            static const FtWr w[] = { {0x91A4,1},{0x9189,1},{0x91BF,1} };
-            CASE(w,3,r0,nullptr,0,"debug-chord",1);
-        }
         v2_fntest_set_in60(0);
+        v2_fntest_orig_far = 0;
         break;
     }
     case FT_SUB_11080: {
         // level (re)load: chunk loads run against the real DATA.DAT. The
         // [25AD]==0x25 endgame gate (114E) skips the 12CE4 call.
-        v2_fntest_set_data_file("DATA.DAT");
-        v2_fntest_set_data_file_v2("DATA.DAT");
-        // The world is the one the game's boot leaves: the pristine image names no block — every segment word of
-        // the level is 0 — and the loads of the level would lie from linear 0 on, over one another and over the
-        // oracle's own image of the code segment (01A2:0000 = linear 1A20h): over cs:word_10980, the size the
-        // decompressor counts to, and over cs:byte_128A8, the flag of the critical-error handler. While that is
-        // not zero the retrace handler (sub_1797B, 7987) counts no frame and a wait for one (sub_10130) does not
-        // end; a chunk's byte left in it stays until a call of DOS goes through sub_128A9, which clears it
-        // (28A9) — what the procedure did would be a matter of which load ended where. So the boot's
-        // allocator runs first, in the case's process: sub_12AB8 on the case's image — the nine blocks from DOS
-        // (the model's chain, fresh), the sound driver's three chunks, the animation chunk 1C6h and the boot
-        // tables — with the sound configured as that unit's full boot has it. Then the level's load is the
-        // procedure's whole run: the fade, the loads into the blocks, the transition's four flips, the return.
+        // In the world the boot leaves (ft_dosio_prelude) the level's load is
+        // the procedure's whole run: the fade, the loads into the blocks, the transition's four flips, the return.
         // Every wait for a retrace in it is a nap of the port's sub_10130 — 4 ms where V2_FAST_VSYNC is not set,
-        // more than a second of them a case — so the watchdog gives these calls more than its two seconds.
-        v2_fntest_child_pre_hook = []() {
-            v2_fntest_meminit();
-            uint16_t r[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-            v2_fntest_orig_in_case(v2_fntest_orig_fnptr(FT_SUB_12AB8), g_synth_orig, r);
-        };
-        v2_fntest_watchdog_ms = 12000;
+        // more than a second of them a case.
+        BOOTED(true);
+        v2_fntest_set_data_file_v2("DATA.DAT");
         // The 114E gate reads [25AD] AFTER the 113B-113F reload
         // copies [25C9] into it - seed the TARGET level, not the current.
-        {   static const FtWr w[] = { {0x25C9,0x25},{0xA39C,0},{0x92FF,1},
-                                      {0x302,0},{0x304,0},{0x86B6,5},{0x86B8,2} };
-            CASE(w,7,r0,nullptr,0,"lvl37",FT_MUST_RETURN);
+        {   static const FtWr w[] = { {0x25C9,0x25},{0xA39C,0},{0x92FF,1} };
+            static const Exp e[] = { {0x25AD,0x25},{0x25AB,0} };
+            CASE(w,3,r0,e,2,"lvl37",FT_RETURNS,WORDS);
         }
-        {   static const FtWr w[] = { {0x25C9,2},{0xA39C,0},{0x92FF,1},
-                                      {0x302,0},{0x304,0},{0x86B6,5},{0x86B8,2} };
-            CASE(w,7,r0,nullptr,0,"lvl2",FT_MUST_RETURN);
+        {   static const FtWr w[] = { {0x25C9,2},{0xA39C,0},{0x92FF,1} };
+            static const Exp e[] = { {0x25AD,2},{0x25AB,0} };
+            CASE(w,3,r0,e,2,"lvl2",FT_RETURNS,WORDS);
         }
-        v2_fntest_child_pre_hook = nullptr;
-        v2_fntest_watchdog_ms = 2000;
+        BOOTED(false);
         break;
     }
     case FT_SUB_16563: {
@@ -14634,9 +14861,9 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         // The thread MUST start inside the case's own process (fork-mode
         // child): a parent thread does not survive fork() and would write
         // into the parent's COW image anyway → child spins to its 2s
-        // watchdog → bogus escape. Delivered via v2_fntest_child_pre_hook.
+        // watchdog → bogus escape. Delivered via ft_dosio_hand.
         {
-            v2_fntest_child_pre_hook = []() {
+            ft_dosio_hand = []() {
                 uint8_t* live = (uint8_t*)v2_fntest_m2c_base()
                               + v2_fntest_game_ds_linear() + 0xA39C;
                 std::thread([live]() {
@@ -14646,7 +14873,7 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
             };
             static const FtWr w[] = { {0xA39C,3},{0x92FF,1} };
             CASE(w,2,r0,nullptr,0,"spin");
-            v2_fntest_child_pre_hook = nullptr;
+            ft_dosio_hand = nullptr;
         }
         break;
     }
@@ -14807,77 +15034,86 @@ int ft_selftest_dosio(FtId id, uint32_t seed) {
         break;
     }
     case FT_SUB_100BB: {
-        // main level loop (L class): with the unwind canon ({92FF}=1 arms
-        // the vsync ISR model, {A39C}=0 lets sub_10130 pass) the loop body
-        // runs full frames on the base DS snapshot until the isolator
-        // watchdog fires — an expected escape, covering the whole body.
+        // main level loop (L class), entered behind its second page flip: the
+        // third sub-frame, the frame's sound tick, the quit prompt, the
+        // command queue, and the three debug keys — then 1012D or 1011E, both
+        // back to the loop's top (loc_1001E). With the unwind canon ({92FF}=1
+        // arms the vsync ISR model, {A39C}=0 lets sub_10130 pass) the case is
+        // left there, before the top's input read (001E); in the world the
+        // boot leaves. What a key makes is everything in which the case differs
+        // from the one with no key (BESIDE).
         // sdl_spec_snapshot_take: render.h
         uint16_t keep_keys = input_keys;
         input_keys = 0;
-        {   static const FtWr w[] = { {0xA39C,0},{0x92FF,1} };
-            CASE(w,2,r0,nullptr,0,"loop",1);
-        }
-        {   // (branch) F5 cheat, level 5: [202]!=0 gate open, F5 held
-            // (state channel — 12352's snapshot inline refreshes the snap
-            // every loop pass): [25C9]=level-1, the 116 JGE-taken arm.
-            sdl_spec_state[0xAB] = 1;         // F5 (0x91AB)
-            sdl_spec_snapshot_take();
-            static const FtWr w[] = { {0xA39C,0},{0x92FF,1},
-                                      {0x202,1},{0x25AD,5} };
-            CASE(w,4,r0,nullptr,0,"f5-lvl5",1);
-            sdl_spec_state[0xAB] = 0;
-            sdl_spec_snapshot_take();
-        }
-        {   // (branch) F5 at level 0: DEC makes -1 -> the 116 JGE
-            // falls through to the ax=0 clamp.
-            sdl_spec_state[0xAB] = 1;
-            sdl_spec_snapshot_take();
-            static const FtWr w[] = { {0xA39C,0},{0x92FF,1},
-                                      {0x202,1},{0x25AD,0} };
-            CASE(w,4,r0,nullptr,0,"f5-lvl0",1);
-            sdl_spec_state[0xAB] = 0;
-            sdl_spec_snapshot_take();
-        }
-        {   // (branch) F6 cheat: the 121/126 arm ([334]|=1, no level
-            // write).
-            sdl_spec_state[0xAC] = 1;         // F6 (0x91AC)
-            sdl_spec_snapshot_take();
-            static const FtWr w[] = { {0xA39C,0},{0x92FF,1},{0x202,1},
-                                      {0x25AD,5} };
-            CASE(w,4,r0,nullptr,0,"f6-cheat",1);
-            sdl_spec_state[0xAC] = 0;
-            sdl_spec_snapshot_take();
-        }
-        {   // (branch) level 37 (0x25): the F7 JGE gate skips the
-            // whole cheat block even with F5 held.
-            sdl_spec_state[0xAB] = 1;
-            sdl_spec_snapshot_take();
-            static const FtWr w[] = { {0xA39C,0},{0x92FF,1},{0x202,1},
-                                      {0x25AD,0x25} };
-            CASE(w,4,r0,nullptr,0,"cheat-lvl37",1);
-            sdl_spec_state[0xAB] = 0;
-            sdl_spec_snapshot_take();
+        const FtWay TOP = ft_goes_on(0x001E, 1);
+        auto HELD = [](int k, int down) { sdl_spec_state[k] = (uint8_t)down; sdl_spec_snapshot_take(); };
+        const int F4 = 0xAA, F5 = 0xAB, F6 = 0xAC;      // [91AA], [91AB], [91AC]
+        static const FtWr cheats[] = { {0xA39C,0},{0x92FF,1},{0x202,1},{0x25AD,5} };
+        BOOTED(true);
+        {   // three times to the top: two whole frames of the loop with no level behind them
+            static const FtWr w[] = { {0xA39C,0},{0x92FF,1} };
+            static const Exp e[] = { {0x334,0},{0x25AD,0},{0x3B6,0} };
+            CASE(w,2,r0,e,3,"loop",ft_goes_on(0x001E, 3),WORDS);
         }
         {   // (branch) cheats enabled but neither F5 nor F6 held:
             // the 10B and 126 rejects both fall to the 1012D exit.
-            static const FtWr w[] = { {0xA39C,0},{0x92FF,1},{0x202,1},
-                                      {0x25AD,5} };
-            CASE(w,4,r0,nullptr,0,"cheat-idle",1);
+            static const Exp e[] = { {0x334,0},{0x25C9,0},{0x25AD,5} };
+            CASE(cheats,4,r0,e,3,"cheat-idle",TOP,WORDS);
+            KEEP();
         }
-        {   // (branch) byte_3168A ([91AA]) armed -> the EF fall-through
-            // into the debugger INT3 trap (expected escape).
-            sdl_spec_state[0xAA] = 1;
-            sdl_spec_snapshot_take();
-            static const FtWr w[] = { {0xA39C,0},{0x92FF,1},{0x91AA,1} };
-            CASE(w,3,r0,nullptr,0,"int3-trap",1);
-            sdl_spec_state[0xAA] = 0;
-            sdl_spec_snapshot_take();
+        {   // the same keys' block shut: [202]=0 (and F5 held)
+            HELD(F5, 1);
+            static const FtWr w[] = { {0xA39C,0},{0x92FF,1},{0x202,0},{0x25AD,5} };
+            static const Exp e[] = { {0x202,0} };
+            CASE(w,4,r0,e,1,"no-cheats",TOP,BESIDE);
+            HELD(F5, 0);
         }
+        {   // (branch) F5 cheat, level 5: [202]!=0 gate open, F5 held:
+            // [25C9]=level-1, the 116 JGE-taken arm, and the level is over.
+            HELD(F5, 1);
+            static const Exp e[] = { {0x334,1},{0x25C9,4} };
+            CASE(cheats,4,r0,e,2,"f5-lvl5",TOP,BESIDE);
+            HELD(F5, 0);
+        }
+        {   // (branch) F5 at level 0: DEC makes -1 -> the 116 JGE
+            // falls through to the ax=0 clamp.
+            HELD(F5, 1);
+            static const FtWr w[] = { {0xA39C,0},{0x92FF,1},{0x202,1},{0x25AD,0},{0x25C9,7} };
+            static const Exp e[] = { {0x334,1},{0x25AD,0},{0x25C9,0} };
+            CASE(w,5,r0,e,3,"f5-lvl0",TOP,BESIDE);
+            HELD(F5, 0);
+        }
+        {   // (branch) F6 cheat: the 121/126 arm ([334]|=1, no level
+            // write).
+            HELD(F6, 1);
+            static const Exp e[] = { {0x334,1},{0x25C9,0} };
+            CASE(cheats,4,r0,e,2,"f6-cheat",TOP,BESIDE);
+            HELD(F6, 0);
+        }
+        {   // (branch) level 37 (0x25): the F7 JGE gate skips the
+            // whole cheat block even with F5 held.
+            HELD(F5, 1);
+            static const FtWr w[] = { {0xA39C,0},{0x92FF,1},{0x202,1},{0x25AD,0x25} };
+            static const Exp e[] = { {0x25AD,0x25} };
+            CASE(w,4,r0,e,1,"cheat-lvl37",TOP,BESIDE);
+            HELD(F5, 0);
+        }
+        {   // (branch) F4: byte_3168A ([91AA]) is 1 -> the EF fall-through
+            // clears it (F1) and goes through the debugger's INT 3, which
+            // the model lets pass: the byte is 0 again, all else as with no key.
+            HELD(F4, 1);
+            static const Exp e[] = { {0x91AA,0} };
+            CASE(cheats,4,r0,e,1,"int3-trap",TOP,BESIDE);
+            HELD(F4, 0);
+        }
+        BOOTED(false);
         input_keys = keep_keys;
         break;
     }
     default: break;
     }
+    v2_fntest_child_pre_hook = nullptr;
+    v2_fntest_watchdog_ms = 2000;
     fprintf(stderr,
         "FNSELFTEST-SUMMARY[%s]: grid %ld/%ld — total cases=%ld fail=%ld%s\n",
         g_name[id], grid.pass, grid.cases, grid.cases, grid.fail,
@@ -15466,14 +15702,17 @@ struct PwCase {
     const char* tag;
     uint8_t  spec_y, spec_n;      // sdl_spec_state presets (inherited by child)
     uint16_t edges;               // press_edges preset (ESC 0x1000 / SPACE 0x8000)
-    int expect_escape;            // Y-exit walks the 10E35 terminate chain
+    int ends;                     // Y-exit walks the 10E35 terminate chain
 };
 static const PwCase pw_cases[] = {
     {"instant-n",    0, 1, 0,      0},
     {"instant-esc",  0, 0, 0x1000, 0},
     {"instant-space",0, 0, 0x8000, 0},
-    {"instant-y",    1, 0, 0,      1},   // quit chain → INT21 guard escape
+    {"instant-y",    1, 0, 0,      1},   // quit chain → INT 21h/4Ch, where the isolator's guard stops the original
 };
+// The case that ends the program: the chain gives DOS its blocks back and closes the archive — so the boot's allocator runs
+// first, on the case's image, with the archive open (as in ft_dosio_prelude).
+static uint8_t* ft_pw_boot_image = nullptr;
 
 static void pw_preset(uint8_t* img) {
     memcpy(img, g_synth_base, 0x10000);
@@ -15515,6 +15754,11 @@ static long ft_selftest_pw(FtId id, uint32_t seed)
     // the JGE exit needs a NEGATIVE counter (battle: the render thread's
     // concurrent DEC). Same 0xFFFF helper as the 1086f unit.
     v2_fntest_child_pre_hook = []() {
+        if (ft_pw_boot_image) {
+            v2_fntest_meminit();
+            uint16_t r[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+            if (!v2_fntest_orig_in_case(v2_fntest_orig_fnptr(FT_SUB_12AB8), ft_pw_boot_image, r)) _exit(96);
+        }
         uint8_t* live = (uint8_t*)v2_fntest_m2c_base()
                       + v2_fntest_game_ds_linear() + 0xA39C;
         std::thread([live]() {
@@ -15524,7 +15768,7 @@ static long ft_selftest_pw(FtId id, uint32_t seed)
 
     for (const PwCase& c : pw_cases) {
         cases++;
-        int expect_escape = (id == FT_SUB_103CA) ? c.expect_escape : 0;
+        const bool ends = id == FT_SUB_103CA && c.ends;
         // The 10E35 quit tail lives only in the 103CA prologue; the bare
         // loop (104A1) and the pre-loop (1047C) RETN on every exit.
         pw_preset(orig_img);
@@ -15534,15 +15778,20 @@ static long ft_selftest_pw(FtId id, uint32_t seed)
         sdl_input_press_edges.store(c.edges, std::memory_order_relaxed);
         g_last_sub12352_new_keydowns = 0xDEAD;
         memset(regs, 0, sizeof(regs));
+        ft_pw_boot_image = ends && v2_fntest_set_data_file("DATA.DAT") ? orig_img : nullptr;
+        if (ft_pw_boot_image) { st16(orig_img + 0x86B6, 5); st16(orig_img + 0x86B8, 2); }
         long esc0 = v2_fntest_start_escapes;
         v2_fntest_orig_isolated(fn, orig_img, regs);
+        ft_pw_boot_image = nullptr;
         bool escaped = v2_fntest_start_escapes != esc0;
         long f = 0;
-        if (expect_escape) {
-            if (!escaped) { f++; fprintf(stderr,
-                "FNSELFTEST-DIFF[%s %s]: expected quit-chain escape\n", nm, c.tag); }
-            // DS state at the terminate boundary is process-exit territory —
-            // the escape itself is the contract (1041c-unit criterion).
+        if (ends) {
+            // the end of the chain, INT 21h/4Ch, and the bit that led to it
+            if (v2_fntest_exit_how != FT_EXIT_STOPPED || v2_fntest_exit_at != 0x01A20E83 || ld16u(orig_img + 0x334) != 2) {
+                f++;
+                fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: the original %s at %04X:%04X with [334]=%04X, not at the program's end\n", nm, c.tag,
+                        v2_fntest_exit_text(v2_fntest_exit_how), v2_fntest_exit_at >> 16, v2_fntest_exit_at & 0xFFFF, ld16u(orig_img + 0x334));
+            }
         } else if (escaped) {
             f++; fprintf(stderr, "FNSELFTEST-DIFF[%s %s]: unexpected escape\n", nm, c.tag);
         } else if (id == FT_SUB_104A1) {

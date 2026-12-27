@@ -235,8 +235,9 @@ void hexDump (void *addr, int len) {
 static uint16_t v2_pit_counter = 0xFFFF;
 static uint16_t v2_pit_latch = 0;
 static int v2_pit_lohi = 0;
-// (#60 branch) PIT jitter: when enabled, latch steps alternate a small
-// (0x0BF0 < 0x1BF8) and the normal (0x1C00) delta — the real 1.19MHz chip
+// (#60 branch) PIT jitter: the next so many measurements — pairs of latch
+// commands — come out with a small step (0x0BF0 < 0x1BF8) instead of the
+// normal one (0x1C00): the real 1.19MHz chip
 // gives variable elapsed counts per loop, so BOTH sub_179a8 retry edges
 // (79F5 JL) are live on hardware. Off by default: the calibrated unit
 // expectations (12ef8 idle thresholds) ride on the constant step.
@@ -278,8 +279,10 @@ void asm2C_OUT(int16_t address, int data,_STATE* _state) {
 		uint16_t step = 0x1C00;
 		// (#60 fact) elapsed is measured between latch pairs — the SECOND
 		// latch's step decides it, so the small delta must land on EVEN calls.
-		if (v2_fntest_pit_jitter && !(v2_pit_jitter_phase ^= 1))
+		if (v2_fntest_pit_jitter && !(v2_pit_jitter_phase ^= 1)) {
 			step = 0x0BF0;
+			v2_fntest_pit_jitter--;
+		}
 		v2_pit_counter = (uint16_t)(v2_pit_counter - step);
 		v2_pit_latch = v2_pit_counter;
 		v2_pit_lohi = 0;

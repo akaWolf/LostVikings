@@ -458,6 +458,10 @@ extern "C" long v2_fntest_ret_mismatches(void) { return m2c::shadow_stack.m_fnte
 // (VI.4) Windows: the POSIX signal-jump shim comes with sdl/v2_orig.h — fn-test never RUNS there (the fork
 // isolator refuses first), but this translation unit must compile.
 static sigjmp_buf v2_fntest_hang_jb;
+// How the last isolated call ended (V2FnExit, v2_orig.h), and where, when it did not return: cs:eip then.
+extern "C" { uint8_t v2_fntest_exit_how = FT_EXIT_RETURNED; uint32_t v2_fntest_exit_at = 0; }
+// The harness's own end of a call that has none: at a CALL of segment 01A2h, the so many-th time the code comes to it.
+extern "C" { uint16_t v2_fntest_stop_call = 0; int v2_fntest_stop_turn = 0; }
 // One handler for hang (SIGALRM) and hard faults (SIGSEGV/SIGBUS — e.g. a
 // runaway recursive CALL_ chain overflowing the host C++ stack in <500ms,
 // faster than the alarm). Faults outside an isolated call re-raise default
@@ -466,6 +470,7 @@ static sigjmp_buf v2_fntest_hang_jb;
 #ifndef _WIN32
 static void v2_fntest_fault(int sig) {
     if (sig != SIGALRM && !v2_fntest_isolated_active) { signal(sig, SIG_DFL); return; }
+    v2_fntest_exit_how = sig == SIGALRM ? FT_EXIT_WATCHDOG : FT_EXIT_HOST_FAULT;
     siglongjmp(v2_fntest_hang_jb, sig == SIGALRM ? 1 : 2);
 }
 static void v2_fntest_set_alarm_ms(long ms) {
@@ -484,7 +489,13 @@ static void v2_fntest_set_alarm_ms(long) {}   /* no ITIMER on Windows */
 // handler and could strand the process in sigsuspend).
 extern "C" void v2_fntest_escape_jump(void) {
     v2_fntest_start_escapes++;
+    v2_fntest_exit_how = FT_EXIT_STOPPED;
     siglongjmp(v2_fntest_hang_jb, 3);
+}
+extern "C" void v2_fntest_stopped_at_call(void) {
+    v2_fntest_start_escapes++;
+    v2_fntest_exit_how = FT_EXIT_AT_CALL;
+    siglongjmp(v2_fntest_hang_jb, 4);
 }
 
 // V2-side watchdog plumbing for the runners: the same jb/alarm/handlers the
@@ -587,6 +598,8 @@ static bool v2_fntest_orig_isolated_body(void* fn, uint8_t* ds_image, uint16_t* 
     // fntest_ret_trap instead of 0x01A20000 → start:. The normal native
     // return path never dispatches on this value.
     ip = 0xFFF0;
+    v2_fntest_exit_how = FT_EXIT_RETURNED; v2_fntest_exit_at = 0;
+    const long strays0 = v2_fntest_start_escapes, unpushed0 = m2c::shadow_stack.m_fntest_ret_mismatch;
     v2_fntest_isolated_active = 1;
     // Stack-balance canary: a clean native return leaves sp exactly here.
     // POP-through-frame orig-UB paths that happen to pop a native-marked
@@ -637,9 +650,11 @@ static bool v2_fntest_orig_isolated_body(void* fn, uint8_t* ds_image, uint16_t* 
             v2_fntest_set_alarm_ms(0);
             ok = false;
             v2_fntest_start_escapes++;
-            fprintf(stderr, "ISO-FAULT: last cs:eip=%04X:%04X ax=%04X di=%04X si=%04X\n",
-                    (unsigned)cs, (unsigned)eip, (unsigned)ax, (unsigned)di, (unsigned)si);
+            if (v2_fntest_exit_how == FT_EXIT_WATCHDOG || v2_fntest_exit_how == FT_EXIT_HOST_FAULT)
+                fprintf(stderr, "ISO-FAULT: last cs:eip=%04X:%04X ax=%04X di=%04X si=%04X\n",
+                        (unsigned)cs, (unsigned)eip, (unsigned)ax, (unsigned)di, (unsigned)si);
             m2c::shadow_stack.reset_for_fntest();
+            v2_fntest_exit_at = (uint32_t)cs << 16 | (uint16_t)eip;
         }
 #endif  /* !_WIN32 */
     } else {
@@ -649,6 +664,13 @@ static bool v2_fntest_orig_isolated_body(void* fn, uint8_t* ds_image, uint16_t* 
         v2_fntest_start_escapes++;
         if (v2_fntest_ss_trace) fprintf(stderr, "ESC-SPDIFF: sp=%04X ref=%04X\n", (unsigned)sp, (unsigned)sp_ref);
         ok = false;
+    }
+    if (v2_fntest_exit_how == FT_EXIT_RETURNED) {      // it came back; not by the return of its call, perhaps
+        if (m2c::shadow_stack.m_fntest_ret_mismatch != unpushed0 || (sp != sp_ref && v2_fntest_start_escapes == strays0 + 1))
+            v2_fntest_exit_how = FT_EXIT_ASIDE;
+        else if (v2_fntest_start_escapes != strays0)
+            v2_fntest_exit_how = FT_EXIT_RAN_AWAY;
+        if (v2_fntest_exit_how != FT_EXIT_RETURNED) v2_fntest_exit_at = (uint32_t)cs << 16 | (uint16_t)eip;
     }
     v2_fntest_isolated_active = 0;
 
@@ -710,6 +732,12 @@ extern "C" bool v2_fntest_orig_in_case(void* fn, uint8_t* ds_image, uint16_t* io
     return v2_fntest_orig_isolated_body(fn, ds_image, io_regs);
 }
 
+extern "C" const char* v2_fntest_exit_text(uint8_t how) {
+    static const char* const TEXT[] = { "returned", "stopped by the watchdog", "a fault of the host", "stopped by the model",
+                                        "ran away", "came back without its return", "stopped at the call" };
+    return how < sizeof(TEXT) / sizeof(TEXT[0]) ? TEXT[how] : "?";
+}
+
 struct FtForkShared {
     uint8_t  ds_image[0x10000];
     uint16_t io_regs[8];
@@ -718,6 +746,8 @@ struct FtForkShared {
     uint16_t last_es;        // ES-out probe (unit sub_10e85)
     uint16_t w10980;         // cs-global word_10980 after the call (units 31/32)
     uint8_t  last_zf;        // ZF-out probe (sub_1CDEF)
+    uint8_t  exit_how;       // how and where the call ended (v2_fntest_exit_how, _at)
+    uint32_t exit_at;
     uint8_t  ok;
     uint8_t  exports[FT_FORK_EXPORT_BYTES];   // declared windows, packed in order
 };
@@ -753,9 +783,9 @@ extern "C" bool v2_fntest_orig_isolated(void* fn, uint8_t* ds_image, uint16_t* i
     if (pid < 0) { perror("fn-test fork"); abort(); }
     if (pid == 0) {
         // ---- child: the case runs here and dies here ----
-        if (v2_fntest_child_pre_hook) v2_fntest_child_pre_hook();
         long esc0 = v2_fntest_start_escapes;
         long mm0  = m2c::shadow_stack.m_fntest_ret_mismatch;
+        if (v2_fntest_child_pre_hook) v2_fntest_child_pre_hook();
         bool ok = v2_fntest_orig_isolated_body(fn, ds_image, io_regs);
         memcpy(sh->ds_image, ds_image, 0x10000);
         memcpy(sh->io_regs, io_regs, sizeof(sh->io_regs));
@@ -763,6 +793,7 @@ extern "C" bool v2_fntest_orig_isolated(void* fn, uint8_t* ds_image, uint16_t* i
         sh->d_mismatch = m2c::shadow_stack.m_fntest_ret_mismatch - mm0;
         sh->last_es    = v2_fntest_last_es;
         sh->last_zf    = v2_fntest_last_zf;
+        sh->exit_how   = v2_fntest_exit_how; sh->exit_at = v2_fntest_exit_at;
         sh->w10980     = (uint16_t)word_10980;
         sh->ok         = ok ? 1 : 0;
         {   // export the declared oracle channels
@@ -794,12 +825,16 @@ extern "C" bool v2_fntest_orig_isolated(void* fn, uint8_t* ds_image, uint16_t* i
         alarm(0);
         sigaction(SIGALRM, &sa_old, nullptr);
         v2_fntest_start_escapes++;    // hung child = orig-UB escape
+        v2_fntest_exit_how = FT_EXIT_WATCHDOG; v2_fntest_exit_at = 0;
+        fprintf(stderr, "ISO-EXIT: the case's process hung and was killed\n");
         return false;
     }
     alarm(0);
     sigaction(SIGALRM, &sa_old, nullptr);
     if (!WIFEXITED(wst) || WEXITSTATUS(wst) != 0) {
         v2_fntest_start_escapes++;    // crashed child = orig-UB escape
+        v2_fntest_exit_how = FT_EXIT_HOST_FAULT; v2_fntest_exit_at = 0;
+        fprintf(stderr, "ISO-EXIT: the case's process died\n");
         return false;
     }
     memcpy(ds_image, sh->ds_image, 0x10000);
@@ -808,6 +843,11 @@ extern "C" bool v2_fntest_orig_isolated(void* fn, uint8_t* ds_image, uint16_t* i
     m2c::shadow_stack.m_fntest_ret_mismatch += sh->d_mismatch;
     v2_fntest_last_es = sh->last_es;
     v2_fntest_last_zf = sh->last_zf;
+    v2_fntest_exit_how = sh->exit_how; v2_fntest_exit_at = sh->exit_at;
+    // every call that did not return has its line, whatever the unit makes of it: a case dropped as an input the
+    // original has no answer to is to be seen in the unit's log
+    if (sh->exit_how != FT_EXIT_RETURNED)
+        fprintf(stderr, "ISO-EXIT: %s at %04X:%04X\n", v2_fntest_exit_text(sh->exit_how), sh->exit_at >> 16, sh->exit_at & 0xFFFF);
     word_10980 = sh->w10980;
     {   // import the declared oracle channels back
         uint32_t off = 0;
