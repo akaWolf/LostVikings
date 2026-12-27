@@ -45,6 +45,44 @@ extern bool trace_instructions_to_stdout;
 extern bool trace_instructions;
 
 static FILE* data_handle = 0;
+// The handle's position as DOS keeps it: 32 bits, any value — INT 21h/42h does not compare it with the file's
+// length and reads nothing. (The C library's own position of data_handle is whatever its last user left.)
+static dd data_handle_pos = 0;
+
+// INT 21h on the archive — the two functions the original calls on its handle through sub_128A9 (the runtime's
+// INT 21h model hands them here: runtime/asm.cpp). The handle in BX is not looked at: the archive is the one
+// file the original opens, and the port's open (sub_12989) keeps no DOS handle at ds:2BB2h.
+//   AH = 42h, AL = 0   CX:DX becomes the handle's position, an offset from the file's start; DX:AX = that
+//                      position, CF clear. No file is touched: DOS moves a number.
+//   AH = 3Fh           up to CX bytes from the position to DS:DX — a linear address, as DOS takes it; AX = the
+//                      count read: fewer than CX, or none, at and behind the file's end, with CF clear — a short
+//                      read is no error to DOS — and the position moves on by the count. What the read did not
+//                      reach keeps what it held.
+// The return is CF. It is set where no file is open (DOS's "invalid handle", 6) and where the C library's seek
+// or read fails, with DOS's code for that in AX by v2's table (engine/startup.h): the two sides name one
+// failure by one code.
+bool data_file_int21(m2c::_STATE* _state)
+{
+  X86_REGREF
+  if (!data_handle) { ax = 6; return true; }
+  if (ah == 0x42) {
+    data_handle_pos = ((dd)cx << 16) | dx;
+    dx = (dw)(data_handle_pos >> 16);
+    ax = (dw)data_handle_pos;
+    return false;
+  }
+  size_t got = 0;
+  if (data_handle_pos <= 0x7FFFFFFFu) {   // behind that is behind the end of any file there is (and of what the C library's long seeks to)
+    if (fseek(data_handle, (long)data_handle_pos, SEEK_SET)) { ax = v2_dos_err_seek(errno); return true; }
+    clearerr(data_handle);                // the error flag below is this read's
+    got = fread(raddr(ds, dx), 1, cx, data_handle);
+    const int err = errno;
+    if (got < cx && ferror(data_handle)) { ax = v2_dos_err_read(err); return true; }
+  }
+  data_handle_pos += (dd)got;
+  ax = (dw)got;
+  return false;
+}
 
   uint32_t myOffset;
 
@@ -464,7 +502,7 @@ extern "C" void v2_fntest_arm_signals(void) {
 // Unit-31 (read_chunk) hooks: ES override for the isolated call (0 = default
 // es = ds), and a data-file switcher so synthetic LZSS fixtures can replace
 // DATA.DAT for both the oracle and v2 (the oracle's file layer is the port's
-// SDL-inlined fread/fseek on the static `data_handle`).
+// model of INT 21h/3Fh and 42h on the static `data_handle`: data_file_int21).
 extern "C" { uint16_t v2_fntest_es_override = 0; }
 // FT_SS_TRACE=1: RETN/escape routing diagnostics (cached in fn-test main).
 extern "C" { int v2_fntest_ss_trace = 0; }
@@ -476,6 +514,7 @@ extern "C" { uint16_t v2_fntest_fs_override = 0; }
 extern "C" int v2_fntest_set_data_file(const char* path) {
     if (data_handle) { fclose(data_handle); data_handle = 0; }
     data_handle = fopen(path, "rb");
+    data_handle_pos = 0;
     return data_handle ? 1 : 0;
 }
 // cs-global word_10980 (the decompressor's stored size) — save/compare hooks.
@@ -2087,30 +2126,30 @@ loc_1099f:
 	// 4485
 cs=0x1a2;eip=0x00099f; 	T(MOV(dx, ax));	// 1248 mov     dx, ax ;~ 01A2:099F
 cs=0x1a2;eip=0x0009a1; 	T(SHL(dx, 2));	// 1249 shl     dx, 2 ;~ 01A2:09A1
- {
-   dw offset = dx;
-   //printf("offset: %x\n", offset);
-   if (fseek(data_handle, offset, SEEK_SET)) {
-	   printf("FUCK5\n");
-       goto loc_10997;
-   }
- }
- if (!fread(raddr(ds,0x2BB4), 0x8, 1, data_handle)) {
-   printf("FUCK6\n");
-   goto loc_10997;
- }
- {
-   dd offset = *(dd*)(raddr(ds,0x2BB4));
-   //printf("offset: %x\n", offset);
-   if (fseek(data_handle, offset, SEEK_SET)) {
-	   printf("FUCK7\n");
-       goto loc_10997;
-   }
- }
- if (!fread(raddr(ds,0x2BBC), 0x2, 1, data_handle)) {
-   printf("FUCK8\n");
-   goto loc_10997;
-   }
+ // 01A2:09A4..09DB — the original's instructions, restored from the unpacked code: the port had fseek / fread of
+ // its own in their place, which took a short read for an error (the original tests CF alone, and INT 21h/3Fh
+ // sets none for it) and left ax, bx, cx and dx as they came. The four calls are INT 21h through sub_128A9:
+ // 42h and 3Fh on the archive are the port's file layer (data_file_int21).
+cs=0x1a2;eip=0x0009a4; 	T(MOV(cx, 0));	// 1250 mov     cx, 0 ;~ 01A2:09A4
+cs=0x1a2;eip=0x0009a7; 	T(MOV(bx, *(dw*)(raddr(ds,0x2BB2))));	// 1251 mov     bx, ds:2BB2h ;~ 01A2:09A7
+cs=0x1a2;eip=0x0009ab; 	T(MOV(ax, 0x4200));	// 1252 mov     ax, 4200h ;~ 01A2:09AB
+cs=0x1a2;eip=0x0009ae; 	J(CALL(sub_128a9,0));	// 1253 call    sub_128A9 ;~ 01A2:09AE
+cs=0x1a2;eip=0x0009b1; 	J(JC(loc_10997));	// 1254 jb      short loc_10997 ;~ 01A2:09B1
+cs=0x1a2;eip=0x0009b3; 	T(MOV(ah, 0x3F));	// 1255 mov     ah, 3Fh ; '?' ;~ 01A2:09B3
+cs=0x1a2;eip=0x0009b5; 	T(MOV(cx, 8));	// 1256 mov     cx, 8 ;~ 01A2:09B5
+cs=0x1a2;eip=0x0009b8; 	T(MOV(dx, 0x2BB4));	// 1257 mov     dx, 2BB4h ;~ 01A2:09B8
+cs=0x1a2;eip=0x0009bb; 	J(CALL(sub_128a9,0));	// 1258 call    sub_128A9 ;~ 01A2:09BB
+cs=0x1a2;eip=0x0009be; 	J(JC(loc_10997));	// 1259 jb      short loc_10997 ;~ 01A2:09BE
+cs=0x1a2;eip=0x0009c0; 	T(MOV(ax, 0x4200));	// 1260 mov     ax, 4200h ;~ 01A2:09C0
+cs=0x1a2;eip=0x0009c3; 	T(MOV(cx, *(dw*)(raddr(ds,0x2BB6))));	// 1261 mov     cx, ds:2BB6h ;~ 01A2:09C3
+cs=0x1a2;eip=0x0009c7; 	T(MOV(dx, *(dw*)(raddr(ds,0x2BB4))));	// 1262 mov     dx, ds:2BB4h ;~ 01A2:09C7
+cs=0x1a2;eip=0x0009cb; 	J(CALL(sub_128a9,0));	// 1263 call    sub_128A9 ;~ 01A2:09CB
+cs=0x1a2;eip=0x0009ce; 	J(JC(loc_10997));	// 1264 jb      short loc_10997 ;~ 01A2:09CE
+cs=0x1a2;eip=0x0009d0; 	T(MOV(ah, 0x3F));	// 1265 mov     ah, 3Fh ; '?' ;~ 01A2:09D0
+cs=0x1a2;eip=0x0009d2; 	T(MOV(cx, 2));	// 1266 mov     cx, 2 ;~ 01A2:09D2
+cs=0x1a2;eip=0x0009d5; 	T(MOV(dx, 0x2BBC));	// 1267 mov     dx, 2BBCh ;~ 01A2:09D5
+cs=0x1a2;eip=0x0009d8; 	J(CALL(sub_128a9,0));	// 1268 call    sub_128A9 ;~ 01A2:09D8
+cs=0x1a2;eip=0x0009db; 	J(JC(loc_10997));	// 1269 jb      short loc_10997 ;~ 01A2:09DB
 cs=0x1a2;eip=0x0009dd; 	T(MOV(ax, *(dw*)(raddr(ds,0x2BBC))));	// 1270 mov     ax, ds:2BBCh ;~ 01A2:09DD
 	cs=seg_offset(seg000);
 cs=0x1a2;eip=0x0009e0; 	X(MOV(*(dw*)(((db*)&word_10980)), ax));	// 1271 mov     cs:word_10980, ax ;~ 01A2:09E0
@@ -2121,10 +2160,11 @@ cs=0x1a2;eip=0x0009f1; 	T(SHR(eax, 4));	// 1275 shr     eax, 4 ;~ 01A2:09F1
 cs=0x1a2;eip=0x0009f5; 	T(CMP(eax, 0x0B08));	// 1276 cmp     eax, 0B08h ;~ 01A2:09F5
 cs=0x1a2;eip=0x0009fb; 	J(JGE(loc_1098e));	// 1277 jge     short loc_1098E ;~ 01A2:09FB
 cs=0x1a2;eip=0x0009fd; 	T(MOV(ds, *(dw*)(raddr(ds,0x2E69))));	// 1278 mov     ds, word ptr ds:2E69h ;~ 01A2:09FD
- if (!fread(raddr(ds,0x1000), cx, 1, data_handle)) {
-   printf("FUCK9\n");
-   goto loc_10997;
-   }
+ // 01A2:0A01..0A09 — restored likewise: cx bytes (the entry's length, the low word of ecx) to ds:1000h
+cs=0x1a2;eip=0x000a01; 	T(MOV(dx, 0x1000));	// 1279 mov     dx, 1000h ;~ 01A2:0A01
+cs=0x1a2;eip=0x000a04; 	T(MOV(ah, 0x3F));	// 1280 mov     ah, 3Fh ; '?' ;~ 01A2:0A04
+cs=0x1a2;eip=0x000a06; 	J(CALL(sub_128a9,0));	// 1281 call    sub_128A9 ;~ 01A2:0A06
+cs=0x1a2;eip=0x000a09; 	J(JC(loc_10997));	// 1282 jb      short loc_10997 ;~ 01A2:0A09
 cs=0x1a2;eip=0x000a0b; 	T(MOV(si, 0));	// 1283 mov     si, 0 ;~ 01A2:0A0B
 cs=0x1a2;eip=0x000a0e; 	T(MOV(cx, 0x800));	// 1284 mov     cx, 800h ;~ 01A2:0A0E
 loc_10a11:
@@ -2556,46 +2596,55 @@ bool read_and_display_raw_chunk(m2c::_STATE *_state)
 	//m2c::_STATE *_state;
   printf("~! Loading raw chunk %x offset %x\n", ax, di);
 	// 1703
- dw plane_size = 0;
- dw display_offset = di;
+ // 01A2:0CD8..0D8D — the original's instructions, restored from the unpacked code (the listing's line numbers
+ // are not known for them: the address stands alone). The port had C of its own in their place: a table offset
+ // of 32 bits (`ax * 4`: the original's is `shl dx, 2` of a 16-bit register with cx = 0), a byte count of
+ // `plane_size * 4` (the original's is `shl cx, 2`: 16 bits), a short read taken for an error (the original
+ // tests CF alone, and INT 21h/3Fh sets none for it), and ax, bx, cx, dx and si left as they came. The five
+ // calls are INT 21h through sub_128A9: 42h and 3Fh on the archive are the port's file layer (data_file_int21).
+ dw plane_size = 0;            // the port's pixel pass below: the plane's size, the offset on the screen and the
+ dw display_offset = di;       // chunk segment, as the instructions have them
  dw chunk_addr = 0;
-
- //goto loc_10d8a;
- if (ax == 0x0FFFA)
-   goto loc_10d8a;
- {
-   dd offset = ax * 4;
-   //printf("FFF: 0x%x 0x%x 0x%x\n", offset, *(dw*)(raddr(ds,0x2BB6)), *(dw*)(raddr(ds,0x2BB4)));
-   if (fseek(data_handle, offset, SEEK_SET)) {
-	   printf("FUCK11\n");
-       goto loc_10d8e;
-   }
-  }
- if (!fread(raddr(ds,0x2BB4), 0x8, 1, data_handle)) {
-   printf("FUCK12\n");
-   goto loc_10d8e;
- }
-  {
-   dd offset = *(dd*)(raddr(ds,0x2BB4));
-   //printf("FFF: 0x%x 0x%x 0x%x\n", offset, *(dw*)(raddr(ds,0x2BB6)), *(dw*)(raddr(ds,0x2BB4)));
-   if (fseek(data_handle, offset, SEEK_SET)) {
-	   printf("FUCK13\n");
-       goto loc_10d8e;
-   }
-  }
- if (!fread(raddr(ds,0x2BBC), 0x2, 1, data_handle)) {
-   printf("FUCK14\n");
-   goto loc_10d8e;
- }
- plane_size = *(dw*)(raddr(ds,0x2BBC));
- *(dw*)(((db*)&word_10980)) = plane_size;
-
- chunk_addr = *(dw*)(raddr(ds,0x2E77));
-
- if (!fread(raddr(chunk_addr,0), plane_size * 4, 1, data_handle)) {
-   printf("FUCK15\n");
-   goto loc_10d8e;
- }
+cs=0x1a2;eip=0x000cd8; 	X(PUSH(ds));	// push    ds ;~ 01A2:0CD8
+cs=0x1a2;eip=0x000cd9; 	X(PUSH(es));	// push    es ;~ 01A2:0CD9
+cs=0x1a2;eip=0x000cda; 	X(PUSH(di));	// push    di ;~ 01A2:0CDA
+cs=0x1a2;eip=0x000cdb; 	T(CMP(ax, 0x0FFFA));	// cmp     ax, 0FFFAh ;~ 01A2:0CDB
+cs=0x1a2;eip=0x000cde; 	J(JZ(loc_10d8a));	// jz      loc_10D8A ;~ 01A2:0CDE
+cs=0x1a2;eip=0x000ce2; 	T(MOV(dx, ax));	// mov     dx, ax ;~ 01A2:0CE2
+cs=0x1a2;eip=0x000ce4; 	T(SHL(dx, 2));	// shl     dx, 2 ;~ 01A2:0CE4
+cs=0x1a2;eip=0x000ce7; 	T(MOV(cx, 0));	// mov     cx, 0 ;~ 01A2:0CE7
+cs=0x1a2;eip=0x000cea; 	T(MOV(bx, *(dw*)(raddr(ds,0x2BB2))));	// mov     bx, ds:2BB2h ;~ 01A2:0CEA
+cs=0x1a2;eip=0x000cee; 	T(MOV(ax, 0x4200));	// mov     ax, 4200h ;~ 01A2:0CEE
+cs=0x1a2;eip=0x000cf1; 	J(CALL(sub_128a9,0));	// call    sub_128A9 ;~ 01A2:0CF1
+cs=0x1a2;eip=0x000cf4; 	J(JC(loc_10d8e));	// jb      loc_10D8E ;~ 01A2:0CF4
+cs=0x1a2;eip=0x000cf8; 	T(MOV(ax, 0x3F00));	// mov     ax, 3F00h ;~ 01A2:0CF8
+cs=0x1a2;eip=0x000cfb; 	T(MOV(cx, 8));	// mov     cx, 8 ;~ 01A2:0CFB
+cs=0x1a2;eip=0x000cfe; 	T(MOV(dx, 0x2BB4));	// mov     dx, 2BB4h ;~ 01A2:0CFE
+cs=0x1a2;eip=0x000d01; 	J(CALL(sub_128a9,0));	// call    sub_128A9 ;~ 01A2:0D01
+cs=0x1a2;eip=0x000d04; 	J(JC(loc_10d8e));	// jb      loc_10D8E ;~ 01A2:0D04
+cs=0x1a2;eip=0x000d08; 	T(MOV(ax, 0x4200));	// mov     ax, 4200h ;~ 01A2:0D08
+cs=0x1a2;eip=0x000d0b; 	T(MOV(cx, *(dw*)(raddr(ds,0x2BB6))));	// mov     cx, ds:2BB6h ;~ 01A2:0D0B
+cs=0x1a2;eip=0x000d0f; 	T(MOV(dx, *(dw*)(raddr(ds,0x2BB4))));	// mov     dx, ds:2BB4h ;~ 01A2:0D0F
+cs=0x1a2;eip=0x000d13; 	J(CALL(sub_128a9,0));	// call    sub_128A9 ;~ 01A2:0D13
+cs=0x1a2;eip=0x000d16; 	J(JC(loc_10d8e));	// jb      short loc_10D8E ;~ 01A2:0D16
+cs=0x1a2;eip=0x000d18; 	T(MOV(ax, 0x3F00));	// mov     ax, 3F00h ;~ 01A2:0D18
+cs=0x1a2;eip=0x000d1b; 	T(MOV(cx, 2));	// mov     cx, 2 ;~ 01A2:0D1B
+cs=0x1a2;eip=0x000d1e; 	T(MOV(dx, 0x2BBC));	// mov     dx, 2BBCh ;~ 01A2:0D1E
+cs=0x1a2;eip=0x000d21; 	J(CALL(sub_128a9,0));	// call    sub_128A9 ;~ 01A2:0D21
+cs=0x1a2;eip=0x000d24; 	J(JC(loc_10d8e));	// jb      short loc_10D8E ;~ 01A2:0D24
+cs=0x1a2;eip=0x000d26; 	T(MOV(ax, *(dw*)(raddr(ds,0x2BBC))));	// mov     ax, ds:2BBCh ;~ 01A2:0D26
+	cs=seg_offset(seg000);
+cs=0x1a2;eip=0x000d29; 	X(MOV(*(dw*)(((db*)&word_10980)), ax));	// mov     cs:word_10980, ax ;~ 01A2:0D29
+cs=0x1a2;eip=0x000d2d; 	T(MOV(ds, *(dw*)(raddr(ds,0x2E77))));	// mov     ds, word ptr ds:2E77h ;~ 01A2:0D2D
+cs=0x1a2;eip=0x000d31; 	T(MOV(ax, 0x3F00));	// mov     ax, 3F00h ;~ 01A2:0D31
+	cs=seg_offset(seg000);
+cs=0x1a2;eip=0x000d34; 	T(MOV(cx, *(dw*)(((db*)&word_10980))));	// mov     cx, cs:word_10980 ;~ 01A2:0D34
+cs=0x1a2;eip=0x000d39; 	T(SHL(cx, 2));	// shl     cx, 2 ;~ 01A2:0D39
+cs=0x1a2;eip=0x000d3c; 	T(MOV(dx, 0));	// mov     dx, 0 ;~ 01A2:0D3C
+cs=0x1a2;eip=0x000d3f; 	J(CALL(sub_128a9,0));	// call    sub_128A9 ;~ 01A2:0D3F
+cs=0x1a2;eip=0x000d42; 	J(JC(loc_10d8e));	// jb      short loc_10D8E ;~ 01A2:0D42
+ plane_size = *(dw*)(((db*)&word_10980));
+ chunk_addr = ds;
 
  // V2 chunk decoding moved to v2 mirror path (inside v2_level_init_render_115d2;
  // orig sub_117ad itself stays real-DS/VGA only):
@@ -2604,31 +2653,55 @@ bool read_and_display_raw_chunk(m2c::_STATE *_state)
  // wasn't loaded yet at this orig-call moment → garbage pixels → HUD color noise
  // on level transitions. v2 mirror loads shadow chunk + draws on its own timeline.
 
- cs=0x1a2;eip=0x000d50; 	R(OUT((dw)0x3C4, (dw)0x102));	// plane 0
- for (int i = 0; i < plane_size; i++)
-   T(MOV(*(db*)(raddr(0x0A000,display_offset + i)), *(db*)(raddr(chunk_addr,plane_size * 0 + i))));
+cs=0x1a2;eip=0x000d44; 	T(MOV(ax, 0x0A000));	// mov     ax, 0A000h ;~ 01A2:0D44
+cs=0x1a2;eip=0x000d47; 	T(MOV(es, ax));	// mov     es, ax ;~ 01A2:0D47
+ // four planes: si runs on from 0 through the segment, di starts each at the screen offset; both are 16 bits wide
+cs=0x1a2;eip=0x000d49; 	X(PUSH(di));	// push    di ;~ 01A2:0D49
+cs=0x1a2;eip=0x000d4a; 	T(MOV(dx, 0x3C4));	// mov     dx, 3C4h ;~ 01A2:0D4A
+cs=0x1a2;eip=0x000d4d; 	T(MOV(ax, 0x102));	// mov     ax, 102h ;~ 01A2:0D4D
+cs=0x1a2;eip=0x000d50; 	R(OUT(dx, ax));	// out     dx, ax — plane 0 ;~ 01A2:0D50
+cs=0x1a2;eip=0x000d51; 	T(MOV(si, 0));	// mov     si, 0 ;~ 01A2:0D51
+	cs=seg_offset(seg000);
+cs=0x1a2;eip=0x000d54; 	T(MOV(cx, *(dw*)(((db*)&word_10980))));	// mov     cx, cs:word_10980 ;~ 01A2:0D54
+cs=0x1a2;eip=0x000d59; 	X(	REP MOVSB);	// rep movsb ;~ 01A2:0D59
+cs=0x1a2;eip=0x000d5b; 	X(POP(di));	// pop     di ;~ 01A2:0D5B
+cs=0x1a2;eip=0x000d5c; 	X(PUSH(di));	// push    di ;~ 01A2:0D5C
+cs=0x1a2;eip=0x000d5d; 	T(MOV(dx, 0x3C4));	// mov     dx, 3C4h ;~ 01A2:0D5D
+cs=0x1a2;eip=0x000d60; 	T(MOV(ax, 0x202));	// mov     ax, 202h ;~ 01A2:0D60
+cs=0x1a2;eip=0x000d63; 	R(OUT(dx, ax));	// out     dx, ax — plane 1 ;~ 01A2:0D63
+	cs=seg_offset(seg000);
+cs=0x1a2;eip=0x000d64; 	T(MOV(cx, *(dw*)(((db*)&word_10980))));	// mov     cx, cs:word_10980 ;~ 01A2:0D64
+cs=0x1a2;eip=0x000d69; 	X(	REP MOVSB);	// rep movsb ;~ 01A2:0D69
+cs=0x1a2;eip=0x000d6b; 	X(POP(di));	// pop     di ;~ 01A2:0D6B
+cs=0x1a2;eip=0x000d6c; 	X(PUSH(di));	// push    di ;~ 01A2:0D6C
+cs=0x1a2;eip=0x000d6d; 	T(MOV(dx, 0x3C4));	// mov     dx, 3C4h ;~ 01A2:0D6D
+cs=0x1a2;eip=0x000d70; 	T(MOV(ax, 0x402));	// mov     ax, 402h ;~ 01A2:0D70
+cs=0x1a2;eip=0x000d73; 	R(OUT(dx, ax));	// out     dx, ax — plane 2 ;~ 01A2:0D73
+	cs=seg_offset(seg000);
+cs=0x1a2;eip=0x000d74; 	T(MOV(cx, *(dw*)(((db*)&word_10980))));	// mov     cx, cs:word_10980 ;~ 01A2:0D74
+cs=0x1a2;eip=0x000d79; 	X(	REP MOVSB);	// rep movsb ;~ 01A2:0D79
+cs=0x1a2;eip=0x000d7b; 	X(POP(di));	// pop     di ;~ 01A2:0D7B
+cs=0x1a2;eip=0x000d7c; 	T(MOV(dx, 0x3C4));	// mov     dx, 3C4h ;~ 01A2:0D7C
+cs=0x1a2;eip=0x000d7f; 	T(MOV(ax, 0x802));	// mov     ax, 802h ;~ 01A2:0D7F
+cs=0x1a2;eip=0x000d82; 	R(OUT(dx, ax));	// out     dx, ax — plane 3 ;~ 01A2:0D82
+	cs=seg_offset(seg000);
+cs=0x1a2;eip=0x000d83; 	T(MOV(cx, *(dw*)(((db*)&word_10980))));	// mov     cx, cs:word_10980 ;~ 01A2:0D83
+cs=0x1a2;eip=0x000d88; 	X(	REP MOVSB);	// rep movsb ;~ 01A2:0D88
 
- cs=0x1a2;eip=0x000d63; 	R(OUT((dw)0x3C4, (dw)0x202));	// plane 1
- for (int i = 0; i < plane_size; i++)
-   T(MOV(*(db*)(raddr(0x0A000,display_offset + i)), *(db*)(raddr(chunk_addr,plane_size * 1 + i))));
-
- cs=0x1a2;eip=0x000d63; 	R(OUT((dw)0x3C4, (dw)0x402));	// plane 2
- for (int i = 0; i < plane_size; i++)
-   T(MOV(*(db*)(raddr(0x0A000,display_offset + i)), *(db*)(raddr(chunk_addr,plane_size * 2 + i))));
-
- cs=0x1a2;eip=0x000d63; 	R(OUT((dw)0x3C4, (dw)0x802));	// plane 3
- for (int i = 0; i < plane_size; i++)
-   T(MOV(*(db*)(raddr(0x0A000,display_offset + i)), *(db*)(raddr(chunk_addr,plane_size * 3 + i))));
-
+ // the port's pixels of the four planes (the legacy layer): the bytes the instructions above moved, at the
+ // offsets they moved them to — 16 bits wide, as si and di are
  for (int i = 0; i < plane_size; i++)
    {
 	 //(uint8_t *)(screenSurface->pixels)[plane4_to_linear(0, i)] = 0;
 	 for (int j = 0; j < 4; j++)
-	   drawPixel(plane4_to_linear(j, display_offset + i), *(db*)(raddr(chunk_addr,plane_size * j + i)));
+	   drawPixel(plane4_to_linear(j, (dw)(display_offset + i)), *(db*)(raddr(chunk_addr,(dw)(plane_size * j + i))));
 	   //((uint8_t*)(drawSurface->pixels))[plane4_to_linear(j, i)] = *(db*)(raddr(chunk_addr,plane_size * j + i));
    }
 loc_10d8a:
 	// 4529
+cs=0x1a2;eip=0x000d8a; 	X(POP(di));	// pop     di ;~ 01A2:0D8A
+cs=0x1a2;eip=0x000d8b; 	X(POP(es));	// pop     es ;~ 01A2:0D8B
+cs=0x1a2;eip=0x000d8c; 	X(POP(ds));	// pop     ds ;~ 01A2:0D8C
 cs=0x1a2;eip=0x000d8d; 	J(RETN(0));	// 1781 retn ;~ 01A2:0D8D
 loc_10d8e:
 	// 4530

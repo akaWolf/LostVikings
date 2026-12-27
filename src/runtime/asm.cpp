@@ -38,6 +38,9 @@ extern db& byte_128a8;   // _data.cpp global ref (#47 IRQ-defer model)
 // critical-error ISR tests it BEFORE any INT fires, so the IRQ-defer hook
 // alone cannot reach the 28EB skip arm.
 extern "C" void v2_fntest_set_128a8(int v) { ::byte_128a8 = (db)v; }
+// INT 21h/3Fh and 42h on the archive, the port's file layer (vikings.exe_seg000.cpp, beside its handle): the
+// return is CF.
+bool data_file_int21(struct m2c::_STATE* _state);
 
 // (#58) clean-quit shutdown chain for the INT21/4C model (see the 0x4c case)
 #ifdef FT_COV_BUILD
@@ -512,6 +515,12 @@ X86_REGREF
 		case 0x2C: // GET CURRENT TIME — return fixed value for deterministic PRNG
 			cx = 0x1234; dx = 0x5678;
 			AFFECT_CF(0);
+			return;
+		case 0x42: // MOVE FILE POINTER — from the file's start (al = 0), the one form the original calls
+			if (al != 0) break;
+			[[fallthrough]];
+		case 0x3F: // READ FROM FILE WITH HANDLE — both on the archive, the one file the original opens
+			AFFECT_CF(::data_file_int21(_state));
 			return;
 		case 0x58: // mem allocation policy
 		{
